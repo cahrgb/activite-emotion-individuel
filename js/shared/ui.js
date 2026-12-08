@@ -1,0 +1,893 @@
+function onRoundCleared() {
+    pauseForModal();
+
+    const lvl = getActiveLevel();
+    const nextRound = Math.min(gameState.totalRounds, gameState.currentRound + 1);
+    gameState.pendingNextRound = nextRound;
+    sfx.playRoundClear();
+
+    const cardEl = document.getElementById('roundModalCard');
+    const badgeEl = document.getElementById('roundModalBadge');
+    const emojiEl = document.getElementById('roundModalEmoji');
+    const titleEl = document.getElementById('roundModalTitle');
+    const descEl = document.getElementById('roundModalDesc');
+    const tipEl = document.getElementById('roundModalTip');
+    const btnEl = document.getElementById('btnStartNextRound');
+
+    if (nextRound === 2) {
+        const m = lvl.round2Modal;
+        cardEl.className = "doom-panel max-w-md w-full rounded-xl p-6 border-4 border-amber-400 text-center shadow-2xl";
+        badgeEl.className = "inline-block bg-emerald-700 text-emerald-100 font-pixel text-[10px] px-3 py-1 rounded mb-2";
+        badgeEl.textContent = "✅ ROUND 1 RÉUSSI !";
+        emojiEl.textContent = m.emoji;
+        titleEl.className = "font-pixel text-base sm:text-lg text-amber-300 mb-2 leading-snug";
+        titleEl.textContent = m.title;
+        descEl.textContent = m.desc;
+        tipEl.textContent = m.tip;
+        btnEl.className = "doom-btn bg-amber-700 hover:bg-amber-600 px-6 py-3 rounded-lg font-pixel text-xs sm:text-sm text-white border-amber-300 shadow-lg";
+        btnEl.textContent = m.btnText;
+    } else {
+        const m = lvl.round3Modal;
+        const isBell = lvl.bossAuraType === 'bell';
+        cardEl.className = isBell
+            ? "doom-panel max-w-md w-full rounded-xl p-6 border-4 border-amber-400 text-center shadow-2xl"
+            : "doom-panel max-w-md w-full rounded-xl p-6 border-4 border-blue-400 text-center shadow-2xl";
+        badgeEl.className = isBell
+            ? "inline-block bg-red-800 text-amber-100 font-pixel text-[10px] px-3 py-1 rounded mb-2"
+            : "inline-block bg-blue-800 text-sky-100 font-pixel text-[10px] px-3 py-1 rounded mb-2";
+        badgeEl.textContent = "✅ ROUND 2 RÉUSSI !";
+        emojiEl.textContent = m.emoji;
+        titleEl.className = isBell
+            ? "font-pixel text-base sm:text-lg text-amber-300 mb-2 leading-snug"
+            : "font-pixel text-base sm:text-lg text-sky-300 mb-2 leading-snug";
+        titleEl.textContent = m.title;
+        descEl.textContent = m.desc;
+        tipEl.textContent = m.tip;
+        btnEl.className = isBell
+            ? "doom-btn bg-red-700 hover:bg-red-600 px-6 py-3 rounded-lg font-pixel text-xs sm:text-sm text-white border-amber-300 shadow-lg"
+            : "doom-btn bg-blue-700 hover:bg-blue-600 px-6 py-3 rounded-lg font-pixel text-xs sm:text-sm text-white border-sky-300 shadow-lg";
+        btnEl.textContent = m.btnText;
+    }
+
+    document.getElementById('roundTransitionModal').classList.remove('hidden');
+    updateHUD();
+}
+
+window.proceedToNextRound = function() {
+    const lvl = getActiveLevel();
+    const roundsCfg = getActiveRoundsConfig();
+    const nextRound = gameState.pendingNextRound || Math.min(gameState.totalRounds, gameState.currentRound + 1);
+    document.getElementById('roundTransitionModal').classList.add('hidden');
+
+    gameState.knockdownTimer = 0;
+    gameState.knockdownDuration = 0;
+    lvl.resetStationsBetweenRounds();
+
+    applyContinuousCooling(35);
+    startRound(nextRound);
+
+    if (nextRound === 3) {
+        if (lvl.id === 2) sfx.playSchoolBellToll();
+        else sfx.playBossEntrance();
+    } else {
+        sfx.playCardPickup();
+    }
+    showArenaToast(roundsCfg[nextRound].startToast);
+    resumeGameplayAndCapture();
+};
+
+function triggerGameOver() {
+    pauseForModal();
+    gameState.bossProximity = 0;
+    gameState.bossDistance = Infinity;
+    gameState.knockdownTimer = 0;
+    updateHUD();
+    sfx.playBoilAlarm();
+    document.getElementById('overheatLockBanner').classList.add('hidden');
+
+    const lvl = getActiveLevel();
+    const roundsCfg = getActiveRoundsConfig();
+    const cfg = roundsCfg[gameState.currentRound] || roundsCfg[1];
+    const roundBadgeEl = document.getElementById('gameOverRoundBadge');
+    if (roundBadgeEl) {
+        roundBadgeEl.textContent = cfg.badgeText;
+    }
+
+    const tipEl = document.getElementById('gameOverTipText');
+    if (tipEl && lvl.gameOverTip) {
+        tipEl.textContent = lvl.gameOverTip;
+    }
+
+    const retryBtn = document.getElementById('btnRetryRound');
+    if (retryBtn) {
+        retryBtn.textContent = gameState.currentRound > 1
+            ? `🔄 RECOMMENCER ROUND ${gameState.currentRound}`
+            : '🔄 REJOUER';
+    }
+
+    const restartAllBtn = document.getElementById('btnRestartAll');
+    if (restartAllBtn) {
+        restartAllBtn.classList.toggle('hidden', gameState.currentRound === 1);
+    }
+
+    document.getElementById('gameOverTitle').textContent = "💥 SURCHAUFFE À 100°C !";
+    document.getElementById('gameOverReason').textContent = "Ton fusil a bouilli pendant 10 secondes sans être refroidi.";
+
+    document.getElementById('gameOverModal').classList.remove('hidden');
+}
+
+function showArenaToast(msg) {
+    const toast = document.getElementById('arenaToast');
+    const textEl = document.getElementById('arenaToastText');
+    if (!toast || !textEl) return;
+    textEl.textContent = msg;
+    toast.classList.remove('hidden');
+    clearTimeout(window.toastTimeout);
+    window.toastTimeout = setTimeout(() => {
+        toast.classList.add('hidden');
+    }, 2000);
+}
+/***********************************************************************
+ * MISE À JOUR DU HUD, SYMPTÔMES À L'ÉCRAN & MOYENS INTERNES/EXTERNES
+ ***********************************************************************/
+function updateHUD() {
+    const heat = Math.round(gameState.overheat);
+    const waterCelsius = Math.round(20 + (heat * 0.8));
+    const st = gameState.stationState;
+    const lvl = getActiveLevel();
+    const isSafe = lvl.isPlayerSafeInStation();
+    const isKnocked = gameState.knockdownTimer > 0;
+    const bossProx = Math.max(0, Math.min(1, gameState.bossProximity || 0));
+
+    document.getElementById('overheatBarFill').style.width = `${heat}%`;
+
+    const waterTempEl = document.getElementById('waterTempText');
+    const screenGlow = document.getElementById('screenHeatGlow');
+    const moodLabel = document.getElementById('faceMoodLabel');
+
+    if (gameState.isBoilingLocked || heat >= 100) {
+        waterTempEl.textContent = `100°C`;
+        waterTempEl.className = "font-pixel text-xs sm:text-sm text-red-500 animate-pulse";
+        moodLabel.textContent = "BOUILLANT";
+        moodLabel.className = "text-[10px] font-pixel text-red-500 animate-bounce mt-1";
+    } else if (heat >= 70) {
+        waterTempEl.textContent = `${waterCelsius}°C`;
+        waterTempEl.className = "font-pixel text-xs sm:text-sm text-orange-400";
+        moodLabel.textContent = "FÂCHÉ";
+        moodLabel.className = "text-[10px] font-pixel text-orange-400 mt-1";
+    } else if (heat >= 38) {
+        waterTempEl.textContent = `${waterCelsius}°C`;
+        waterTempEl.className = "font-pixel text-xs sm:text-sm text-amber-300";
+        moodLabel.textContent = "IRRITÉ";
+        moodLabel.className = "text-[10px] font-pixel text-amber-300 mt-1";
+    } else {
+        waterTempEl.textContent = `${waterCelsius}°C`;
+        waterTempEl.className = "font-pixel text-xs sm:text-sm text-cyan-400";
+        moodLabel.textContent = "CALME";
+        moodLabel.className = "text-[10px] font-pixel text-emerald-400 mt-1";
+    }
+
+    if (isKnocked) {
+        moodLabel.textContent = "À TERRE !";
+        moodLabel.className = "text-[10px] font-pixel text-yellow-300 animate-pulse mt-1";
+    } else if (bossProx >= 0.45 && !isSafe && heat < 70) {
+        if (lvl.bossAuraType === 'bell') {
+            moodLabel.textContent = bossProx >= 0.65 ? "TROP FORT" : "SURCHARGE";
+            moodLabel.className = bossProx >= 0.65
+                ? "text-[10px] font-pixel text-amber-300 animate-pulse mt-1"
+                : "text-[10px] font-pixel text-orange-300 mt-1";
+        } else if (bossProx >= 0.65) {
+            moodLabel.textContent = "DOUTE...";
+            moodLabel.className = "text-[10px] font-pixel text-sky-300 animate-pulse mt-1";
+        } else {
+            moodLabel.textContent = "STRESSÉ";
+            moodLabel.className = "text-[10px] font-pixel text-blue-300 mt-1";
+        }
+    }
+
+    // Bandeau & vignette de mise à terre (Niveau 2)
+    const kdOverlay = document.getElementById('knockdownOverlay');
+    const kdBanner = document.getElementById('knockdownBanner');
+    const kdText = document.getElementById('knockdownCountdownText');
+    if (kdOverlay && kdBanner && kdText) {
+        if (isKnocked) {
+            kdOverlay.classList.remove('opacity-0');
+            kdOverlay.classList.add('opacity-100');
+            kdBanner.classList.remove('hidden');
+            kdText.textContent = `💫 À TERRE — Relève-toi dans ${Math.max(0, gameState.knockdownTimer).toFixed(1)}s`;
+        } else {
+            kdOverlay.classList.add('opacity-0');
+            kdOverlay.classList.remove('opacity-100');
+            kdBanner.classList.add('hidden');
+        }
+    }
+
+    // Voile d'aura et messages liés à la proximité du Boss
+    const bossBlueStr = bossProx.toFixed(3);
+    if (window._lastBossBlueStr !== bossBlueStr) {
+        window._lastBossBlueStr = bossBlueStr;
+        document.body.style.setProperty('--boss-blue', bossBlueStr);
+    }
+
+    const bossBlueOverlay = document.getElementById('bossBlueOverlay');
+    if (bossBlueOverlay) {
+        bossBlueOverlay.style.opacity = bossProx > 0.01 ? (0.18 + bossProx * 0.82).toFixed(3) : '0';
+    }
+
+    const doubtTags = document.querySelectorAll('#selfDoubtOverlay .doubt-tag');
+    doubtTags.forEach((el) => {
+        const minProx = Number(el.dataset.minProx || 0.2);
+        if (bossProx >= minProx) {
+            el.classList.remove('opacity-0', 'scale-90');
+            el.classList.add('opacity-100', 'scale-100');
+            if (bossProx >= Math.min(0.85, minProx + 0.18)) {
+                el.classList.add('doubt-shiver');
+            } else {
+                el.classList.remove('doubt-shiver');
+            }
+            if (bossProx >= 0.82) {
+                el.classList.add('boiling-shake');
+            } else {
+                el.classList.remove('boiling-shake');
+            }
+        } else {
+            el.classList.add('opacity-0', 'scale-90');
+            el.classList.remove('opacity-100', 'scale-100', 'doubt-shiver', 'boiling-shake');
+        }
+    });
+
+    if (isSafe || gameState.swingState.onSwing) {
+        screenGlow.className = "absolute inset-0 pointer-events-none transition-opacity duration-300 opacity-100 tent-calm-glow";
+    } else if (gameState.isBoilingLocked || heat >= 100) {
+        screenGlow.className = "absolute inset-0 pointer-events-none transition-opacity duration-300 opacity-100 overheat-screen-glow";
+    } else if (heat >= 70) {
+        screenGlow.className = "absolute inset-0 pointer-events-none transition-opacity duration-300 opacity-60 overheat-screen-glow";
+    } else {
+        screenGlow.className = "absolute inset-0 pointer-events-none transition-opacity duration-300 opacity-0";
+    }
+
+    // Symptômes de la colère envahissant l'écran à haute température
+    const symptomTags = document.querySelectorAll('#angerSymptomsOverlay .symptom-tag');
+    symptomTags.forEach((el) => {
+        const minHeat = Number(el.dataset.minHeat || 55);
+        if (heat >= minHeat) {
+            el.classList.remove('opacity-0', 'scale-90');
+            el.classList.add(isSafe ? 'opacity-60' : 'opacity-100', 'scale-100');
+            el.classList.remove(isSafe ? 'opacity-100' : 'opacity-60');
+            if (heat >= 75 && !isSafe) {
+                el.classList.add('symptom-tremble');
+            } else {
+                el.classList.remove('symptom-tremble');
+            }
+            if (heat >= 95 && !isSafe) {
+                el.classList.add('boiling-shake');
+            } else {
+                el.classList.remove('boiling-shake');
+            }
+        } else {
+            el.classList.add('opacity-0', 'scale-90');
+            el.classList.remove('opacity-100', 'opacity-60', 'scale-100', 'symptom-tremble', 'boiling-shake');
+        }
+    });
+
+    if (heat < 55) {
+        gameState.angerAwarenessAcked = false;
+    } else if (heat >= 70 && !gameState.angerAwarenessAcked && !gameState.paused) {
+        openAngerAwarenessModal();
+    }
+
+    // État en lecture seule des « Moyens internes » (barre du bas + roue)
+    Object.values(INTERNAL_STRATEGIES).forEach((def) => {
+        const cd = gameState.internalCooldowns[def.slot] || 0;
+        const hudEl = document.getElementById(def.hudCdId);
+        if (!hudEl) return;
+
+        if (cd > 0) {
+            hudEl.textContent = `${def.emoji} ${Math.ceil(cd)}s`;
+            hudEl.className = "bg-slate-950/90 border border-slate-700 rounded px-1 py-1 text-center font-pixel text-[9px] sm:text-[10px] text-amber-300 whitespace-nowrap opacity-65";
+        } else {
+            hudEl.textContent = `${def.emoji} ✓`;
+            hudEl.className = "bg-slate-900/90 border border-cyan-500/40 rounded px-1 py-1 text-center font-pixel text-[9px] sm:text-[10px] text-emerald-300 whitespace-nowrap";
+        }
+    });
+    if (typeof updateInternalWheelUI === 'function') {
+        updateInternalWheelUI();
+    }
+
+    // Prompt d'interaction contextuel (moyens externes)
+    const interactBox = document.getElementById('interactPrompt');
+    const interactBtn = document.getElementById('btnInteractPrompt');
+    if (interactBox && interactBtn) {
+        const activeExitPrompt = lvl.getActiveStationExitPrompt();
+        if (activeExitPrompt) {
+            interactBtn.textContent = activeExitPrompt;
+            interactBox.classList.remove('hidden');
+        } else if (!isKnocked) {
+            const nearest = typeof getNearestStation === 'function' ? getNearestStation() : null;
+            if (nearest) {
+                interactBtn.textContent = getStationPromptLabel(nearest);
+                interactBox.classList.remove('hidden');
+            } else {
+                interactBox.classList.add('hidden');
+            }
+        } else {
+            interactBox.classList.add('hidden');
+        }
+    }
+
+    // Badges outils actifs (Niveau 1 : Lézard lourd / Objet sensoriel, non cliquables)
+    const activeBadge = document.getElementById('activeToolBadge');
+    const dropLizardBtn = document.getElementById('btnDropLizard');
+    const sensoryPill = document.getElementById('sensoryActivePill');
+    if (activeBadge && dropLizardBtn && sensoryPill) {
+        if (lvl.id === 1 && st.lizardEquipped) {
+            const remLizard = Math.max(0, st.lizardTimer);
+            dropLizardBtn.textContent = `[R] 🦎 Lézard (${remLizard.toFixed(1)}s)`;
+            if (remLizard <= 1.5) {
+                dropLizardBtn.className = "doom-panel px-3 py-1 rounded-full border border-amber-400 text-amber-200 animate-pulse text-xs sm:text-sm font-bold shadow-lg whitespace-nowrap";
+            } else {
+                dropLizardBtn.className = "doom-panel px-3 py-1 rounded-full border border-emerald-400 text-emerald-200 text-xs sm:text-sm font-bold shadow-lg whitespace-nowrap";
+            }
+        } else {
+            dropLizardBtn.classList.add('hidden');
+        }
+        if (lvl.id === 1 && st.sensoryTimer > 0) {
+            sensoryPill.textContent = `🧸 Sensoriel ${st.sensoryTimer.toFixed(1)}s (fusil bloqué)`;
+            sensoryPill.classList.remove('hidden');
+        } else {
+            sensoryPill.classList.add('hidden');
+        }
+        if (lvl.id === 1 && (st.lizardEquipped || st.sensoryTimer > 0)) {
+            activeBadge.classList.remove('hidden');
+        } else {
+            activeBadge.classList.add('hidden');
+        }
+    }
+
+    // Badge de Round et barre de progression : Ennemis restants / Boss
+    const roundsCfg = getActiveRoundsConfig();
+    const cfg = roundsCfg[gameState.currentRound] || roundsCfg[1];
+    const roundBadgeEl = document.getElementById('roundBadge');
+    if (roundBadgeEl) {
+        roundBadgeEl.textContent = cfg.badgeText;
+        roundBadgeEl.className = cfg.badgeClass;
+    }
+
+    const bossHpBar = document.getElementById('bossHpBar');
+    const bossHpText = document.getElementById('bossHpText');
+
+    if (!cfg.isBossRound) {
+        const progressPct = gameState.totalBugsToDefeat > 0
+            ? (gameState.bugsDefeated / gameState.totalBugsToDefeat) * 100
+            : 0;
+        bossHpBar.style.width = `${progressPct}%`;
+        bossHpBar.className = cfg.barClass;
+        const roundIcon = gameState.currentRound === 1 ? (lvl.enemyIconR1 || '🟢') : (lvl.enemyIconR2 || '🔥');
+        bossHpText.textContent = `${roundIcon} ${gameState.bugsDefeated} / ${gameState.totalBugsToDefeat} ${lvl.enemyNounPlural}`;
+    } else {
+        const bossPct = gameState.bossMaxHp > 0
+            ? Math.max(0, Math.round((gameState.bossHp / gameState.bossMaxHp) * 100))
+            : 0;
+        bossHpBar.style.width = `${bossPct}%`;
+        bossHpBar.className = gameState.bossEnraged
+            ? 'h-full bg-gradient-to-r from-blue-700 via-red-600 to-indigo-500 transition-all duration-300'
+            : cfg.barClass;
+        bossHpText.textContent = gameState.bossEnraged
+            ? `${lvl.bossEnragedBarLabel} ${bossPct}%`
+            : `${lvl.bossBarLabel} ${bossPct}%`;
+    }
+
+    drawDoomGuyFace(heat, bossProx);
+}
+
+// --- Dessin du visage style DOOM-Guy qui réagit à la Jauge de Feu, au Boss et à la mise à terre ---
+function drawDoomGuyFace(heat, bossProx = 0) {
+    faceCtx.clearRect(0, 0, faceCanvas.width, faceCanvas.height);
+
+    const lvl = getActiveLevel();
+    const isKnocked = gameState.knockdownTimer > 0;
+    const isBellAura = lvl.bossAuraType === 'bell';
+    const isBlueDread = bossProx > 0.2 && heat < 75;
+
+    // Fond de l'écran radar
+    faceCtx.fillStyle = isKnocked
+        ? '#451a03'
+        : (heat >= 80
+            ? '#450a0a'
+            : (isBlueDread ? (isBellAura ? '#451a03' : '#0c1e4a') : (heat >= 45 ? '#422006' : '#091e26')));
+    faceCtx.fillRect(0, 0, 76, 68);
+
+    // Tête / Peau (devient rouge/chaude quand la jauge monte)
+    if (heat >= 85) {
+        faceCtx.fillStyle = '#ef4444';
+    } else if (heat >= 50) {
+        faceCtx.fillStyle = '#fb923c';
+    } else {
+        faceCtx.fillStyle = '#fdba74';
+    }
+    faceCtx.fillRect(18, 12, 40, 44);
+
+    // Casque / Cheveux DOOM
+    faceCtx.fillStyle = '#57534e';
+    faceCtx.fillRect(15, 6, 46, 12);
+    faceCtx.fillStyle = '#22d3ee';
+    faceCtx.fillRect(24, 9, 28, 5);
+
+    // Joues rouges intenses si chaleur > 45
+    if (heat >= 45) {
+        faceCtx.fillStyle = '#dc2626';
+        faceCtx.fillRect(20, 34, 9, 7);
+        faceCtx.fillRect(47, 34, 9, 7);
+    }
+
+    if (isKnocked) {
+        // Yeux en X / étourdis et petites étoiles jaunes
+        faceCtx.strokeStyle = '#0f172a';
+        faceCtx.lineWidth = 2.5;
+        faceCtx.beginPath();
+        faceCtx.moveTo(25, 24); faceCtx.lineTo(33, 31);
+        faceCtx.moveTo(33, 24); faceCtx.lineTo(25, 31);
+        faceCtx.moveTo(43, 24); faceCtx.lineTo(51, 31);
+        faceCtx.moveTo(51, 24); faceCtx.lineTo(43, 31);
+        faceCtx.stroke();
+
+        // Bouche ondulante étourdie
+        faceCtx.beginPath();
+        faceCtx.moveTo(28, 46);
+        faceCtx.quadraticCurveTo(34, 42, 38, 46);
+        faceCtx.quadraticCurveTo(42, 50, 48, 46);
+        faceCtx.stroke();
+
+        // Étoiles jaunes qui tournent au-dessus du casque
+        const t = performance.now() * 0.006;
+        faceCtx.fillStyle = '#fde047';
+        [0, 2.1, 4.2].forEach((off) => {
+            const sx = 38 + Math.cos(t + off) * 20;
+            const sy = 9 + Math.sin(t + off) * 3;
+            faceCtx.fillRect(sx - 2, sy - 2, 4, 4);
+        });
+        return;
+    }
+
+    // Yeux et sourcils (écarquillés si le Boss approche)
+    faceCtx.fillStyle = '#ffffff';
+    if (isBlueDread) {
+        faceCtx.fillRect(23, 23, 11, 9);
+        faceCtx.fillRect(42, 23, 11, 9);
+    } else {
+        faceCtx.fillRect(24, 24, 10, 7);
+        faceCtx.fillRect(42, 24, 10, 7);
+    }
+
+    faceCtx.fillStyle = heat >= 80 ? '#fef08a' : '#0f172a';
+    if (isBlueDread) {
+        faceCtx.fillRect(27, 26, 3, 3);
+        faceCtx.fillRect(46, 26, 3, 3);
+    } else {
+        faceCtx.fillRect(27, 26, 4, 4);
+        faceCtx.fillRect(45, 26, 4, 4);
+    }
+
+    // Sourcils inclinés selon la colère ou l'inquiétude
+    faceCtx.strokeStyle = '#1c1917';
+    faceCtx.lineWidth = 3;
+    faceCtx.beginPath();
+    if (heat >= 45) {
+        faceCtx.moveTo(22, 20);
+        faceCtx.lineTo(35, 25);
+        faceCtx.moveTo(54, 20);
+        faceCtx.lineTo(41, 25);
+    } else if (isBlueDread) {
+        faceCtx.moveTo(22, 22);
+        faceCtx.lineTo(34, 19);
+        faceCtx.moveTo(54, 22);
+        faceCtx.lineTo(42, 19);
+    } else {
+        faceCtx.moveTo(23, 21);
+        faceCtx.lineTo(34, 21);
+        faceCtx.moveTo(42, 21);
+        faceCtx.lineTo(53, 21);
+    }
+    faceCtx.stroke();
+
+    // Goutte de sueur d'inquiétude sur la tempe quand le Boss approche
+    if (isBlueDread) {
+        faceCtx.fillStyle = isBellAura ? '#fbbf24' : '#38bdf8';
+        faceCtx.beginPath();
+        faceCtx.moveTo(54, 19);
+        faceCtx.lineTo(57, 25);
+        faceCtx.arc(54, 25, 3, 0, Math.PI, false);
+        faceCtx.closePath();
+        faceCtx.fill();
+    }
+
+    // Bouche (Mâchoire serrée / Grincement de dents)
+    if (heat >= 70) {
+        faceCtx.fillStyle = '#ffffff';
+        faceCtx.fillRect(26, 43, 24, 8);
+        faceCtx.strokeStyle = '#0f172a';
+        faceCtx.lineWidth = 1.5;
+        faceCtx.strokeRect(26, 43, 24, 8);
+        for (let x = 31; x < 50; x += 5) {
+            faceCtx.beginPath();
+            faceCtx.moveTo(x, 43);
+            faceCtx.lineTo(x, 51);
+            faceCtx.stroke();
+        }
+    } else if (heat >= 38) {
+        faceCtx.fillStyle = '#7c2d12';
+        faceCtx.fillRect(28, 45, 20, 4);
+    } else {
+        faceCtx.fillStyle = '#0f172a';
+        faceCtx.fillRect(29, 45, 18, 3);
+    }
+
+    // Vapeur qui sort des oreilles à 100%
+    if (heat >= 95) {
+        faceCtx.fillStyle = '#f8fafc';
+        faceCtx.beginPath();
+        faceCtx.arc(10, 26, 5, 0, Math.PI * 2);
+        faceCtx.arc(66, 26, 5, 0, Math.PI * 2);
+        faceCtx.fill();
+    }
+}
+
+/***********************************************************************
+ * CAPTURE DU CURSEUR (POINTER LOCK), ROUE DE CHOIX & CARTES BUG/INTERNES
+ ***********************************************************************/
+const BLOCKING_MODAL_IDS = [
+    'bugCardModal',
+    'cryoExerciseModal',
+    'angerAwarenessModal',
+    'level2IntroModal',
+    'helpModal',
+    'roundTransitionModal',
+    'victoryModal',
+    'gameOverModal'
+];
+
+function hasAnyBlockingModalOpen() {
+    return BLOCKING_MODAL_IDS.some((id) => {
+        const el = document.getElementById(id);
+        return el && !el.classList.contains('hidden');
+    });
+}
+
+function clearInputKeys() {
+    Object.keys(gameState.keys).forEach((k) => {
+        gameState.keys[k] = false;
+    });
+}
+
+function releasePointer() {
+    if (document.pointerLockElement && document.exitPointerLock) {
+        try {
+            document.exitPointerLock();
+        } catch (err) {
+            // Ignore si le navigateur refuse de libérer à ce moment
+        }
+    }
+}
+
+function showPointerLockOverlay() {
+    if (gameState.pointerLockUnavailable) return;
+    if (hasAnyBlockingModalOpen() || gameState.wheelOpen) return;
+    gameState.paused = true;
+    clearInputKeys();
+    const overlay = document.getElementById('pointerLockOverlay');
+    if (overlay) overlay.classList.remove('hidden');
+    updateHUD();
+}
+
+function enablePointerLockFallback() {
+    gameState.pointerLockUnavailable = true;
+    canvas.classList.remove('cursor-captured');
+    const lockOverlay = document.getElementById('pointerLockOverlay');
+    if (lockOverlay) lockOverlay.classList.add('hidden');
+    if (!hasAnyBlockingModalOpen() && !gameState.wheelOpen) {
+        gameState.paused = false;
+    }
+}
+
+function capturePointer() {
+    if (gameState.pointerLockUnavailable) return;
+    if (gameState.paused || gameState.wheelOpen || hasAnyBlockingModalOpen()) return;
+    if (document.pointerLockElement === canvas) return;
+    if (!canvas.requestPointerLock) {
+        enablePointerLockFallback();
+        return;
+    }
+    try {
+        const lockPromise = canvas.requestPointerLock();
+        if (lockPromise && typeof lockPromise.catch === 'function') {
+            lockPromise.catch(() => {
+                enablePointerLockFallback();
+            });
+        }
+    } catch (err) {
+        enablePointerLockFallback();
+    }
+}
+
+function pauseForModal() {
+    gameState.paused = true;
+    gameState.wheelOpen = false;
+    const wheelModal = document.getElementById('internalWheelModal');
+    if (wheelModal) wheelModal.classList.add('hidden');
+    const wheelFeedback = document.getElementById('wheelFeedback');
+    if (wheelFeedback) wheelFeedback.classList.add('hidden');
+    const lockOverlay = document.getElementById('pointerLockOverlay');
+    if (lockOverlay) lockOverlay.classList.add('hidden');
+    clearInputKeys();
+    releasePointer();
+}
+
+function resumeGameplayAndCapture() {
+    const wheelModal = document.getElementById('internalWheelModal');
+    if (wheelModal) wheelModal.classList.add('hidden');
+    const wheelFeedback = document.getElementById('wheelFeedback');
+    if (wheelFeedback) wheelFeedback.classList.add('hidden');
+    const lockOverlay = document.getElementById('pointerLockOverlay');
+    if (lockOverlay) lockOverlay.classList.add('hidden');
+
+    gameState.wheelOpen = false;
+    gameState.paused = false;
+    canvas.focus();
+    updateHUD();
+    if (!gameState.paused && !hasAnyBlockingModalOpen()) {
+        capturePointer();
+    }
+}
+
+function syncLevelDOM() {
+    const lvl = getActiveLevel();
+    document.body.classList.toggle('level-2', lvl.id === 2);
+    if (lvl.headerTitle) {
+        document.title = lvl.headerTitle;
+    }
+
+    const levelBadgeEl = document.getElementById('levelBadge');
+    if (levelBadgeEl) {
+        levelBadgeEl.textContent = lvl.shortBadge;
+        levelBadgeEl.className = lvl.id === 2
+            ? 'bg-sky-800 text-sky-100 border border-sky-400 px-2 py-0.5 rounded font-pixel text-[9px] sm:text-[10px] tracking-wider shadow whitespace-nowrap'
+            : 'bg-red-700 text-amber-200 border border-amber-400 px-2 py-0.5 rounded font-pixel text-[10px] sm:text-xs tracking-wider shadow whitespace-nowrap';
+    }
+
+    const cardBtn = document.getElementById('btnDrawBugCard');
+    if (cardBtn) {
+        cardBtn.textContent = lvl.cardButtonLabel || '🃏 Carte Bug';
+    }
+
+    const switchBtn = document.getElementById('btnSwitchLevelWheel');
+    if (switchBtn) {
+        switchBtn.textContent = lvl.id === 2 ? '🏫 Niveau 1 (Classe)' : '🌳 Niveau 2 (Cour)';
+    }
+
+    const bossOverlay = document.getElementById('bossBlueOverlay');
+    if (bossOverlay) {
+        bossOverlay.className = lvl.bossAuraType === 'bell'
+            ? 'absolute inset-0 pointer-events-none z-10 bell-overload-vignette opacity-0 transition-opacity duration-150'
+            : 'absolute inset-0 pointer-events-none z-10 boss-blue-vignette opacity-0 transition-opacity duration-150';
+    }
+
+    const doubtContainer = document.getElementById('selfDoubtOverlay');
+    if (doubtContainer && Array.isArray(lvl.bossAuraThoughts)) {
+        doubtContainer.innerHTML = '';
+        lvl.bossAuraThoughts.forEach((item) => {
+            const span = document.createElement('span');
+            span.dataset.minProx = String(item.minProx);
+            span.className = `doubt-tag opacity-0 scale-90 absolute ${item.posClass} ${item.borderClass} rounded-full ${item.sizeClass}`;
+            span.textContent = item.text;
+            doubtContainer.appendChild(span);
+        });
+    }
+}
+
+window.selectLevelInGuide = function(levelId) {
+    const targetId = levelId === 2 ? 2 : 1;
+    window._selectedGuideLevel = targetId;
+
+    const tab1 = document.getElementById('btnSelectGuideL1');
+    const tab2 = document.getElementById('btnSelectGuideL2');
+    const content1 = document.getElementById('guideContentLevel1');
+    const content2 = document.getElementById('guideContentLevel2');
+    const titleEl = document.getElementById('helpModalTitle');
+    const emojiEl = document.getElementById('helpModalEmoji');
+    const badgeEl = document.getElementById('helpModalBadge');
+
+    if (tab1 && tab2) {
+        tab1.className = targetId === 1
+            ? 'level-tab-active flex-1 py-2 px-3 rounded-lg font-pixel text-[10px] sm:text-xs transition'
+            : 'level-tab-inactive flex-1 py-2 px-3 rounded-lg font-pixel text-[10px] sm:text-xs transition';
+        tab2.className = targetId === 2
+            ? 'level-tab-active flex-1 py-2 px-3 rounded-lg font-pixel text-[10px] sm:text-xs transition'
+            : 'level-tab-inactive flex-1 py-2 px-3 rounded-lg font-pixel text-[10px] sm:text-xs transition';
+    }
+
+    if (content1) content1.classList.toggle('hidden', targetId !== 1);
+    if (content2) content2.classList.toggle('hidden', targetId !== 2);
+
+    if (targetId === 2) {
+        if (badgeEl) badgeEl.textContent = 'NIVEAU 2 · MOYENS INTERNES';
+        if (titleEl) titleEl.textContent = 'HYDRO-DOOM : LA COUR DE RÉCRÉ';
+        if (emojiEl) emojiEl.textContent = '🌳🪁🔔';
+    } else {
+        if (badgeEl) badgeEl.textContent = 'FEU = FÂCHÉ';
+        if (titleEl) titleEl.textContent = 'HYDRO-DOOM : MA SALLE DE CLASSE';
+        if (emojiEl) emojiEl.textContent = '🔫💧🏫';
+    }
+};
+
+window.switchLevel = function(levelId, opts = {}) {
+    const targetId = levelId === 2 ? 2 : 1;
+    gameState.activeLevelId = targetId;
+    window._selectedGuideLevel = targetId;
+    if (targetId === 2 && !opts.skipIntro) {
+        gameState.level2IntroCompleted = false;
+    }
+
+    LEVELS[targetId].buildTextures();
+    syncLevelDOM();
+
+    gameState.totalBugsDefeatedAllRounds = 0;
+    gameState.bugsDefeatedBeforeCurrentRound = 0;
+    gameState.cardsUsedCount = 0;
+    gameState.toolsUsedCount = 0;
+    gameState.knockdownsSurvived = 0;
+
+    resetPlayerAndStationsState();
+    startRound(1);
+    updateHUD();
+
+    if (targetId === 2 && !gameState.level2IntroCompleted) {
+        openLevel2IntroModal();
+    } else {
+        showArenaToast(getActiveRoundsConfig()[1].startToast);
+        resumeGameplayAndCapture();
+    }
+};
+
+function triggerVictory() {
+    pauseForModal();
+    gameState.bossProximity = 0;
+    gameState.bossDistance = Infinity;
+    gameState.knockdownTimer = 0;
+    updateHUD();
+    sfx.playVictoryFanfare();
+
+    const lvl = getActiveLevel();
+    const statsEl = document.getElementById('victoryStats');
+    if (statsEl) {
+        const enemiesLabel = lvl.id === 2
+            ? '😰 <strong>Inquiétudes apaisées :</strong>'
+            : '👾 <strong>Total Bugs dissous :</strong>';
+        const knockdownRow = lvl.id === 2
+            ? `<div>💫 <strong>Chutes surmontées :</strong> ${gameState.knockdownsSurvived}</div>`
+            : '';
+        statsEl.innerHTML = `
+            <div>🏁 <strong>Rounds terminés :</strong> ${gameState.totalRounds} / ${gameState.totalRounds}</div>
+            <div>${enemiesLabel} ${gameState.totalBugsDefeatedAllRounds}</div>
+            ${lvl.bossVictoryLine}
+            <div>🧠 <strong>Moyens internes utilisés :</strong> ${gameState.cardsUsedCount}</div>
+            <div>${lvl.toolsVictoryLabel} ${gameState.toolsUsedCount}</div>
+            ${knockdownRow}
+            <div>🌡️ <strong>Température finale :</strong> ${Math.round(20 + gameState.overheat * 0.8)}°C</div>
+        `;
+    }
+
+    const btnGoL2 = document.getElementById('btnGoLevel2');
+    const btnBackL1 = document.getElementById('btnBackLevel1');
+    const btnReplay = document.getElementById('btnReplayVictory');
+    if (btnGoL2) btnGoL2.classList.toggle('hidden', lvl.id === 2);
+    if (btnBackL1) btnBackL1.classList.toggle('hidden', lvl.id !== 2);
+    if (btnReplay) btnReplay.classList.toggle('hidden', lvl.id === 1);
+
+    const victoryModal = document.getElementById('victoryModal');
+    if (victoryModal) {
+        victoryModal.classList.remove('hidden');
+    }
+}
+
+function resetPlayerAndStationsState() {
+    document.getElementById('victoryModal').classList.add('hidden');
+    document.getElementById('gameOverModal').classList.add('hidden');
+    document.getElementById('roundTransitionModal').classList.add('hidden');
+    document.getElementById('overheatLockBanner').classList.add('hidden');
+    document.getElementById('cryoExerciseModal').classList.add('hidden');
+    document.getElementById('angerAwarenessModal').classList.add('hidden');
+    const l2Intro = document.getElementById('level2IntroModal');
+    if (l2Intro) l2Intro.classList.add('hidden');
+    document.getElementById('bugCardModal').classList.add('hidden');
+    document.getElementById('internalWheelModal').classList.add('hidden');
+    document.getElementById('pointerLockOverlay').classList.add('hidden');
+    document.getElementById('interactPrompt').classList.add('hidden');
+    document.getElementById('activeToolBadge').classList.add('hidden');
+    const kdOverlay = document.getElementById('knockdownOverlay');
+    if (kdOverlay) {
+        kdOverlay.classList.add('opacity-0');
+        kdOverlay.classList.remove('opacity-100');
+    }
+    const kdBanner = document.getElementById('knockdownBanner');
+    if (kdBanner) kdBanner.classList.add('hidden');
+    currentQuizContext = null;
+
+    gameState.overheat = 0;
+    gameState.isBoilingLocked = false;
+    gameState.angerAwarenessAcked = false;
+    gameState.wheelOpen = false;
+    gameState.boilingCooldownTimer = 0;
+    gameState.knockdownTimer = 0;
+    gameState.knockdownDuration = 0;
+    gameState.knockdownImmunity = 0;
+    gameState.bossProximity = 0;
+    gameState.bossDistance = Infinity;
+    gameState.waterParticles = [];
+    gameState.bossProjectiles = [];
+    gameState.internalCooldowns = { breath: 0, pressure: 0, thought: 0, countdown: 0 };
+    gameState.internalVariantIndex = { thought: 0 };
+
+    const lvl = getActiveLevel();
+    lvl.resetStations();
+
+    const start = lvl.playerStart || { x: 12.5, y: 7.5, dirX: -1, dirY: 0, planeX: 0, planeY: 0.66 };
+    gameState.player.x = start.x;
+    gameState.player.y = start.y;
+    gameState.player.dirX = start.dirX;
+    gameState.player.dirY = start.dirY;
+    gameState.player.planeX = start.planeX;
+    gameState.player.planeY = start.planeY;
+    gameState.player.walkBob = 0;
+    gameState.player.shootAnim = 0;
+    gameState.player.knockbackX = 0;
+    gameState.player.knockbackY = 0;
+    clearInputKeys();
+}
+
+window.retryCurrentRound = function() {
+    const lvl = getActiveLevel();
+    const roundsCfg = getActiveRoundsConfig();
+    const roundToRetry = gameState.currentRound;
+    gameState.totalBugsDefeatedAllRounds = gameState.bugsDefeatedBeforeCurrentRound;
+    resetPlayerAndStationsState();
+    startRound(roundToRetry);
+    if (roundToRetry === 3) {
+        if (lvl.id === 2) sfx.playSchoolBellToll();
+        else sfx.playBossEntrance();
+    }
+    showArenaToast(roundsCfg[roundToRetry].startToast);
+    resumeGameplayAndCapture();
+};
+
+window.resetGame = function() {
+    const lvl = getActiveLevel();
+    const roundsCfg = getActiveRoundsConfig();
+    gameState.totalBugsDefeatedAllRounds = 0;
+    gameState.bugsDefeatedBeforeCurrentRound = 0;
+    gameState.cardsUsedCount = 0;
+    gameState.toolsUsedCount = 0;
+    gameState.knockdownsSurvived = 0;
+    resetPlayerAndStationsState();
+    startRound(1);
+    showArenaToast(roundsCfg[1].startToast);
+    resumeGameplayAndCapture();
+};
+
+window.closeHelpModal = function() {
+    document.getElementById('helpModal').classList.add('hidden');
+    sfx.init();
+    const chosenId = window._selectedGuideLevel || gameState.activeLevelId || 1;
+    if (chosenId !== gameState.activeLevelId) {
+        switchLevel(chosenId);
+        return;
+    }
+    if (gameState.activeLevelId === 2 && !gameState.level2IntroCompleted) {
+        openLevel2IntroModal();
+        return;
+    }
+    if (gameState.currentRound === 1 && gameState.bugsDefeated === 0 && gameState.overheat === 0) {
+        showArenaToast(getActiveRoundsConfig()[1].startToast);
+    }
+    resumeGameplayAndCapture();
+};
+
