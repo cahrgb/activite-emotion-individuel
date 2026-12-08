@@ -3,185 +3,40 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>HYDRO-DOOM : Atelier 1 — FEU = FÂCHÉ (La Jauge de Surchauffe)</title>
+    <title>HYDRO-DOOM : Salle de Classe — Atelier 1 (FEU = FÂCHÉ)</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
-    <style>
-        :root {
-            --doom-red: #dc2626;
-            --doom-amber: #f59e0b;
-            --cryo-cyan: #06b6d4;
-            --metal-dark: #1c1917;
-            --metal-mid: #292524;
-            --metal-light: #44403c;
-        }
-
-        * {
-            box-sizing: border-box;
-            user-select: none;
-            -webkit-user-select: none;
-        }
-
-        body {
-            margin: 0;
-            padding: 0;
-            background-color: #090a0f;
-            color: #f8fafc;
-            font-family: 'VT323', monospace;
-            overflow: hidden;
-            height: 100vh;
-            width: 100vw;
-        }
-
-        .font-pixel {
-            font-family: 'Press Start 2P', monospace;
-        }
-
-        .font-retro {
-            font-family: 'VT323', monospace;
-        }
-
-        /* Effet CRT Rétro DOOM */
-        .crt-overlay {
-            background: linear-gradient(
-                rgba(18, 16, 16, 0) 50%, 
-                rgba(0, 0, 0, 0.28) 50%
-            ), linear-gradient(
-                90deg,
-                rgba(255, 0, 0, 0.03),
-                rgba(0, 255, 0, 0.01),
-                rgba(0, 0, 255, 0.03)
-            );
-            background-size: 100% 3px, 6px 100%;
-            pointer-events: none;
-        }
-
-        /* Bordure métallique style DOOM HUD */
-        .doom-panel {
-            background: linear-gradient(180deg, #3a3532 0%, #24201e 50%, #171412 100%);
-            border-top: 3px solid #6b635e;
-            border-left: 3px solid #57504c;
-            border-right: 3px solid #141210;
-            border-bottom: 3px solid #0c0a09;
-            box-shadow: inset 0 0 12px rgba(0,0,0,0.85);
-        }
-
-        .doom-inset {
-            background: #0c0a09;
-            border-top: 3px solid #141210;
-            border-left: 3px solid #141210;
-            border-right: 3px solid #57504c;
-            border-bottom: 3px solid #6b635e;
-            box-shadow: inset 0 0 15px rgba(0,0,0,0.95);
-        }
-
-        .doom-btn {
-            background: linear-gradient(180deg, #57534e 0%, #292524 100%);
-            border-top: 2px solid #a8a29e;
-            border-left: 2px solid #78716c;
-            border-right: 2px solid #1c1917;
-            border-bottom: 2px solid #0c0a09;
-            transition: transform 0.08s ease, filter 0.12s ease;
-        }
-
-        .doom-btn:hover:not(:disabled) {
-            filter: brightness(1.2);
-        }
-
-        .doom-btn:active:not(:disabled) {
-            transform: translateY(2px);
-            border-top-color: #1c1917;
-            border-bottom-color: #a8a29e;
-        }
-
-        /* Animation de tremblement en surchauffe */
-        @keyframes shake-intense {
-            0%, 100% { transform: translate(0, 0) rotate(0deg); }
-            20% { transform: translate(-3px, 2px) rotate(-1deg); }
-            40% { transform: translate(3px, -2px) rotate(1deg); }
-            60% { transform: translate(-3px, -1px) rotate(-0.5deg); }
-            80% { transform: translate(2px, 3px) rotate(0.5deg); }
-        }
-
-        .boiling-shake {
-            animation: shake-intense 0.22s infinite;
-        }
-
-        @keyframes pulse-fire {
-            0%, 100% { box-shadow: inset 0 0 35px rgba(239, 68, 68, 0.35); }
-            50% { box-shadow: inset 0 0 85px rgba(239, 68, 68, 0.85); }
-        }
-
-        .overheat-screen-glow {
-            animation: pulse-fire 0.9s infinite;
-        }
-
-        @keyframes float-thought {
-            0% { opacity: 0; transform: translateY(15px) scale(0.9); }
-            15% { opacity: 1; transform: translateY(0px) scale(1.03); }
-            85% { opacity: 1; transform: translateY(-10px) scale(1); }
-            100% { opacity: 0; transform: translateY(-25px) scale(0.95); }
-        }
-
-        .thought-bubble {
-            animation: float-thought 3.2s ease-in-out forwards;
-        }
-
-        /* Carte Cryo-Potion style */
-        .cryo-card {
-            background: linear-gradient(145deg, #083344 0%, #0f172a 65%, #164e63 100%);
-            border: 2px solid #22d3ee;
-            box-shadow: 0 0 12px rgba(6, 182, 212, 0.4), inset 0 0 10px rgba(34, 211, 238, 0.2);
-            transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-        }
-
-        .cryo-card:hover:not(:disabled) {
-            transform: translateY(-5px) scale(1.03);
-            box-shadow: 0 0 22px rgba(34, 211, 238, 0.85), inset 0 0 15px rgba(34, 211, 238, 0.4);
-            border-color: #a5f3fc;
-        }
-
-        canvas {
-            image-rendering: pixelated;
-            image-rendering: crisp-edges;
-        }
-    </style>
+    <link rel="stylesheet" href="css/style.css">
 </head>
 <body class="flex flex-col h-screen w-screen overflow-hidden select-none">
 
-    <!-- BARRE SUPÉRIEURE : INFOS DE L'ATELIER & DU BOSS DES BUGS -->
-    <header class="doom-panel px-3 py-1.5 flex flex-wrap items-center justify-between gap-2 z-20 shrink-0">
-        <div class="flex items-center gap-2 sm:gap-3">
-            <span class="bg-red-700 text-amber-200 border border-amber-400 px-2 py-0.5 rounded font-pixel text-[10px] sm:text-xs tracking-wider shadow">
-                ATELIER 1 : FEU = FÂCHÉ
+    <!-- BARRE SUPÉRIEURE ALLÉGÉE (NON CLIQUABLE EN JEU) -->
+    <header class="doom-panel relative boss-chrome-tint px-3 py-1.5 flex items-center justify-between gap-3 z-20 shrink-0 pointer-events-none">
+        <div class="flex items-center gap-1.5 shrink-0">
+            <span id="levelBadge" class="bg-red-700 text-amber-200 border border-amber-400 px-2 py-0.5 rounded font-pixel text-[10px] sm:text-xs tracking-wider shadow whitespace-nowrap">
+                🏫 NIVEAU 1
             </span>
-            <h1 class="text-lg sm:text-2xl font-bold tracking-wider text-amber-400 drop-shadow hidden md:block">
-                DÉSAMORCER LA SURCHAUFFE
-            </h1>
+            <span class="hidden md:inline-block bg-red-700 text-amber-200 border border-amber-400 px-2 py-0.5 rounded font-pixel text-[10px] tracking-wider shadow whitespace-nowrap">
+                🔥 FEU = FÂCHÉ
+            </span>
+            <span id="roundBadge" class="bg-emerald-800 text-emerald-100 border border-emerald-400 px-2 py-0.5 rounded font-pixel text-[9px] sm:text-[10px] tracking-wider shadow whitespace-nowrap">
+                R1/3 · FACILE
+            </span>
         </div>
 
-        <!-- Jauge de vie du Boss des Bugs (Coopération) -->
-        <div class="flex items-center gap-2 flex-1 max-w-md mx-auto">
-            <span id="bossHeaderLabel" class="text-xs sm:text-sm font-pixel text-amber-400 whitespace-nowrap">👾 BUGS AVANT BOSS:</span>
-            <div class="flex-1 h-5 doom-inset rounded overflow-hidden relative p-0.5">
-                <div id="bossHpBar" class="h-full bg-gradient-to-r from-amber-600 via-orange-500 to-red-600 transition-all duration-300" style="width: 100%;"></div>
-                <span id="bossHpText" class="absolute inset-0 flex items-center justify-center text-xs font-pixel text-white drop-shadow">
-                    BATS LES 10 BUGS POUR DÉBUSQUER LE BOSS !
+        <!-- Jauge de progression : Ennemis restants / Boss -->
+        <div class="flex-1 max-w-md mx-auto min-w-[160px]">
+            <div class="h-6 doom-inset rounded overflow-hidden relative p-0.5">
+                <div id="bossHpBar" class="h-full bg-gradient-to-r from-cyan-500 via-amber-500 to-orange-500 transition-all duration-300" style="width: 0%;"></div>
+                <span id="bossHpText" class="absolute inset-0 flex items-center justify-center text-[9px] sm:text-[10px] font-pixel text-white drop-shadow whitespace-nowrap px-1">
+                    🟢 0 / 5 BUGS
                 </span>
             </div>
         </div>
 
-        <!-- Boutons d'outils pédagogiques et Audio -->
-        <div class="flex items-center gap-1.5 sm:gap-2">
-            <button id="btnDrawBugCard" class="doom-btn px-2.5 py-1 rounded text-amber-300 hover:text-white text-sm sm:text-base flex items-center gap-1 font-bold" title="Révéler une carte Bug Irritant comme dans l'atelier">
-                <span>🃏</span> <span class="hidden sm:inline">Carte Bug</span> (+Feu)
-            </button>
-            <button id="btnHelpModal" class="doom-btn px-2.5 py-1 rounded text-cyan-300 text-sm sm:text-base font-bold" title="Guide de l'Atelier 1">
-                <span>📘</span> <span class="hidden sm:inline">Guide</span>
-            </button>
-            <button id="btnToggleSound" class="doom-btn px-2.5 py-1 rounded text-emerald-300 text-sm sm:text-base font-bold" title="Activer/Couper le son">
-                🔊
-            </button>
+        <!-- Indicateur de pause / roue en lecture seule -->
+        <div class="doom-inset px-2.5 py-1 rounded border border-cyan-500/50 text-[9px] sm:text-[10px] font-pixel text-cyan-300 whitespace-nowrap">
+            🖱️ CLIC DROIT · PAUSE
         </div>
     </header>
 
@@ -193,98 +48,115 @@
         <!-- Effet CRT rétro -->
         <div class="crt-overlay absolute inset-0"></div>
 
-        <!-- Halo rouge quand la jauge est critique ou en ébullition -->
+        <!-- Halo rouge (surchauffe) ou bleu-sarcelle (tente / balançoire calme) -->
         <div id="screenHeatGlow" class="absolute inset-0 pointer-events-none transition-opacity duration-300 opacity-0"></div>
 
-        <!-- Flash rouge vif quand un Bug touche le joueur et inflige des dégâts -->
+        <!-- Voile d'aura angoissant / surcharge quand le Boss approche -->
+        <div id="bossBlueOverlay" class="absolute inset-0 pointer-events-none z-10 boss-blue-vignette opacity-0 transition-opacity duration-150"></div>
+
+        <!-- Voile étourdi quand le joueur est mis à terre (Niveau 2) -->
+        <div id="knockdownOverlay" class="absolute inset-0 pointer-events-none z-[12] knockdown-vignette opacity-0 transition-opacity duration-150"></div>
+
+        <!-- Flash rouge vif quand un ennemi touche le joueur -->
         <div id="damageHitFlash" class="absolute inset-0 bg-red-600/55 pointer-events-none transition-opacity duration-150 opacity-0 z-10"></div>
 
-        <!-- INDICES D'INTERFACE : CORPS & PENSÉES EN BOUCLE (Haut Gauche & Flottants) -->
-        <div class="absolute top-3 left-3 z-10 pointer-events-none flex flex-col gap-1.5 max-w-xs sm:max-w-sm">
-            <div class="doom-panel bg-opacity-90 px-3 py-2 rounded border border-stone-600">
-                <div class="text-xs font-pixel text-amber-400 mb-1 flex items-center justify-between gap-2">
-                    <span>🔍 SCANNER CORPS & PENSÉES</span>
-                    <span id="heatNotchBadge" class="bg-stone-800 px-1.5 py-0.5 rounded text-[10px] text-cyan-300">CRAN 0/10</span>
-                </div>
-                <div id="bodySignalsList" class=" flex flex-wrap gap-1 text-sm sm:text-base">
-                    <span class="bg-emerald-950/90 text-emerald-300 border border-emerald-600/50 px-2 py-0.5 rounded">💧 Corps calme</span>
-                    <span class="bg-emerald-950/90 text-emerald-300 border border-emerald-600/50 px-2 py-0.5 rounded">🧠 Esprit clair</span>
-                </div>
-            </div>
+        <!-- SYMPTÔMES DE LA COLÈRE ENVAHISSANT L'ÉCRAN À HAUTE TEMPÉRATURE -->
+        <div id="angerSymptomsOverlay" class="absolute inset-0 pointer-events-none z-10 overflow-hidden">
+            <span data-min-heat="55" class="symptom-tag opacity-0 scale-90 absolute top-[10%] left-[3%] bg-orange-950/85 border border-orange-400/80 text-orange-200 px-2.5 py-0.5 rounded-full text-sm sm:text-base font-bold">🔥 Joues chaudes</span>
+            <span data-min-heat="55" class="symptom-tag opacity-0 scale-90 absolute top-[26%] left-[3%] bg-orange-950/85 border border-orange-400/80 text-orange-200 px-2.5 py-0.5 rounded-full text-sm sm:text-base font-bold">💓 Cœur qui bat vite</span>
+            <span data-min-heat="55" class="symptom-tag opacity-0 scale-90 absolute top-[11%] left-[30%] bg-amber-950/85 border border-amber-400/80 text-amber-200 px-2.5 py-0.5 rounded-full text-sm sm:text-base font-bold">😠 Sourcils froncés</span>
+            <span data-min-heat="55" class="symptom-tag opacity-0 scale-90 absolute top-[38%] right-[3%] bg-orange-950/85 border border-orange-400/80 text-orange-200 px-2.5 py-0.5 rounded-full text-sm sm:text-base font-bold">💢 Épaules tendues</span>
 
-            <!-- Pensées en boucle dynamiques -->
-            <div id="loopingThoughtsContainer" class="flex flex-col gap-1.5 mt-1"></div>
+            <span data-min-heat="75" class="symptom-tag opacity-0 scale-90 absolute top-[38%] left-[3%] bg-red-950/90 border-2 border-red-400 text-red-100 px-3 py-1 rounded-full text-base sm:text-lg font-bold shadow-lg">😬 Mâchoire serrée</span>
+            <span data-min-heat="75" class="symptom-tag opacity-0 scale-90 absolute top-[54%] right-[3%] bg-red-950/90 border-2 border-red-400 text-red-100 px-3 py-1 rounded-full text-base sm:text-lg font-bold shadow-lg">✊ Poings fermés</span>
+            <span data-min-heat="75" class="symptom-tag opacity-0 scale-90 absolute top-[24%] right-[24%] bg-red-950/90 border-2 border-orange-400 text-amber-100 px-3 py-1 rounded-full text-base sm:text-lg font-bold shadow-lg">🌀 Boule au ventre</span>
+            <span data-min-heat="75" class="symptom-tag opacity-0 scale-90 absolute top-[50%] left-[3%] bg-red-950/90 border-2 border-red-400 text-red-100 px-3 py-1 rounded-full text-base sm:text-lg font-bold shadow-lg">🗣️ Envie de crier !</span>
+
+            <span data-min-heat="90" class="symptom-tag opacity-0 scale-90 absolute top-[9%] left-[52%] bg-red-900/95 border-2 border-yellow-300 text-yellow-200 px-3.5 py-1 rounded-full text-lg sm:text-xl font-extrabold shadow-xl">🤯 Tête qui bout !</span>
+            <span data-min-heat="90" class="symptom-tag opacity-0 scale-90 absolute top-[66%] right-[16%] bg-red-900/95 border-2 border-yellow-300 text-yellow-200 px-3.5 py-1 rounded-full text-lg sm:text-xl font-extrabold shadow-xl">⚡ C'est injuste !</span>
         </div>
 
-        <!-- MINI-CARTE RADAR 2D (Haut Droite) -->
-        <div class="absolute top-3 right-3 z-10 doom-panel p-1.5 rounded border border-stone-600 flex flex-col items-center">
-            <span class="font-pixel text-[9px] text-cyan-300 mb-1">📡 RADAR ARÈNE</span>
-            <canvas id="miniMapCanvas" width="112" height="112" class="rounded border border-stone-700 bg-black"></canvas>
+        <!-- MESSAGES ENVAHISSANTS QUAND LE BOSS APPROCHE -->
+        <div id="selfDoubtOverlay" class="absolute inset-0 pointer-events-none z-[15] overflow-hidden">
+            <span data-min-prox="0.15" class="doubt-tag opacity-0 scale-90 absolute top-[17%] left-[4%] bg-blue-950/90 border border-sky-400/85 text-sky-100 px-2.5 py-0.5 rounded-full text-sm sm:text-base font-bold">💭 « Je ne suis pas assez bon... »</span>
+            <span data-min-prox="0.18" class="doubt-tag opacity-0 scale-90 absolute top-[60%] left-[4%] bg-blue-950/90 border border-sky-400/85 text-sky-100 px-2.5 py-0.5 rounded-full text-sm sm:text-base font-bold">📉 « Je vais sûrement échouer... »</span>
+            <span data-min-prox="0.22" class="doubt-tag opacity-0 scale-90 absolute top-[46%] right-[4%] bg-blue-950/90 border border-sky-400/85 text-sky-100 px-2.5 py-0.5 rounded-full text-sm sm:text-base font-bold">❓ « J'ai tout oublié... »</span>
+            <span data-min-prox="0.33" class="doubt-tag opacity-0 scale-90 absolute top-[32%] left-[5%] bg-blue-950/90 border border-sky-400/85 text-sky-100 px-3 py-0.5 rounded-full text-sm sm:text-base font-bold">😟 « Les autres sont meilleurs que moi... »</span>
+            <span data-min-prox="0.38" class="doubt-tag opacity-0 scale-90 absolute top-[62%] right-[4%] bg-blue-950/90 border border-sky-400/85 text-sky-100 px-3 py-0.5 rounded-full text-sm sm:text-base font-bold">📝 « Je ne comprends rien aux fractions... »</span>
+            <span data-min-prox="0.44" class="doubt-tag opacity-0 scale-90 absolute top-[16%] left-[36%] bg-blue-950/95 border-2 border-sky-300 text-sky-100 px-3 py-1 rounded-full text-base sm:text-lg font-bold shadow-lg">😰 « Je ne vais jamais y arriver ! »</span>
+            <span data-min-prox="0.54" class="doubt-tag opacity-0 scale-90 absolute top-[44%] left-[5%] bg-blue-950/95 border-2 border-sky-300 text-sky-100 px-3 py-1 rounded-full text-base sm:text-lg font-bold shadow-lg">💔 « Je ne suis pas capable... »</span>
+            <span data-min-prox="0.58" class="doubt-tag opacity-0 scale-90 absolute top-[30%] right-[21%] bg-blue-950/95 border-2 border-sky-300 text-sky-100 px-3 py-1 rounded-full text-base sm:text-lg font-bold shadow-lg">🌀 « C'est trop difficile pour moi ! »</span>
+            <span data-min-prox="0.65" class="doubt-tag opacity-0 scale-90 absolute top-[72%] left-[5%] bg-indigo-950/95 border-2 border-blue-300 text-blue-100 px-3.5 py-1 rounded-full text-base sm:text-lg font-extrabold shadow-[0_0_16px_rgba(59,130,246,0.75)]">😞 « Je suis nul en maths et en français... »</span>
+            <span data-min-prox="0.72" class="doubt-tag opacity-0 scale-90 absolute top-[76%] right-[5%] bg-indigo-950/95 border-2 border-blue-300 text-blue-100 px-3.5 py-1 rounded-full text-base sm:text-lg font-extrabold shadow-[0_0_16px_rgba(59,130,246,0.75)]">❄️ « Je vais avoir une mauvaise note ! »</span>
+            <span data-min-prox="0.80" class="doubt-tag opacity-0 scale-90 absolute top-[22%] left-[25%] bg-indigo-950/95 border-2 border-blue-300 text-blue-100 px-3.5 py-1 rounded-full text-lg sm:text-xl font-extrabold shadow-[0_0_16px_rgba(59,130,246,0.75)]">💧 « Pourquoi j'essaie encore ? »</span>
+            <span data-min-prox="0.86" class="doubt-tag opacity-0 scale-90 absolute top-[83%] left-[18%] bg-indigo-950/95 border-2 border-blue-300 text-blue-100 px-3.5 py-1 rounded-full text-lg sm:text-xl font-extrabold shadow-[0_0_16px_rgba(59,130,246,0.75)]">😨 « Tout le monde va voir mes fautes ! »</span>
         </div>
 
-        <!-- ALERTE D'ÉBULLITION / ARME VERROUILLÉE (Au centre quand 100% Surchauffe) -->
-        <div id="overheatLockBanner" class="hidden absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 z-20 pointer-events-none w-11/12 max-w-lg text-center">
-            <div class="bg-red-950/95 border-4 border-red-500 px-5 py-4 rounded-xl shadow-2xl boiling-shake">
-                <div id="boilingCountdownText" class="text-red-300 font-pixel text-xs sm:text-sm tracking-widest uppercase mb-1">
-                    ⚠️ DANGER DE MORT — SURCHAUFFE MAXIMALE : 10.0s ⚠️
+        <!-- MINI-CARTE PLAN 2D (Haut Droite, sans texte) -->
+        <div class="absolute top-3 right-3 z-10 doom-panel p-1 rounded border border-stone-600 pointer-events-none">
+            <canvas id="miniMapCanvas" width="128" height="128" class="rounded border border-stone-700 bg-black block"></canvas>
+        </div>
+
+        <!-- MICRO-NOTIFICATION (1 ligne, 2s) -->
+        <div id="arenaToast" class="hidden absolute top-2.5 left-1/2 -translate-x-1/2 z-20 pointer-events-none doom-panel px-3.5 py-1 rounded-full border border-cyan-400 text-xs sm:text-sm font-bold text-cyan-200 shadow-lg whitespace-nowrap">
+            <span id="arenaToastText"></span>
+        </div>
+
+        <!-- ALERTE D'ÉBULLITION COMPACTE (100°C) -->
+        <div id="overheatLockBanner" class="hidden absolute top-12 left-1/2 -translate-x-1/2 z-20 pointer-events-none w-11/12 max-w-sm text-center">
+            <div class="bg-red-950/95 border-2 border-red-500 px-3.5 py-2 rounded-lg shadow-2xl boiling-shake">
+                <div id="boilingCountdownText" class="text-red-200 font-pixel text-[10px] sm:text-xs tracking-wider uppercase">
+                    🔥 100°C — FUSIL BLOQUÉ — 10.0s
                 </div>
-                <div class="text-2xl sm:text-4xl font-bold text-white drop-shadow mb-1">
-                    🔥 L'EAU BOUT À 100°C ! FUSIL INUTILISABLE !
-                </div>
-                <p class="text-amber-200 text-base sm:text-lg">
-                    Si tu bous pendant <strong>10 secondes</strong>, tu meurs ! Attrape vite une <span class="text-cyan-300 font-bold underline">Carte Froid (-20% chaleur)</span> et réponds à la question !
-                </p>
-                <div class="mt-2 w-full bg-black/70 h-3 rounded-full overflow-hidden border border-red-400">
+                <div class="mt-1.5 w-full bg-black/70 h-2 rounded-full overflow-hidden border border-red-400">
                     <div id="passiveCooldownBar" class="h-full bg-red-500 transition-all duration-100" style="width: 100%;"></div>
                 </div>
             </div>
         </div>
 
-        <!-- NOTIFICATION DE BUG IRRITANT / COLLECTE DE CARTE -->
-        <div id="arenaToast" class="hidden absolute top-36 right-3 z-10 max-w-xs doom-panel px-3 py-2 rounded border-l-4 border-cyan-400 text-sm sm:text-base shadow-lg">
-            <div id="arenaToastTitle" class="font-bold text-cyan-300">INFO ARÈNE</div>
-            <div id="arenaToastDesc" class="text-stone-200 text-sm"></div>
-        </div>
-
-        <!-- BANNIÈRE DE CARTE DE GLACE RAMASSÉE (STRATÉGIE 5e / 6e ANNÉE) -->
-        <div id="strategyPickupBanner" class="hidden absolute top-16 left-1/2 -translate-x-1/2 z-20 pointer-events-none w-11/12 max-w-md">
-            <div class="cryo-card px-4 py-2.5 rounded-xl shadow-2xl text-center border-2 border-cyan-300">
-                <div class="text-[10px] font-pixel text-cyan-300 uppercase tracking-wider">❄️ CARTE DE GLACE RAMASSÉE — STRATÉGIE 5e & 6e ANNÉE</div>
-                <div id="strategyPickupTitle" class="text-lg sm:text-xl font-bold text-white mt-0.5"></div>
-                <div id="strategyPickupDesc" class="text-xs sm:text-sm text-cyan-100 mt-0.5"></div>
+        <!-- ALERTE MISE À TERRE (NIVEAU 2) -->
+        <div id="knockdownBanner" class="hidden absolute top-24 left-1/2 -translate-x-1/2 z-20 pointer-events-none w-11/12 max-w-sm text-center">
+            <div class="bg-amber-950/95 border-2 border-yellow-400 px-3.5 py-2 rounded-lg shadow-2xl">
+                <div id="knockdownCountdownText" class="text-yellow-200 font-pixel text-[10px] sm:text-xs tracking-wider uppercase">
+                    💫 À TERRE — Relève-toi dans 2.0s
+                </div>
+                <div class="text-xs text-cyan-200 mt-1 font-bold">
+                    🧠 Clic droit : utilise un moyen interne pour te relever tout de suite !
+                </div>
             </div>
         </div>
 
-        <!-- CONTRÔLES VISUELS ACCESSIBLES SUR MOBILE ET BUREAU -->
-        <div class="absolute bottom-3 left-3 z-20 flex flex-col gap-1 opacity-85 hover:opacity-100 transition-opacity">
-            <div class="flex justify-center">
-                <button id="touchUp" class="doom-btn w-10 h-9 rounded flex items-center justify-center text-lg font-bold text-amber-300" title="Avancer (W/Z/Haut)">▲</button>
+        <!-- BADGE OUTIL ACTIF (Lézard lourd / Objet sensoriel, non cliquable) -->
+        <div id="activeToolBadge" class="hidden absolute bottom-16 right-3 z-20 flex flex-col items-end gap-1.5 pointer-events-none">
+            <div id="btnDropLizard" class="hidden doom-panel px-3 py-1 rounded-full border border-emerald-400 text-emerald-200 text-xs sm:text-sm font-bold shadow-lg whitespace-nowrap">
+                [R] 🦎 Poser lézard
             </div>
-            <div class="flex gap-1">
-                <button id="touchLeft" class="doom-btn w-10 h-9 rounded flex items-center justify-center text-sm font-bold" title="Gauche (A / Flèche Gauche)">◀ A</button>
-                <button id="touchDown" class="doom-btn w-10 h-9 rounded flex items-center justify-center text-lg font-bold text-amber-300" title="Reculer (S/Bas)">▼</button>
-                <button id="touchRight" class="doom-btn w-10 h-9 rounded flex items-center justify-center text-sm font-bold" title="Droite (D / Flèche Droite)">D ▶</button>
+            <div id="sensoryActivePill" class="hidden doom-panel px-3 py-1 rounded-full border border-amber-400 text-amber-200 text-xs sm:text-sm font-bold shadow-lg whitespace-nowrap">
+                🧸 Objet sensoriel 4.0s
             </div>
         </div>
-        <div class="absolute bottom-3 right-3 z-20 flex gap-2 opacity-90 hover:opacity-100 transition-opacity">
-            <button id="touchShoot" class="doom-btn px-4 py-2.5 rounded font-pixel text-xs bg-cyan-700 text-white border-cyan-300 shadow-lg">💦 TIRER (ESPACE)</button>
+
+        <!-- PROMPT D'INTERACTION CONTEXTUEL (Touche E uniquement, non cliquable) -->
+        <div id="interactPrompt" class="hidden absolute bottom-3 left-1/2 -translate-x-1/2 z-20 pointer-events-none">
+            <div id="btnInteractPrompt" class="doom-panel px-3.5 py-1.5 rounded-lg border-2 border-cyan-300 text-white text-sm sm:text-base font-bold shadow-xl whitespace-nowrap">
+                [E] Utiliser
+            </div>
         </div>
     </main>
 
-    <!-- HUD INFÉRIEUR STYLE DOOM CLASSIQUE + CARTES CRYO-POTION -->
-    <footer class="doom-panel px-2 sm:px-4 py-2 z-20 shrink-0 grid grid-cols-12 gap-2 items-center">
-        
-        <!-- 1. JAUGE DE SURCHAUFFE (FEU = FÂCHÉ) & TEMPÉRATURE DE L'EAU -->
+    <!-- HUD INFÉRIEUR ÉPURÉ (LECTURE SEULE EN JEU) -->
+    <footer class="doom-panel relative boss-chrome-tint px-2 sm:px-4 py-2 z-20 shrink-0 grid grid-cols-12 gap-2 items-center pointer-events-none">
+
+        <!-- 1. TEMPÉRATURE / SURCHAUFFE -->
         <div class="col-span-5 sm:col-span-4 doom-inset p-2 rounded flex flex-col justify-between h-full">
             <div class="flex items-center justify-between text-xs sm:text-sm mb-1">
-                <span class="font-pixel text-[10px] sm:text-xs text-amber-400">🌡️ SURCHAUFFE (EAU)</span>
-                <span id="waterTempText" class="font-pixel text-xs sm:text-sm text-cyan-400">20°C (FRAÎCHE)</span>
+                <span class="font-pixel text-[10px] sm:text-xs text-amber-400">🌡️</span>
+                <span id="waterTempText" class="font-pixel text-xs sm:text-sm text-cyan-400">20°C</span>
             </div>
 
-            <!-- Barre graduée en 10 crans -->
+            <!-- Barre graduée en 10 crans sans texte long -->
             <div class="w-full h-6 bg-stone-950 rounded border border-stone-700 p-0.5 relative overflow-hidden">
-                <div id="overheatBarFill" class="h-full transition-all duration-150 rounded-sm bg-gradient-to-r from-cyan-500 via-amber-500 to-red-600" style="width: 10%;"></div>
-                <!-- Lignes de crans -->
+                <div id="overheatBarFill" class="h-full transition-all duration-150 rounded-sm bg-gradient-to-r from-cyan-500 via-amber-500 to-red-600" style="width: 0%;"></div>
                 <div class="absolute inset-0 grid grid-cols-10 pointer-events-none">
                     <div class="border-r border-black/50"></div>
                     <div class="border-r border-black/50"></div>
@@ -297,117 +169,119 @@
                     <div class="border-r border-black/50"></div>
                     <div></div>
                 </div>
-                <div id="overheatStatusLabel" class="absolute inset-0 flex items-center justify-center font-pixel text-[10px] text-white drop-shadow">
-                    PRESSION NORMALE
-                </div>
             </div>
         </div>
 
-        <!-- 2. PORTRAIT STYLE DOOM-GUY (RÉAGIT À LA COLÈRE / CHALEUR) -->
-        <div class="col-span-7 sm:col-span-2 doom-inset p-1.5 rounded flex flex-col items-center justify-center h-full">
+        <!-- 2. PORTRAIT DOOM-GUY (1 seul mot d'humeur) -->
+        <div class="col-span-3 sm:col-span-3 doom-inset p-1.5 rounded flex flex-col items-center justify-center h-full">
             <canvas id="doomFaceCanvas" width="76" height="62" class="rounded border border-stone-700 bg-stone-900"></canvas>
-            <span id="faceMoodLabel" class="text-[10px] font-pixel text-emerald-400 mt-1">SEREIN</span>
+            <span id="faceMoodLabel" class="text-[10px] font-pixel text-emerald-400 mt-1">CALME</span>
         </div>
 
-        <!-- 3. INVENTAIRE DES CARTES STRATÉGIES CONTRE LA COLÈRE (5e et 6e année) -->
-        <div class="col-span-12 sm:col-span-6 flex flex-col justify-between h-full">
-            <div class="flex items-center justify-between mb-1 px-1">
-                <span class="font-pixel text-[9px] sm:text-[10px] text-cyan-300">
-                    ❄️ CARTES RARES (-20% CHALEUR + QUESTION) — Touches [1] [2] [3] [4]
-                </span>
-                <span id="bugsDefeatedCounter" class="text-xs sm:text-sm text-amber-300 font-bold">
-                    Bugs : 0 / 10
+        <!-- 3. ÉTAT DES MOYENS INTERNES (Lecture seule — s'ouvre au Clic Droit) -->
+        <div class="col-span-4 sm:col-span-5 doom-inset p-2 rounded flex flex-col justify-between h-full">
+            <div class="flex items-center justify-between gap-1 mb-1">
+                <span class="font-pixel text-[8px] sm:text-[10px] text-cyan-300 truncate">🧠 MOYENS INTERNES</span>
+                <span class="bg-cyan-950 border border-cyan-400/60 text-cyan-200 px-1.5 py-0.5 rounded font-pixel text-[8px] sm:text-[9px] whitespace-nowrap">
+                    CLIC DROIT : ROUE
                 </span>
             </div>
-
-            <div class="grid grid-cols-4 gap-1.5">
-                <!-- Carte 1 : Souffle de Glace -->
-                <button id="btnCardBreath" onclick="triggerCryoCard('breath')" class="cryo-card rounded p-1.5 text-left flex flex-col justify-between relative group">
-                    <div class="flex items-center justify-between">
-                        <span class="text-sm sm:text-base">🌬️</span>
-                        <span class="bg-cyan-900/90 text-cyan-200 border border-cyan-400 px-1 rounded text-[10px] font-pixel" id="countCardBreath">x1</span>
-                    </div>
-                    <div class="font-bold text-cyan-200 text-[11px] sm:text-xs leading-tight mt-0.5">
-                        1. Souffle 4-6
-                    </div>
-                    <div class="text-[9px] sm:text-[10px] text-cyan-300/80 leading-none">
-                        -20% Chaleur (Quiz)
-                    </div>
-                </button>
-
-                <!-- Carte 2 : Pression Hydraulique -->
-                <button id="btnCardHydraulic" onclick="triggerCryoCard('hydraulic')" class="cryo-card rounded p-1.5 text-left flex flex-col justify-between relative group">
-                    <div class="flex items-center justify-between">
-                        <span class="text-sm sm:text-base">🙏</span>
-                        <span class="bg-cyan-900/90 text-cyan-200 border border-cyan-400 px-1 rounded text-[10px] font-pixel" id="countCardHydraulic">x0</span>
-                    </div>
-                    <div class="font-bold text-cyan-200 text-[11px] sm:text-xs leading-tight mt-0.5">
-                        2. Pression Mains
-                    </div>
-                    <div class="text-[9px] sm:text-[10px] text-cyan-300/80 leading-none">
-                        -20% Chaleur (Quiz)
-                    </div>
-                </button>
-
-                <!-- Carte 3 : Retrait Tactique -->
-                <button id="btnCardRetreat" onclick="triggerCryoCard('retreat')" class="cryo-card rounded p-1.5 text-left flex flex-col justify-between relative group">
-                    <div class="flex items-center justify-between">
-                        <span class="text-sm sm:text-base">🛡️</span>
-                        <span class="bg-cyan-900/90 text-cyan-200 border border-cyan-400 px-1 rounded text-[10px] font-pixel" id="countCardRetreat">x0</span>
-                    </div>
-                    <div class="font-bold text-cyan-200 text-[11px] sm:text-xs leading-tight mt-0.5">
-                        3. Pause Cooldown
-                    </div>
-                    <div class="text-[9px] sm:text-[10px] text-cyan-300/80 leading-none">
-                        -20% Chaleur (Quiz)
-                    </div>
-                </button>
-
-                <!-- Carte 4 : Stratégies Cognitives & Communication 5e-6e (Recadrage, Message JE, Décompte) -->
-                <button id="btnCardMental" onclick="triggerCryoCard('mental')" class="cryo-card rounded p-1.5 text-left flex flex-col justify-between relative group">
-                    <div class="flex items-center justify-between">
-                        <span class="text-sm sm:text-base">🧠</span>
-                        <span class="bg-cyan-900/90 text-cyan-200 border border-cyan-400 px-1 rounded text-[10px] font-pixel" id="countCardMental">x0</span>
-                    </div>
-                    <div class="font-bold text-cyan-200 text-[11px] sm:text-xs leading-tight mt-0.5">
-                        4. Déclic 5e-6e
-                    </div>
-                    <div class="text-[9px] sm:text-[10px] text-cyan-300/80 leading-none">
-                        -20% Chaleur (Quiz)
-                    </div>
-                </button>
+            <div class="grid grid-cols-4 gap-1">
+                <span id="hudCdBreath" class="bg-slate-900/90 border border-cyan-500/40 rounded px-1 py-1 text-center font-pixel text-[9px] sm:text-[10px] text-emerald-300 whitespace-nowrap">🌬️ ✓</span>
+                <span id="hudCdPressure" class="bg-slate-900/90 border border-cyan-500/40 rounded px-1 py-1 text-center font-pixel text-[9px] sm:text-[10px] text-emerald-300 whitespace-nowrap">🙏 ✓</span>
+                <span id="hudCdThought" class="bg-slate-900/90 border border-cyan-500/40 rounded px-1 py-1 text-center font-pixel text-[9px] sm:text-[10px] text-emerald-300 whitespace-nowrap">🧠 ✓</span>
+                <span id="hudCdCountdown" class="bg-slate-900/90 border border-cyan-500/40 rounded px-1 py-1 text-center font-pixel text-[9px] sm:text-[10px] text-emerald-300 whitespace-nowrap">🔟 ✓</span>
             </div>
         </div>
     </footer>
 
     <!-- ===================================================================== -->
-    <!-- MODAL 1 : RÉVÉLATION D'UNE CARTE BUG IRRITANT (+1, +2 OU +3 CRANS)    -->
+    <!-- OVERLAY 0A : ROUE DE CHOIX DES MOYENS INTERNES (CLIC DROIT = PAUSE)   -->
+    <!-- ===================================================================== -->
+    <div id="internalWheelModal" class="hidden fixed inset-0 z-40 bg-black/75 backdrop-blur-sm flex flex-col items-center justify-center p-4 gap-3">
+        <div class="text-center">
+            <div class="inline-block bg-cyan-900/90 border border-cyan-400 text-cyan-200 font-pixel text-[10px] px-3 py-1 rounded mb-1.5">
+                ⏸️ MONDE EN PAUSE — CURSEUR LIBÉRÉ
+            </div>
+            <h2 class="text-2xl sm:text-3xl font-bold text-cyan-200 leading-none">
+                🧠 ROUE DES MOYENS INTERNES
+            </h2>
+            <p id="wheelHoverDesc" class="mt-1.5 inline-block doom-inset px-3 py-1 rounded-full border border-cyan-500/50 text-sm sm:text-base text-amber-200">
+                Choisis un moyen interne pour te calmer · Clic droit pour reprendre
+            </p>
+        </div>
+
+        <svg id="internalWheelSvg" viewBox="0 0 360 360" class="w-[310px] h-[310px] sm:w-[370px] sm:h-[370px] drop-shadow-2xl select-none"></svg>
+
+        <div id="wheelFeedback" class="hidden px-3 py-1 rounded bg-red-900/90 border border-amber-400 text-amber-200 text-sm font-bold"></div>
+
+        <div class="flex flex-wrap items-center justify-center gap-2">
+            <button id="btnToggleSound" type="button" class="doom-btn px-3 py-1.5 rounded text-emerald-300 hover:text-white text-sm font-bold flex items-center gap-1.5">
+                🔊 Son
+            </button>
+            <button id="btnHelpModal" type="button" class="doom-btn px-3 py-1.5 rounded text-cyan-300 hover:text-white text-sm font-bold flex items-center gap-1.5">
+                ❓ Guide
+            </button>
+            <button id="btnDrawBugCard" type="button" class="doom-btn px-3 py-1.5 rounded text-amber-300 hover:text-white text-sm font-bold flex items-center gap-1.5">
+                🃏 Carte Bug
+            </button>
+            <button id="btnSwitchLevelWheel" type="button" class="doom-btn px-3 py-1.5 rounded text-sky-300 hover:text-white text-sm font-bold flex items-center gap-1.5">
+                🌳 Niveau 2 (Cour)
+            </button>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- OVERLAY 0B : REPRISE DE CAPTURE DU CURSEUR (SI CURSEUR LIBÉRÉ)        -->
+    <!-- ===================================================================== -->
+    <div id="pointerLockOverlay" class="hidden fixed inset-0 z-40 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4 cursor-pointer">
+        <div class="doom-panel max-w-md w-full rounded-xl p-6 border-2 border-cyan-400 text-center shadow-2xl">
+            <div class="text-4xl mb-2"><span id="pauseTargetSecret" class="inline-block cursor-pointer">🎯</span>⏸️</div>
+            <h2 class="font-pixel text-sm sm:text-base text-amber-300 mb-2">
+                ⏸️ PAUSE — CURSEUR LIBÉRÉ
+            </h2>
+            <p class="text-base sm:text-lg text-stone-200 mb-4 leading-snug">
+                Le curseur est capturé pendant le jeu pour éviter les clics accidentels.
+            </p>
+            <div class="flex flex-col gap-2.5">
+                <button id="btnResumeCapture" type="button" class="doom-btn bg-cyan-700 hover:bg-cyan-600 px-5 py-3 rounded-lg font-pixel text-xs text-white border-cyan-300 shadow-lg">
+                    🎯 CLIQUER POUR REPRENDRE
+                </button>
+                <button id="btnOpenWheelFromPause" type="button" class="doom-btn px-4 py-2 rounded-lg text-sm font-bold text-cyan-200 border-cyan-500/60">
+                    🧠 ROUE DES MOYENS INTERNES (CLIC DROIT)
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 1 : RÉVÉLATION D'UNE CARTE BUG / INQUIÉTUDE (+1, +2 OU +3)      -->
     <!-- ===================================================================== -->
     <div id="bugCardModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
         <div class="doom-panel max-w-lg w-full rounded-xl p-5 border-2 border-amber-500 shadow-2xl text-center">
-            <div class="inline-block bg-red-700 text-amber-200 font-pixel text-xs px-3 py-1 rounded mb-2">
-                🃏 CARTE BUG IRRITANT RÉVÉLÉE !
+            <div id="bugCardModalBadge" class="inline-block bg-red-700 text-amber-200 font-pixel text-xs px-3 py-1 rounded mb-2">
+                🃏 CARTE BUG IRRITANT
             </div>
             <div id="bugCardModalEmoji" class="text-5xl my-2">🎨🧽</div>
             <h2 id="bugCardModalScenario" class="text-2xl sm:text-3xl font-bold text-white mb-2 leading-tight">
                 « Ton coéquipier efface une partie de ton dessin sans faire exprès ! »
             </h2>
             <p id="bugCardModalThought" class="text-amber-300 text-lg italic mb-4">
-                Pensée réflexe : « Mon travail est gâché ! »
+                « Mon travail est gâché ! »
             </p>
-            <div class="doom-inset p-3 rounded-lg mb-4">
+            <div class="doom-inset p-3 rounded-lg mb-2">
                 <p class="text-stone-200 text-base sm:text-lg mb-3">
-                    <strong>Évalue ta réaction :</strong> De combien de crans ta Jauge de Feu monterait-elle dans cette situation ?
+                    De combien de crans ton feu monte-t-il ?
                 </p>
                 <div class="grid grid-cols-3 gap-2.5">
                     <button onclick="applyBugEvaluation(1)" class="doom-btn py-2.5 px-2 rounded border border-amber-400 text-amber-300 font-bold text-base sm:text-lg hover:bg-amber-900/40">
-                        🔥 +1 CRAN<br><span class="text-xs text-stone-300">Petit agacement</span>
+                        🔥 +1<br><span class="text-xs text-stone-300">Petit</span>
                     </button>
                     <button onclick="applyBugEvaluation(2)" class="doom-btn py-2.5 px-2 rounded border border-orange-500 text-orange-300 font-bold text-base sm:text-lg hover:bg-orange-900/40">
-                        🔥🔥 +2 CRANS<br><span class="text-xs text-stone-300">Forte irritation</span>
+                        🔥🔥 +2<br><span class="text-xs text-stone-300">Moyen</span>
                     </button>
                     <button onclick="applyBugEvaluation(3)" class="doom-btn py-2.5 px-2 rounded border border-red-500 text-red-300 font-bold text-base sm:text-lg hover:bg-red-900/40">
-                        🔥🔥🔥 +3 CRANS<br><span class="text-xs text-stone-300">Grosse colère</span>
+                        🔥🔥🔥 +3<br><span class="text-xs text-stone-300">Gros</span>
                     </button>
                 </div>
             </div>
@@ -415,21 +289,24 @@
     </div>
 
     <!-- ===================================================================== -->
-    <!-- MODAL 2 : PAUSE LECTURE & QUESTION EN FRANÇAIS (CARTE CRYO -20%)       -->
+    <!-- MODAL 2 : MINI-QUIZ MOYEN INTERNE                                     -->
     <!-- ===================================================================== -->
     <div id="cryoExerciseModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-        <div class="cryo-card max-w-md w-full rounded-xl p-5 text-center shadow-2xl border-2 border-cyan-300">
+        <div class="cryo-card max-w-md w-full rounded-xl p-5 text-center shadow-2xl border-2 border-cyan-300 relative">
+            <button onclick="closeInternalCardModal()" class="doom-btn absolute top-3 right-3 w-8 h-8 rounded text-stone-200 hover:text-white font-bold flex items-center justify-center" title="Fermer (Échap)">
+                ✕
+            </button>
             <div class="text-4xl mb-1" id="cryoModalEmoji">🌬️</div>
             <h2 id="cryoModalTitle" class="text-2xl font-bold text-cyan-200 mb-2">
-                Souffle de Glace
+                Respiration 4-6
             </h2>
 
-            <p id="cryoModalInstruction" class="text-base sm:text-lg text-white bg-cyan-950/80 border border-cyan-500/50 rounded-lg p-3 mb-4">
-                Inspire 4s par le nez, souffle 6s par la bouche.
+            <p id="cryoModalInstruction" class="text-base sm:text-lg text-white bg-cyan-950/80 border border-cyan-500/50 rounded-lg p-2.5 mb-3">
+                Inspire 4 s par le nez, expire 6 s doucement.
             </p>
 
             <p id="cryoQuizQuestion" class="text-lg font-bold text-amber-300 mb-3">
-                À quoi sert cette astuce ?
+                Pourquoi souffler longtemps ?
             </p>
 
             <div id="cryoQuizOptions" class="flex flex-col gap-2.5"></div>
@@ -439,52 +316,178 @@
     </div>
 
     <!-- ===================================================================== -->
-    <!-- MODAL 3 : GUIDE DE L'ATELIER & CONTRÔLES                              -->
+    <!-- MODAL 2B : PRISE DE CONSCIENCE DE LA COLÈRE (OBLIGATOIRE, SANS SKIP)  -->
+    <!-- ===================================================================== -->
+    <div id="angerAwarenessModal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="doom-panel max-w-md w-full rounded-xl p-5 text-center shadow-2xl border-2 border-orange-400 relative">
+            <div class="inline-block bg-red-700 text-amber-200 font-pixel text-[10px] px-2.5 py-1 rounded mb-2">
+                🔥 PRISE DE CONSCIENCE — OBLIGATOIRE
+            </div>
+            <div class="text-4xl mb-1">😠🌡️</div>
+            <h2 class="text-2xl font-bold text-orange-300 mb-2">
+                Tu es fâché(e) !
+            </h2>
+
+            <p class="text-sm sm:text-base text-white bg-orange-950/80 border border-orange-500/60 rounded-lg p-3 mb-3">
+                Regarde les messages autour de toi (joues chaudes, cœur qui bat vite, mâchoire serrée...).
+                <strong class="text-amber-300">Ton corps te fait prendre conscience que tu es fâché(e) !</strong>
+            </p>
+
+            <p id="angerAwarenessQuestion" class="text-base sm:text-lg font-bold text-amber-300 mb-3"></p>
+
+            <div id="angerAwarenessOptions" class="flex flex-col gap-2.5"></div>
+
+            <div id="angerAwarenessFeedback" class="hidden mt-3 p-2 rounded bg-red-900/90 text-amber-200 text-sm font-bold"></div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 2C : INTRO OBLIGATOIRE NIVEAU 2 — MOYENS INTERNES (SANS SKIP)   -->
+    <!-- ===================================================================== -->
+    <div id="level2IntroModal" class="hidden fixed inset-0 z-50 bg-black/90 backdrop-blur-md flex items-center justify-center p-4">
+        <div class="cryo-card max-w-lg w-full rounded-xl p-5 sm:p-6 text-center shadow-2xl border-2 border-cyan-300 relative max-h-[94vh] overflow-y-auto">
+            <div class="inline-block bg-sky-700 text-sky-100 font-pixel text-[10px] px-3 py-1 rounded mb-2">
+                🌳 NIVEAU 2 · QUESTION OBLIGATOIRE
+            </div>
+            <div class="text-4xl mb-1">🧠🪁🌳</div>
+            <h2 class="text-2xl font-bold text-cyan-200 mb-2">
+                Bienvenue dans la Cour de Récré !
+            </h2>
+
+            <div class="text-left text-sm sm:text-base text-white bg-cyan-950/85 border border-cyan-500/60 rounded-lg p-3.5 mb-3 space-y-2 leading-snug">
+                <p>
+                    🏫 En classe (Niveau 1), tu avais <strong>5 outils externes</strong> autour de toi.
+                    Dehors dans la cour, il n'y a qu'<strong>un seul outil externe : les balançoires 🪁</strong>… et les autres enfants les utilisent la majorité du temps !
+                </p>
+                <p>
+                    🧠 <strong class="text-amber-300">Tes moyens internes (Clic droit → Roue)</strong> sont toujours avec toi, dans ta tête et dans ton corps :
+                    <strong>🌬️ Respiration 4-6</strong>, <strong>🙏 Pression des mains</strong>, <strong>🧠 Pensée aidante</strong> et <strong>🔟 Décompte 10→0</strong>.
+                </p>
+                <p class="text-cyan-200 font-bold">
+                    💡 Astuce : si une inquiétude te met à terre 💥, un moyen interne te calme ET te relève tout de suite !
+                </p>
+            </div>
+
+            <p id="level2IntroQuestion" class="text-base sm:text-lg font-bold text-amber-300 mb-3"></p>
+
+            <div id="level2IntroOptions" class="flex flex-col gap-2.5 text-left"></div>
+
+            <div id="level2IntroFeedback" class="hidden mt-3 p-2.5 rounded bg-red-900/90 border border-amber-400 text-amber-200 text-sm font-bold"></div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 3 : GUIDE VISUEL & SÉLECTEUR DE NIVEAU                          -->
     <!-- ===================================================================== -->
     <div id="helpModal" class="fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
-        <div class="doom-panel max-w-2xl w-full rounded-xl p-5 sm:p-6 border-2 border-amber-500 shadow-2xl max-h-[92vh] overflow-y-auto">
-            <div class="flex items-center justify-between border-b border-stone-700 pb-3 mb-4">
+        <div class="doom-panel max-w-xl w-full rounded-xl p-5 border-2 border-amber-500 shadow-2xl max-h-[92vh] overflow-y-auto">
+            <div class="flex items-center justify-between border-b border-stone-700 pb-2.5 mb-3.5">
                 <div>
-                    <span class="bg-red-700 text-amber-200 font-pixel text-[10px] px-2 py-0.5 rounded">ATELIER 1 — FEU = FÂCHÉ</span>
-                    <h2 class="text-2xl sm:text-3xl font-bold text-amber-400 mt-1">
-                        HYDRO-DOOM : DÉSARMORCER LA SURCHAUFFE
+                    <span id="helpModalBadge" class="bg-red-700 text-amber-200 font-pixel text-[10px] px-2 py-0.5 rounded">FEU = FÂCHÉ</span>
+                    <h2 id="helpModalTitle" class="text-xl sm:text-2xl font-bold text-amber-400 mt-1">
+                        HYDRO-DOOM : MA SALLE DE CLASSE
                     </h2>
                 </div>
-                <div class="text-4xl">🔫💧🔥</div>
+                <div id="helpModalEmoji" class="text-3xl">🔫💧🏫</div>
             </div>
 
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-base leading-snug mb-4">
-                <div class="doom-inset p-3.5 rounded-lg border border-stone-700">
-                    <h3 class="font-pixel text-xs text-red-400 mb-2">🔥 MÉCANIQUE DE SURCHAUFFE</h3>
-                    <ul class="space-y-1.5 text-stone-200 text-sm sm:text-base">
-                        <li>• <strong>Tirs & Attaques des Bugs :</strong> Tirer avec ton fusil à eau OU te faire toucher par un Bug Irritant fait monter la température de l'eau !</li>
-                        <li>• <strong>Indices Corps & Pensées :</strong> Surveille tes joues chaudes, mâchoire serrée, poings fermés et les pensées : <em>« C'est injuste ! »</em>, <em>« Mon travail est gâché ! »</em>.</li>
-                        <li>• <strong>Point Culminant (100°C) :</strong> L'eau se met à <strong>bouillir</strong> ! Le fusil devient <strong>inutilisable</strong> et explose après 10 secondes !</li>
-                    </ul>
+            <!-- Contenu Guide Niveau 1 (Salle de classe) -->
+            <div id="guideContentLevel1">
+                <div class="doom-inset p-2.5 rounded-lg mb-3 border border-stone-700">
+                    <div class="grid grid-cols-3 gap-2 text-center text-xs sm:text-sm">
+                        <div class="bg-emerald-950/70 border border-emerald-500/60 rounded p-1.5">
+                            <div class="font-pixel text-[9px] text-emerald-300">ROUND 1</div>
+                            <div class="text-stone-200 font-bold">🟢 Facile (5 Bugs)</div>
+                        </div>
+                        <div class="bg-amber-950/70 border border-amber-500/60 rounded p-1.5">
+                            <div class="font-pixel text-[9px] text-amber-300">ROUND 2</div>
+                            <div class="text-stone-200 font-bold">🟠 Difficile (8 Bugs)</div>
+                        </div>
+                        <div class="bg-blue-950/80 border border-blue-400/70 rounded p-1.5">
+                            <div class="font-pixel text-[9px] text-sky-300">ROUND 3</div>
+                            <div class="text-blue-100 font-bold">📝 Examen final</div>
+                        </div>
+                    </div>
                 </div>
 
-                <div class="doom-inset p-3.5 rounded-lg border border-cyan-800">
-                    <h3 class="font-pixel text-xs text-cyan-400 mb-2">❄️ CARTES FROID RARES (-20% & QUIZ)</h3>
-                    <p class="text-stone-300 text-sm mb-2">
-                        Les <strong>Cartes de Glace sont rares</strong> ! Quand tu en prends une, le jeu se met en <strong>pause</strong> :
-                    </p>
-                    <ul class="space-y-1 text-cyan-200 text-xs sm:text-sm">
-                        <li>• <strong>Lis attentivement la carte</strong> (stratégie contre la colère 5e-6e année).</li>
-                        <li>• <strong>Réponds à la question en français</strong> pour activer son effet.</li>
-                        <li>• Chaque carte réussie retire <strong>seulement 20 % de chaleur</strong> : gère bien ta jauge !</li>
-                    </ul>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm sm:text-base leading-snug mb-3.5">
+                    <div class="doom-inset p-3 rounded-lg border border-cyan-800">
+                        <h3 class="font-pixel text-[10px] text-cyan-400 mb-2">🏫 OUTILS DE LA CLASSE (Touche E)</h3>
+                        <ul class="space-y-1.5 text-stone-200 text-sm">
+                            <li>💧 <strong>Bouteilles d'eau</strong> (-18 %)</li>
+                            <li>⛺ <strong>Tente</strong> (calme + protège, immobile, <strong>E</strong> pour sortir)</li>
+                            <li>🚲 <strong>Vélo rouge</strong> (calme vite, immobile, monstres dangereux ! <strong>E</strong> pour descendre)</li>
+                            <li>🧸 <strong>Objet sensoriel</strong> (calme 4 s, bloque le fusil)</li>
+                            <li>🦎 <strong>Lézard lourd</strong> (calme continu, ralentit, tombe par terre après <strong>5 s</strong> — <strong>R</strong> pour poser)</li>
+                        </ul>
+                    </div>
+
+                    <div class="doom-inset p-3 rounded-lg border border-amber-700">
+                        <h3 class="font-pixel text-[10px] text-amber-400 mb-2">🧠 MOYENS INTERNES (Clic droit — Roue)</h3>
+                        <ul class="space-y-1.5 text-stone-200 text-sm">
+                            <li>• Fais un <strong>clic droit</strong> pour mettre le monde en pause, libérer le curseur et choisir dans la roue.</li>
+                            <li>• Quand le feu monte trop, les symptômes envahissent l'écran. À 100°C, le fusil bloque 10 s !</li>
+                        </ul>
+                    </div>
                 </div>
             </div>
 
-            <div class="doom-inset p-3 rounded-lg mb-4 text-sm sm:text-base flex flex-wrap items-center justify-around gap-2 text-amber-200">
-                <span>👾 <strong>Objectif :</strong> Élimine les <strong>10 Bugs Irritants</strong> pour faire apparaître le <strong>Boss des Bugs</strong> !</span>
-                <span>⌨️ <strong>W/S ou Haut/Bas :</strong> Avancer/Reculer</span>
-                <span>⌨️ <strong>A / D ou ◀ / ▶ :</strong> Gauche / Droite</span>
-                <span>🖱️ <strong>Clic / Espace :</strong> Tirer</span>
+            <!-- Contenu Guide Niveau 2 (Cour de récréation) -->
+            <div id="guideContentLevel2" class="hidden">
+                <div class="doom-inset p-2.5 rounded-lg mb-3 border border-sky-800">
+                    <div class="grid grid-cols-3 gap-2 text-center text-xs sm:text-sm">
+                        <div class="bg-sky-950/70 border border-sky-500/60 rounded p-1.5">
+                            <div class="font-pixel text-[9px] text-sky-300">ROUND 1</div>
+                            <div class="text-stone-200 font-bold">😰 5 Inquiétudes uniques</div>
+                        </div>
+                        <div class="bg-amber-950/70 border border-amber-500/60 rounded p-1.5">
+                            <div class="font-pixel text-[9px] text-amber-300">ROUND 2</div>
+                            <div class="text-stone-200 font-bold">🌪️ 5 nouvelles + 💥 Chutes</div>
+                        </div>
+                        <div class="bg-red-950/80 border border-amber-400/70 rounded p-1.5">
+                            <div class="font-pixel text-[9px] text-amber-300">ROUND 3</div>
+                            <div class="text-amber-100 font-bold">🔔 Cloche d'École</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm sm:text-base leading-snug mb-3.5">
+                    <div class="doom-inset p-3 rounded-lg border border-sky-800">
+                        <h3 class="font-pixel text-[10px] text-sky-400 mb-2">🪁 OUTIL EXTERNE DE LA COUR (Touche E)</h3>
+                        <ul class="space-y-1.5 text-stone-200 text-sm">
+                            <li>🪁 <strong>Les Balançoires</strong> : le seul moyen externe de la cour !</li>
+                            <li>👧👦 <strong>Souvent occupées</strong> par d'autres enfants (~72 % du temps).</li>
+                            <li>✨ Quand une place se libère, appuie sur <strong>E</strong> pour te balancer (-16 %/s).</li>
+                        </ul>
+                    </div>
+
+                    <div class="doom-inset p-3 rounded-lg border border-amber-700">
+                        <h3 class="font-pixel text-[10px] text-amber-400 mb-2">💥 INQUIÉTUDES &amp; MISE À TERRE</h3>
+                        <ul class="space-y-1.5 text-stone-200 text-sm">
+                            <li>• Chaque inquiétude a sa propre forme et façon d'attaquer.</li>
+                            <li>• Certaines inquiétudes et la <strong>Cloche 🔔</strong> peuvent te <strong>mettre à terre</strong> quelques secondes !</li>
+                            <li>• 🧠 Ouvre la <strong>roue (Clic droit)</strong> pour te calmer et te relever tout de suite !</li>
+                        </ul>
+                    </div>
+                </div>
             </div>
 
-            <div class="flex justify-end gap-3">
-                <button onclick="closeHelpModal()" class="doom-btn bg-red-700 hover:bg-red-600 text-white font-pixel text-xs sm:text-sm px-6 py-3 rounded-lg border-amber-400 shadow-lg">
+            <div class="doom-inset p-2.5 rounded-lg mb-4 text-xs sm:text-sm flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-amber-200">
+                <span><strong>WASD / Flèches</strong> Bouger</span>
+                <span>·</span>
+                <span><strong>Souris (capturée)</strong> Tourner</span>
+                <span>·</span>
+                <span><strong>Clic gauche / Espace</strong> Tirer</span>
+                <span>·</span>
+                <span><strong>Clic droit</strong> Pause &amp; Roue</span>
+                <span>·</span>
+                <span><strong>E</strong> Utiliser</span>
+                <span>·</span>
+                <span><strong>R</strong> Lézard (Niv. 1)</span>
+            </div>
+
+            <div class="flex justify-end">
+                <button onclick="closeHelpModal()" class="doom-btn bg-red-700 hover:bg-red-600 text-white font-pixel text-xs sm:text-sm px-6 py-2.5 rounded-lg border-amber-400 shadow-lg">
                     🚀 JOUER
                 </button>
             </div>
@@ -492,18 +495,46 @@
     </div>
 
     <!-- ===================================================================== -->
-    <!-- MODAL 4 : VICTOIRE CONTRE LE BOSS DES BUGS                            -->
+    <!-- MODAL 3B : TRANSITION ENTRE LES ROUNDS (ROUND 1 -> 2 -> 3 BOSS)       -->
+    <!-- ===================================================================== -->
+    <div id="roundTransitionModal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4">
+        <div id="roundModalCard" class="doom-panel max-w-md w-full rounded-xl p-6 border-4 border-amber-400 text-center shadow-2xl">
+            <div id="roundModalBadge" class="inline-block bg-emerald-700 text-emerald-100 font-pixel text-[10px] px-3 py-1 rounded mb-2">
+                ✅ ROUND 1 RÉUSSI !
+            </div>
+            <div id="roundModalEmoji" class="text-5xl my-2">⚡🔥👾</div>
+            <h2 id="roundModalTitle" class="font-pixel text-base sm:text-lg text-amber-300 mb-2 leading-snug">
+                ROUND 2 / 3 · DIFFICILE
+            </h2>
+            <p id="roundModalDesc" class="text-base sm:text-lg text-stone-200 mb-3 leading-snug"></p>
+            <div id="roundModalTip" class="doom-inset p-3 rounded-lg mb-5 text-cyan-200 text-sm sm:text-base"></div>
+            <button id="btnStartNextRound" onclick="proceedToNextRound()" class="doom-btn bg-amber-700 hover:bg-amber-600 px-6 py-3 rounded-lg font-pixel text-xs sm:text-sm text-white border-amber-300 shadow-lg">
+                🔥 LANCER LE ROUND 2
+            </button>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 4 : VICTOIRE                                                    -->
     <!-- ===================================================================== -->
     <div id="victoryModal" class="hidden fixed inset-0 z-50 bg-emerald-950/90 backdrop-blur-md flex items-center justify-center p-4">
         <div class="doom-panel max-w-md w-full rounded-xl p-6 border-4 border-emerald-400 text-center shadow-2xl">
             <div class="text-5xl mb-2">🏆❄️💧</div>
             <h2 class="font-pixel text-lg sm:text-xl text-emerald-300 mb-2">
-                VICTOIRE ! BOSS VAINCU !
+                VICTOIRE — 3/3 ROUNDS !
             </h2>
             <div id="victoryStats" class="doom-inset p-3 rounded-lg mb-4 text-stone-200 text-base space-y-1"></div>
-            <button onclick="resetGame()" class="doom-btn bg-emerald-700 hover:bg-emerald-600 px-6 py-3 rounded-lg font-pixel text-xs text-white border-emerald-300">
-                🔄 REJOUER
-            </button>
+            <div class="flex flex-wrap items-center justify-center gap-2.5">
+                <button id="btnGoLevel2" onclick="switchLevel(2)" class="doom-btn bg-sky-700 hover:bg-sky-600 px-5 py-3 rounded-lg font-pixel text-xs text-white border-sky-300">
+                    🌳 NIVEAU 2 (COUR)
+                </button>
+                <button id="btnBackLevel1" onclick="switchLevel(1)" class="hidden doom-btn bg-amber-700 hover:bg-amber-600 px-4 py-3 rounded-lg font-pixel text-xs text-white border-amber-300">
+                    🏫 NIVEAU 1
+                </button>
+                <button id="btnReplayVictory" onclick="resetGame()" class="doom-btn bg-emerald-700 hover:bg-emerald-600 px-5 py-3 rounded-lg font-pixel text-xs text-white border-emerald-300">
+                    🔄 REJOUER (ROUND 1)
+                </button>
+            </div>
         </div>
     </div>
 
@@ -511,1968 +542,50 @@
     <!-- MODAL 5 : GAME OVER (ÉBULLITION 10 SECONDES)                          -->
     <!-- ===================================================================== -->
     <div id="gameOverModal" class="hidden fixed inset-0 z-50 bg-red-950/90 backdrop-blur-md flex items-center justify-center p-4">
-        <div class="doom-panel max-w-lg w-full rounded-xl p-6 border-4 border-red-500 text-center shadow-2xl">
+        <div class="doom-panel max-w-md w-full rounded-xl p-6 border-4 border-red-500 text-center shadow-2xl">
             <div class="text-6xl mb-2">💥🔥💀</div>
-            <h2 id="gameOverTitle" class="font-pixel text-xl sm:text-2xl text-red-400 mb-2">
-                SURCHAUFFE FATALE ! TU ES MORT !
-            </h2>
-            <p id="gameOverReason" class="text-lg sm:text-xl text-stone-200 mb-4">
-                Ton fusil à eau a bouilli pendant <strong>10 secondes entières</strong> sans être refroidi ! La pression a tout fait exploser.
-            </p>
-            <div class="doom-inset p-3 rounded-lg mb-5 text-amber-300 text-base">
-                💡 <strong>Astuce :</strong> Garde tes distances avec les Bugs Irritants pour éviter qu'ils ne fassent bouillir ton eau, et utilise les <strong>Cartes de Glace (-20%)</strong> dès que la pression monte !
+            <div id="gameOverRoundBadge" class="inline-block bg-stone-800 text-amber-300 border border-stone-600 font-pixel text-[10px] px-2.5 py-1 rounded mb-2">
+                R1/3 · FACILE
             </div>
-            <button onclick="resetGame()" class="doom-btn bg-red-700 hover:bg-red-600 px-6 py-3 rounded-lg font-pixel text-xs sm:text-sm text-white border-amber-400">
-                🔄 RECOMMENCER LA MISSION
-            </button>
+            <h2 id="gameOverTitle" class="font-pixel text-lg sm:text-xl text-red-400 mb-2">
+                SURCHAUFFE À 100°C !
+            </h2>
+            <p id="gameOverReason" class="text-base sm:text-lg text-stone-200 mb-4">
+                Ton fusil a bouilli pendant 10 secondes sans être refroidi.
+            </p>
+            <div id="gameOverTipText" class="doom-inset p-3 rounded-lg mb-5 text-amber-300 text-sm sm:text-base">
+                💡 Utilise la tente ⛺, l'eau 💧, le vélo 🚲 ou tes moyens internes (Clic droit) avant 100°C !
+            </div>
+            <div class="flex flex-wrap items-center justify-center gap-2.5">
+                <button id="btnRetryRound" onclick="retryCurrentRound()" class="doom-btn bg-red-700 hover:bg-red-600 px-5 py-3 rounded-lg font-pixel text-xs text-white border-amber-400">
+                    🔄 REJOUER
+                </button>
+                <button id="btnRestartAll" onclick="resetGame()" class="hidden doom-btn bg-stone-700 hover:bg-stone-600 px-4 py-3 rounded-lg font-pixel text-xs text-stone-200 border-stone-400">
+                    ⏮️ ROUND 1
+                </button>
+            </div>
         </div>
     </div>
 
-    <script>
-        /***********************************************************************
-         * HYDRO-DOOM : MOTEUR 3D RAYCASTER + MÉCANIQUE DE SURCHAUFFE & CARTES
-         ***********************************************************************/
-
-        // --- Scénarios officiels des Bugs Irritants (Atelier 1 — 10 Bugs pour 5e et 6e année) ---
-        const BUG_SCENARIOS = [
-            {
-                name: "Bug du Dessin Effacé",
-                shortLabel: "DESSIN EFFACÉ",
-                scenario: "« Ton coéquipier efface une partie de ton dessin sans faire exprès ! »",
-                thought: "« Mon travail est gâché ! »",
-                emoji: "🎨🧽",
-                color: "#f97316",
-                heatHit: 18
-            },
-            {
-                name: "Bug du Crash Ordi",
-                shortLabel: "ORDI PLANTÉ",
-                scenario: "« L'ordinateur plante juste avant la sauvegarde de ton travail ! »",
-                thought: "« Mon travail est gâché ! Tout est perdu ! »",
-                emoji: "💻💥",
-                color: "#ef4444",
-                heatHit: 25
-            },
-            {
-                name: "Bug de l'Injustice",
-                shortLabel: "ACCUSÉ À TORT",
-                scenario: "« On t'accuse de quelque chose que tu n'as pas fait ! »",
-                thought: "« C'est injuste ! »",
-                emoji: "⚖️😠",
-                color: "#dc2626",
-                heatHit: 24
-            },
-            {
-                name: "Bug de Triche",
-                shortLabel: "RÈGLE BRISÉE",
-                scenario: "« Un joueur triche à répétition pendant le jeu collectif ! »",
-                thought: "« Il ne respecte pas les règles ! »",
-                emoji: "🎲🚫",
-                color: "#eab308",
-                heatHit: 16
-            },
-            {
-                name: "Bug du Bruit Constant",
-                shortLabel: "PAROLE COUPÉE",
-                scenario: "« On te coupe la parole trois fois de suite alors que tu expliques ton idée ! »",
-                thought: "« C'est injuste ! Personne ne m'écoute ! »",
-                emoji: "📢😤",
-                color: "#fb7185",
-                heatHit: 15
-            },
-            {
-                name: "Bug de la Rumeur",
-                shortLabel: "FAUSSE RUMEUR",
-                scenario: "« Quelqu'un raconte une fausse rumeur sur toi pendant la récréation ! »",
-                thought: "« C'est injuste ! Pourquoi ils disent ça ?! »",
-                emoji: "🗣️💢",
-                color: "#ec4899",
-                heatHit: 22
-            },
-            {
-                name: "Bug du Travail Solo",
-                shortLabel: "ÉQUIPIER PASSIF",
-                scenario: "« Ton partenaire d'équipe te laisse faire tout le travail tout seul ! »",
-                thought: "« Ce n'est pas juste, je fais tout ! »",
-                emoji: "🎒😒",
-                color: "#f59e0b",
-                heatHit: 19
-            },
-            {
-                name: "Bug de l'Emprunt Forcé",
-                shortLabel: "OBJET PRIS",
-                scenario: "« Un élève prend ton matériel préféré dans ton pupitre sans te demander ! »",
-                thought: "« Il ne respecte pas mes affaires ! »",
-                emoji: "✏️😠",
-                color: "#ea580c",
-                heatHit: 18
-            },
-            {
-                name: "Bug de la Moquerie",
-                shortLabel: "RIRE MOQUEUR",
-                scenario: "« Deux élèves ricanent quand tu te trompes en répondant au tableau ! »",
-                thought: "« Ils se moquent de moi ! »",
-                emoji: "🫵😡",
-                color: "#e11d48",
-                heatHit: 23
-            },
-            {
-                name: "Bug de la Punition Collective",
-                shortLabel: "PUNITION DE GROUPE",
-                scenario: "« Toute la classe perd 5 minutes de récréation à cause de deux élèves bruyants ! »",
-                thought: "« C'est tellement injuste ! Je n'ai rien fait ! »",
-                emoji: "⏱️🤬",
-                color: "#b91c1c",
-                heatHit: 24
-            }
-        ];
-
-        const LOOPING_THOUGHTS = [
-            "« C'est injuste ! »",
-            "« Il ne respecte pas les règles ! »",
-            "« Mon travail est gâché ! »"
-        ];
-
-        // --- Catalogue de Stratégies contre la colère simplifiées (5e et 6e année) ---
-        const CRYO_STRATEGIES = [
-            {
-                id: 'breath',
-                slot: 'breath',
-                emoji: '🌬️',
-                shortLabel: 'SOUFFLE 4-6',
-                title: 'Souffle de Glace (4s - 6s)',
-                desc: 'Inspire 4 secondes par le nez, puis souffle 6 secondes doucement comme sur une soupe chaude.',
-                question: 'À quoi sert de souffler longtemps ?',
-                options: [
-                    'À calmer mon cœur et mon cerveau',
-                    'À crier plus fort sur les autres'
-                ],
-                correctIndex: 0
-            },
-            {
-                id: 'hydraulic',
-                slot: 'hydraulic',
-                emoji: '🙏',
-                shortLabel: 'PRESSION MAINS',
-                title: 'Pression des Mains (5s)',
-                desc: 'Presse fort tes paumes ensemble pendant 5 secondes, puis relâche tes épaules.',
-                question: 'Pourquoi presser ses mains ensemble ?',
-                options: [
-                    'Pour préparer ses poings à frapper',
-                    'Pour libérer la tension sans blesser personne'
-                ],
-                correctIndex: 1
-            },
-            {
-                id: 'retreat',
-                slot: 'retreat',
-                emoji: '🛡️',
-                shortLabel: 'PAUSE COOLDOWN',
-                title: 'Retrait « En Cooldown » (3 min)',
-                desc: 'Prends 3 minutes à l’écart au calme avant de parler quand tu es trop fâché.',
-                question: 'Pourquoi faire une pause de 3 minutes ?',
-                options: [
-                    'Pour se calmer avant de discuter',
-                    'Pour bouder toute la journée'
-                ],
-                correctIndex: 0
-            },
-            {
-                id: 'detective',
-                slot: 'mental',
-                emoji: '🕵️',
-                shortLabel: 'MODE DÉTECTIVE',
-                title: 'Pensée Détective',
-                desc: 'Avant d’accuser, demande-toi : « Est-ce que c’était un accident sans faire exprès ? ».',
-                question: 'Que fait le Détective ?',
-                options: [
-                    'Il vérifie si c’était un accident',
-                    'Il se venge immédiatement'
-                ],
-                correctIndex: 0
-            },
-            {
-                id: 'message_je',
-                slot: 'mental',
-                emoji: '💬',
-                shortLabel: 'MESSAGE « JE »',
-                title: 'Le Message « JE »',
-                desc: 'Dis « Je suis frustré quand... » au lieu d’insulter l’autre avec « Tu es nul ! ».',
-                question: 'Quel est le bon Message « JE » ?',
-                options: [
-                    '« Tu gâches toujours tout ! »',
-                    '« Je me sens frustré, j’ai besoin qu’on s’écoute. »'
-                ],
-                correctIndex: 1
-            },
-            {
-                id: 'countdown',
-                slot: 'mental',
-                emoji: '🔟',
-                shortLabel: 'DÉCOMPTE 10 À 0',
-                title: 'Décompte 10 à 0',
-                desc: 'Compte lentement de 10 jusqu’à 0 dans ta tête avant de répondre.',
-                question: 'À quoi sert de compter de 10 à 0 ?',
-                options: [
-                    'À freiner ma réaction impulsive',
-                    'À inventer une insulte'
-                ],
-                correctIndex: 0
-            },
-            {
-                id: 'cold_water',
-                slot: 'breath',
-                emoji: '🚰',
-                shortLabel: 'EAU FRAÎCHE',
-                title: 'Pause Eau Fraîche',
-                desc: 'Bois une gorgée d’eau fraîche ou passe tes poignets sous l’eau froide.',
-                question: 'Que fait l’eau fraîche sur ton corps ?',
-                options: [
-                    'Elle aide à faire baisser la chaleur et la tension',
-                    'Elle fait monter la colère'
-                ],
-                correctIndex: 0
-            }
-        ];
-
-        // --- Synthétiseur Audio Rétro (Web Audio API) ---
-        class RetroSoundEngine {
-            constructor() {
-                this.ctx = null;
-                this.enabled = true;
-            }
-
-            init() {
-                if (!this.ctx) {
-                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
-                    if (AudioCtx) this.ctx = new AudioCtx();
-                }
-                if (this.ctx && this.ctx.state === 'suspended') {
-                    this.ctx.resume();
-                }
-            }
-
-            playWaterShot() {
-                if (!this.enabled) return;
-                this.init();
-                if (!this.ctx) return;
-
-                const now = this.ctx.currentTime;
-                // Bruit d'eau pressurisée
-                const bufferSize = this.ctx.sampleRate * 0.14;
-                const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
-                const data = buffer.getChannelData(0);
-                for (let i = 0; i < bufferSize; i++) {
-                    data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufferSize * 0.45));
-                }
-
-                const noise = this.ctx.createBufferSource();
-                noise.buffer = buffer;
-
-                const filter = this.ctx.createBiquadFilter();
-                filter.type = 'bandpass';
-                filter.frequency.setValueAtTime(900, now);
-                filter.frequency.exponentialRampToValueAtTime(350, now + 0.14);
-
-                const gain = this.ctx.createGain();
-                gain.gain.setValueAtTime(0.28, now);
-                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.14);
-
-                noise.connect(filter);
-                filter.connect(gain);
-                gain.connect(this.ctx.destination);
-                noise.start(now);
-            }
-
-            playBoilAlarm() {
-                if (!this.enabled) return;
-                this.init();
-                if (!this.ctx) return;
-
-                const now = this.ctx.currentTime;
-                const osc = this.ctx.createOscillator();
-                const gain = this.ctx.createGain();
-                osc.type = 'sawtooth';
-                osc.frequency.setValueAtTime(220, now);
-                osc.frequency.linearRampToValueAtTime(580, now + 0.25);
-                osc.frequency.linearRampToValueAtTime(180, now + 0.5);
-
-                gain.gain.setValueAtTime(0.22, now);
-                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.52);
-
-                osc.connect(gain);
-                gain.connect(this.ctx.destination);
-                osc.start(now);
-                osc.stop(now + 0.52);
-            }
-
-            playCardPickup() {
-                if (!this.enabled) return;
-                this.init();
-                if (!this.ctx) return;
-
-                const now = this.ctx.currentTime;
-                const osc = this.ctx.createOscillator();
-                const gain = this.ctx.createGain();
-                osc.type = 'triangle';
-                osc.frequency.setValueAtTime(523.25, now); // C5
-                osc.frequency.setValueAtTime(659.25, now + 0.08); // E5
-                osc.frequency.setValueAtTime(783.99, now + 0.16); // G5
-
-                gain.gain.setValueAtTime(0.22, now);
-                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.32);
-
-                osc.connect(gain);
-                gain.connect(this.ctx.destination);
-                osc.start(now);
-                osc.stop(now + 0.32);
-            }
-
-            playCryoCool() {
-                if (!this.enabled) return;
-                this.init();
-                if (!this.ctx) return;
-
-                const now = this.ctx.currentTime;
-                const osc = this.ctx.createOscillator();
-                const gain = this.ctx.createGain();
-                osc.type = 'sine';
-                osc.frequency.setValueAtTime(880, now);
-                osc.frequency.exponentialRampToValueAtTime(260, now + 0.45);
-
-                gain.gain.setValueAtTime(0.25, now);
-                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.45);
-
-                osc.connect(gain);
-                gain.connect(this.ctx.destination);
-                osc.start(now);
-                osc.stop(now + 0.45);
-            }
-
-            playPlayerHurt() {
-                if (!this.enabled) return;
-                this.init();
-                if (!this.ctx) return;
-
-                const now = this.ctx.currentTime;
-                const osc = this.ctx.createOscillator();
-                const gain = this.ctx.createGain();
-                osc.type = 'sawtooth';
-                osc.frequency.setValueAtTime(160, now);
-                osc.frequency.exponentialRampToValueAtTime(55, now + 0.28);
-
-                gain.gain.setValueAtTime(0.32, now);
-                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.28);
-
-                osc.connect(gain);
-                gain.connect(this.ctx.destination);
-                osc.start(now);
-                osc.stop(now + 0.28);
-            }
-        }
-
-        const sfx = new RetroSoundEngine();
-
-        // --- Carte 2D du Labyrinthe DOOM (16x16) ---
-        // 1 = Mur métallique, 2 = Mur Alerte Feu, 3 = Mur Cryo-Tech, 0 = Vide
-        const WORLD_MAP = [
-            [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
-            [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
-            [1,0,0,0,0,0,1,0,0,3,3,0,0,2,0,1],
-            [1,0,0,0,0,0,0,0,0,0,0,0,0,2,0,1],
-            [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
-            [1,0,0,2,0,0,0,0,0,0,0,2,0,0,0,1],
-            [1,0,0,2,0,0,0,0,0,0,0,2,0,0,0,1],
-            [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
-            [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
-            [1,0,0,3,0,0,0,0,0,0,0,3,0,0,0,1],
-            [1,0,0,3,0,0,0,0,0,0,0,3,0,0,0,1],
-            [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
-            [1,0,3,0,0,0,0,0,0,0,0,0,0,3,0,1],
-            [1,0,3,0,0,0,1,0,0,2,2,0,0,3,0,1],
-            [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
-            [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]
-        ];
-
-        // --- État global du jeu ---
-        const gameState = {
-            paused: true, // En pause tant que le modal d'aide ou de carte est ouvert
-            overheat: 0, // 0 à 100 (100 = Eau bouillante !)
-            isBoilingLocked: false, // Devient true à 100%
-            boilingCooldownTimer: 0, // Compte à rebours de 10 secondes avant la mort si en ébullition
-            bossHp: 100,
-            bossSpawned: false, // Le Boss n'apparaît que lorsque tous les Bugs Irritants sont battus !
-            totalBugsToDefeat: 10,
-            bugsDefeated: 0,
-            cardsUsedCount: 0,
-            randomCardDropTimer: 22.0, // Chutes de cartes beaucoup plus rares pour maintenir le défi !
-
-            // Joueur (placé dans une zone totalement dégagée de la carte)
-            player: {
-                x: 3.5,
-                y: 3.5,
-                dirX: 1,
-                dirY: 0,
-                planeX: 0,
-                planeY: 0.66,
-                walkBob: 0,
-                shootAnim: 0
-            },
-
-            // Inventaire de Cartes Cryo-Potion (Seulement 1 carte au départ pour un vrai défi !)
-            cards: {
-                breath: 1,
-                hydraulic: 0,
-                retreat: 0,
-                mental: 0
-            },
-
-            // Jets d'eau & Vapeur pour l'animation du fusil à eau
-            waterParticles: [],
-            steamBubbles: [],
-
-            // Entités dans l'arène 3D (Bugs Irritants, Boss des Bugs, Cartes Cryo-Potion au sol)
-            entities: [],
-
-            // Contrôles
-            keys: {
-                up: false,
-                down: false,
-                left: false,
-                right: false,
-                strafeLeft: false,
-                strafeRight: false,
-                shoot: false
-            },
-
-            lastShotTime: 0,
-            lastThoughtTime: 0
-        };
-
-        // Initialiser les bulles d'ébullition dans le réservoir du fusil à eau
-        for (let i = 0; i < 18; i++) {
-            gameState.steamBubbles.push({
-                x: Math.random(),
-                y: Math.random(),
-                r: 2 + Math.random() * 4,
-                speed: 0.4 + Math.random() * 1.2
-            });
-        }
-
-        // Vérifie si une case (x, y) avec marge de collision est libre (aucun mur autour)
-        function canWalkTo(nx, ny, margin = 0.24) {
-            if (nx < 1 || nx >= 15 || ny < 1 || ny >= 15) return false;
-            const checks = [
-                [nx, ny],
-                [nx - margin, ny - margin],
-                [nx + margin, ny - margin],
-                [nx - margin, ny + margin],
-                [nx + margin, ny + margin]
-            ];
-            return checks.every(([cx, cy]) => {
-                const mx = Math.floor(cx);
-                const my = Math.floor(cy);
-                return WORLD_MAP[mx] !== undefined && WORLD_MAP[mx][my] === 0;
-            });
-        }
-
-        // Garantit qu'un monstre ou une carte n'apparaît JAMAIS dans un mur
-        function getSafeMapPosition(prefX, prefY, minPlayerDist = 2.0) {
-            const p = gameState.player;
-            if (canWalkTo(prefX, prefY, 0.36) && Math.hypot(prefX - p.x, prefY - p.y) >= minPlayerDist) {
-                return { x: prefX, y: prefY };
-            }
-            const candidates = [];
-            for (let r = 1; r < 15; r++) {
-                for (let c = 1; c < 15; c++) {
-                    const cx = r + 0.5;
-                    const cy = c + 0.5;
-                    if (canWalkTo(cx, cy, 0.36) && Math.hypot(cx - p.x, cy - p.y) >= minPlayerDist) {
-                        candidates.push({ x: cx, y: cy, dist: Math.hypot(cx - prefX, cy - prefY) });
-                    }
-                }
-            }
-            candidates.sort((a, b) => a.dist - b.dist);
-            return candidates.length > 0 ? { x: candidates[0].x, y: candidates[0].y } : { x: 7.5, y: 7.5 };
-        }
-
-        // --- Création des entités initiales dans le monde 3D ---
-        function spawnInitialEntities() {
-            gameState.entities = [];
-            gameState.bossSpawned = false;
-            gameState.bugsDefeated = 0;
-            gameState.totalBugsToDefeat = 10;
-
-            // 1. Les 10 Bugs Irritants placés uniquement sur des cases 100% libres (hors des murs)
-            const bugPositions = [
-                { x: 1.5, y: 8.5 },
-                { x: 4.5, y: 8.5 },
-                { x: 4.5, y: 12.5 },
-                { x: 7.5, y: 5.5 },
-                { x: 7.5, y: 10.5 },
-                { x: 8.5, y: 1.5 },
-                { x: 8.5, y: 13.5 },
-                { x: 11.5, y: 4.5 },
-                { x: 11.5, y: 9.5 },
-                { x: 14.5, y: 7.5 }
-            ];
-
-            bugPositions.forEach((pos, idx) => {
-                const safePos = getSafeMapPosition(pos.x, pos.y, 2.2);
-                const template = BUG_SCENARIOS[idx % BUG_SCENARIOS.length];
-                gameState.entities.push({
-                    type: 'bug',
-                    x: safePos.x,
-                    y: safePos.y,
-                    hp: 30,
-                    maxHp: 30,
-                    damage: 12,
-                    scenarioData: template,
-                    label: template.shortLabel,
-                    thought: template.thought,
-                    color: template.color,
-                    attackCooldown: 1.0
-                });
-            });
-
-            // 2. Une seule Carte de Glace présente au départ dans l'arène (les cartes sont rares !)
-            const firstCardSpot = getSafeMapPosition(7.5, 8.5, 2.5);
-            spawnIceCardAt(firstCardSpot.x, firstCardSpot.y, CRYO_STRATEGIES[0], false);
-        }
-
-        // Fait apparaître ou tomber du ciel une Carte de Glace hors des murs
-        function spawnIceCardAt(x, y, strategyObj = null, fallFromSky = true) {
-            const safePos = getSafeMapPosition(x, y, 0.5);
-            const strat = strategyObj || CRYO_STRATEGIES[Math.floor(Math.random() * CRYO_STRATEGIES.length)];
-            gameState.entities.push({
-                type: 'card',
-                x: safePos.x,
-                y: safePos.y,
-                cardType: strat.slot,
-                strategy: strat,
-                label: strat.shortLabel,
-                fallHeight: fallFromSky ? 1.0 : 0.0,
-                collected: false
-            });
-        }
-
-        // Fait tomber une Carte de Glace très rarement (maximum 2 cartes actives dans toute l'arène)
-        function dropRandomIceCardNearPlayer() {
-            const activeCards = gameState.entities.filter(e => e.type === 'card' && !e.collected);
-            if (activeCards.length >= 2) return; // Très peu de cartes au sol pour garder le défi !
-
-            const p = gameState.player;
-            for (let attempt = 0; attempt < 25; attempt++) {
-                const rx = 1.5 + Math.floor(Math.random() * 13);
-                const ry = 1.5 + Math.floor(Math.random() * 13);
-                const dist = Math.hypot(rx - p.x, ry - p.y);
-                if (canWalkTo(rx, ry, 0.36) && dist > 2.5 && dist < 9.0) {
-                    const strat = CRYO_STRATEGIES[Math.floor(Math.random() * CRYO_STRATEGIES.length)];
-                    spawnIceCardAt(rx, ry, strat, true);
-                    showArenaToast("❄️ CARTE DE GLACE RARE !", `Une carte « ${strat.title} » est tombée dans l'arène !`);
-                    break;
-                }
-            }
-        }
-
-        // Fait apparaître le Boss des Bugs sur une case garantie hors des murs
-        function spawnBossDesBugs() {
-            if (gameState.bossSpawned) return;
-            gameState.bossSpawned = true;
-            gameState.bossHp = 100;
-
-            const safeBossPos = getSafeMapPosition(8.5, 8.5, 3.0);
-
-            gameState.entities.push({
-                type: 'boss',
-                x: safeBossPos.x,
-                y: safeBossPos.y,
-                hp: 100,
-                maxHp: 100,
-                damage: 20,
-                label: "👾 BOSS DES BUGS",
-                thought: "« C'est injuste ! Tout est gâché ! »",
-                color: "#a855f7",
-                scale: 1.4,
-                attackCooldown: 0
-            });
-
-            sfx.playBoilAlarm();
-            showArenaToast("🚨 LE BOSS DES BUGS APPARAÎT !", "Tous les petits bugs sont vaincus ! Affronte le Boss au centre de l'arène !");
-            spawnLoopingThought("👾 BOSS DES BUGS : « Voyons si tu gardes ton sang-froid ! »");
-            updateHUD();
-        }
-
-        // --- Références DOM ---
-        const canvas = document.getElementById('doomCanvas');
-        const ctx = canvas.getContext('2d');
-        const faceCanvas = document.getElementById('doomFaceCanvas');
-        const faceCtx = faceCanvas.getContext('2d');
-        const miniMapCanvas = document.getElementById('miniMapCanvas');
-        const miniMapCtx = miniMapCanvas.getContext('2d');
-
-        function resizeCanvas() {
-            // Résolution interne rétro style DOOM pour fluidité et esthétique pixel
-            canvas.width = 640;
-            canvas.height = 380;
-        }
-        window.addEventListener('resize', resizeCanvas);
-        resizeCanvas();
-
-        /***********************************************************************
-         * LOGIQUE DE LA JAUGE DE SURCHAUFFE & ÉBULLITION DU FUSIL À EAU
-         ***********************************************************************/
-        function addHeat(amount, reasonText = "") {
-            if (gameState.isBoilingLocked) return;
-
-            gameState.overheat = Math.min(100, Math.max(0, gameState.overheat + amount));
-
-            if (reasonText) {
-                showArenaToast("🔥 +FEU : " + reasonText, "Ta jauge de surchauffe grimpe !");
-            }
-
-            // Si l'eau atteint le point culminant (100°C) -> ÉBULLITION & VERROUILLAGE !
-            if (gameState.overheat >= 100 && !gameState.isBoilingLocked) {
-                triggerBoilingLockdown();
-            }
-
-            updateHUD();
-        }
-
-        function triggerBoilingLockdown() {
-            gameState.overheat = 100;
-            gameState.isBoilingLocked = true;
-            gameState.boilingCooldownTimer = 10.0; // 10 secondes avant d'exploser / mourir !
-            sfx.playBoilAlarm();
-
-            document.getElementById('overheatLockBanner').classList.remove('hidden');
-            spawnLoopingThought("🔥 ÉBULLITION ! « J'ai 10 secondes pour refroidir mon fusil ! »");
-            updateHUD();
-        }
-
-        function damagePlayer(heatAmount, attackerLabel, attackerThought) {
-            if (gameState.paused) return;
-
-            sfx.playPlayerHurt();
-
-            // Flash rouge d'impact à l'écran
-            const hitFlash = document.getElementById('damageHitFlash');
-            if (hitFlash) {
-                hitFlash.classList.remove('opacity-0');
-                hitFlash.classList.add('opacity-100');
-                clearTimeout(window.hitFlashTimeout);
-                window.hitFlashTimeout = setTimeout(() => {
-                    hitFlash.classList.remove('opacity-100');
-                    hitFlash.classList.add('opacity-0');
-                }, 180);
-            }
-
-            if (attackerThought) {
-                spawnLoopingThought(attackerThought);
-            }
-
-            if (gameState.isBoilingLocked) {
-                // Si l'eau bout déjà à 100°C, se faire frapper accélère l'ébullition (-1.5s sur le compte à rebours)
-                gameState.boilingCooldownTimer = Math.max(0, gameState.boilingCooldownTimer - 1.5);
-                showArenaToast(`🔥 FRAPPÉ PAR ${attackerLabel} !`, `Ton eau bout encore plus fort (-1.5s avant explosion) !`);
-                updateHUD();
-            } else {
-                addHeat(heatAmount);
-                showArenaToast(`🔥 FRAPPÉ PAR ${attackerLabel} !`, `La colère monte : +${heatAmount}% de chaleur dans ton fusil !`);
-            }
-        }
-
-        function triggerGameOver() {
-            gameState.paused = true;
-            sfx.playBoilAlarm();
-            document.getElementById('overheatLockBanner').classList.add('hidden');
-
-            const titleEl = document.getElementById('gameOverTitle');
-            const reasonEl = document.getElementById('gameOverReason');
-
-            titleEl.textContent = "💥 SURCHAUFFE FATALE ! TU ES MORT !";
-            reasonEl.innerHTML = "Ton fusil à eau a bouilli à 100°C pendant <strong>10 secondes</strong> sans être refroidi ! La pression a tout fait exploser.";
-
-            document.getElementById('gameOverModal').classList.remove('hidden');
-        }
-
-        function coolDownWater(amount, message) {
-            gameState.overheat = Math.max(0, gameState.overheat - amount);
-            if (gameState.overheat < 100) {
-                gameState.isBoilingLocked = false;
-                gameState.boilingCooldownTimer = 0;
-                document.getElementById('overheatLockBanner').classList.add('hidden');
-            }
-            sfx.playCryoCool();
-            if (message) {
-                showArenaToast(`❄️ -${amount}% DE CHALEUR !`, message);
-            }
-            updateHUD();
-        }
-
-        function spawnLoopingThought(customText) {
-            const container = document.getElementById('loopingThoughtsContainer');
-            const text = customText || LOOPING_THOUGHTS[Math.floor(Math.random() * LOOPING_THOUGHTS.length)];
-
-            const el = document.createElement('div');
-            el.className = "thought-bubble bg-red-950/90 border border-red-400 text-amber-200 px-3 py-1 rounded-lg text-sm sm:text-base font-bold shadow-lg";
-            el.textContent = "💭 " + text;
-
-            container.appendChild(el);
-            setTimeout(() => {
-                if (el.parentNode) el.parentNode.removeChild(el);
-            }, 3100);
-        }
-
-        function showArenaToast(title, desc) {
-            const toast = document.getElementById('arenaToast');
-            document.getElementById('arenaToastTitle').textContent = title;
-            document.getElementById('arenaToastDesc').textContent = desc;
-            toast.classList.remove('hidden');
-            clearTimeout(window.toastTimeout);
-            window.toastTimeout = setTimeout(() => {
-                toast.classList.add('hidden');
-            }, 3200);
-        }
-
-        /***********************************************************************
-         * MISE À JOUR DES INDICES D'INTERFACE (CORPS, PENSÉES, PORTRAIT DOOM)
-         ***********************************************************************/
-        function updateHUD() {
-            const heat = Math.round(gameState.overheat);
-            const notch = Math.min(10, Math.floor(heat / 10));
-            // Température de l'eau entre 20°C (0% surchauffe) et 100°C (100% ébullition)
-            const waterCelsius = Math.round(20 + (heat * 0.8));
-
-            document.getElementById('heatNotchBadge').textContent = `CRAN ${notch}/10`;
-            document.getElementById('overheatBarFill').style.width = `${heat}%`;
-
-            const waterTempEl = document.getElementById('waterTempText');
-            const statusLabel = document.getElementById('overheatStatusLabel');
-            const bodySignals = document.getElementById('bodySignalsList');
-            const screenGlow = document.getElementById('screenHeatGlow');
-            const moodLabel = document.getElementById('faceMoodLabel');
-
-            if (gameState.isBoilingLocked || heat >= 100) {
-                waterTempEl.textContent = `100°C (ÉBULLITION !)`;
-                waterTempEl.className = "font-pixel text-xs sm:text-sm text-red-500 animate-pulse";
-                statusLabel.textContent = "🔒 ARME VERROUILLÉE — UTILISE UNE CARTE CRYO !";
-                moodLabel.textContent = "EN SURCHAUFFE !";
-                moodLabel.className = "text-[11px] sm:text-xs font-pixel text-red-500 animate-bounce mt-0.5";
-
-                bodySignals.innerHTML = `
-                    <span class="bg-red-900 text-red-100 border border-red-400 px-2 py-0.5 rounded font-bold">🥵 Joues brûlantes</span>
-                    <span class="bg-red-900 text-red-100 border border-red-400 px-2 py-0.5 rounded font-bold">😬 Mâchoire bloquée</span>
-                    <span class="bg-red-900 text-red-100 border border-red-400 px-2 py-0.5 rounded font-bold">✊ Poings fermés</span>
-                    <span class="bg-red-900 text-red-100 border border-red-400 px-2 py-0.5 rounded font-bold">📢 Voix très forte !</span>
-                `;
-                screenGlow.className = "absolute inset-0 pointer-events-none transition-opacity duration-300 opacity-100 overheat-screen-glow";
-            } else if (heat >= 70) {
-                waterTempEl.textContent = `${waterCelsius}°C (FRÉMISSANTE !)`;
-                waterTempEl.className = "font-pixel text-xs sm:text-sm text-orange-400";
-                statusLabel.textContent = "⚠️ ZONE CRITIQUE — DÉGAINE UNE CARTE CRYO !";
-                moodLabel.textContent = "TRÈS FÂCHÉ";
-                moodLabel.className = "text-[11px] sm:text-xs font-pixel text-orange-400 mt-0.5";
-
-                bodySignals.innerHTML = `
-                    <span class="bg-orange-950 text-orange-200 border border-orange-500 px-2 py-0.5 rounded">🔥 Joues chaudes</span>
-                    <span class="bg-orange-950 text-orange-200 border border-orange-500 px-2 py-0.5 rounded">😬 Mâchoire serrée</span>
-                    <span class="bg-orange-950 text-orange-200 border border-orange-500 px-2 py-0.5 rounded">✊ Poings fermés</span>
-                    <span class="bg-orange-950 text-orange-200 border border-orange-500 px-2 py-0.5 rounded">🔊 Voix qui monte</span>
-                `;
-                screenGlow.className = "absolute inset-0 pointer-events-none transition-opacity duration-300 opacity-60 overheat-screen-glow";
-            } else if (heat >= 38) {
-                waterTempEl.textContent = `${waterCelsius}°C (TIÈDE)`;
-                waterTempEl.className = "font-pixel text-xs sm:text-sm text-amber-300";
-                statusLabel.textContent = "CHALEUR EN HAUSSE";
-                moodLabel.textContent = "IRRITÉ";
-                moodLabel.className = "text-[11px] sm:text-xs font-pixel text-amber-300 mt-0.5";
-
-                bodySignals.innerHTML = `
-                    <span class="bg-amber-950 text-amber-200 border border-amber-500/60 px-2 py-0.5 rounded">🌡️ Joues tièdes</span>
-                    <span class="bg-amber-950 text-amber-200 border border-amber-500/60 px-2 py-0.5 rounded">😠 Sourcils froncés</span>
-                `;
-                screenGlow.className = "absolute inset-0 pointer-events-none transition-opacity duration-300 opacity-0";
-            } else {
-                waterTempEl.textContent = `${waterCelsius}°C (FRAÎCHE)`;
-                waterTempEl.className = "font-pixel text-xs sm:text-sm text-cyan-400";
-                statusLabel.textContent = "PRESSION HYDRAULIQUE OPTIMALE";
-                moodLabel.textContent = "SEREIN";
-                moodLabel.className = "text-[11px] sm:text-xs font-pixel text-emerald-400 mt-0.5";
-
-                bodySignals.innerHTML = `
-                    <span class="bg-emerald-950/90 text-emerald-300 border border-emerald-600/50 px-2 py-0.5 rounded">💧 Corps calme</span>
-                    <span class="bg-emerald-950/90 text-emerald-300 border border-emerald-600/50 px-2 py-0.5 rounded">🧠 Esprit clair</span>
-                `;
-                screenGlow.className = "absolute inset-0 pointer-events-none transition-opacity duration-300 opacity-0";
-            }
-
-            // Compteurs de cartes Cryo-Potion
-            document.getElementById('countCardBreath').textContent = `x${gameState.cards.breath}`;
-            document.getElementById('countCardHydraulic').textContent = `x${gameState.cards.hydraulic}`;
-            document.getElementById('countCardRetreat').textContent = `x${gameState.cards.retreat}`;
-            document.getElementById('countCardMental').textContent = `x${gameState.cards.mental}`;
-
-            // Barre de progression : Bugs restants OU Vie du Boss des Bugs
-            const bossHeaderLabel = document.getElementById('bossHeaderLabel');
-            const bossHpBar = document.getElementById('bossHpBar');
-            const bossHpText = document.getElementById('bossHpText');
-
-            if (!gameState.bossSpawned) {
-                const remaining = Math.max(0, gameState.totalBugsToDefeat - gameState.bugsDefeated);
-                const progressPct = ((gameState.totalBugsToDefeat - remaining) / gameState.totalBugsToDefeat) * 100;
-                bossHeaderLabel.textContent = "👾 AVANT LE BOSS:";
-                bossHeaderLabel.className = "text-xs sm:text-sm font-pixel text-amber-400 whitespace-nowrap";
-                bossHpBar.style.width = `${progressPct}%`;
-                bossHpBar.className = "h-full bg-gradient-to-r from-cyan-500 via-amber-500 to-orange-500 transition-all duration-300";
-                bossHpText.textContent = `ENCORE ${remaining} BUG(S) À BATTRE POUR FAIRE APPARAÎTRE LE BOSS`;
-            } else {
-                const bossPct = Math.max(0, Math.round(gameState.bossHp));
-                bossHeaderLabel.textContent = "👾 BOSS DES BUGS:";
-                bossHeaderLabel.className = "text-xs sm:text-sm font-pixel text-purple-400 whitespace-nowrap animate-pulse";
-                bossHpBar.style.width = `${bossPct}%`;
-                bossHpBar.className = "h-full bg-gradient-to-r from-purple-600 via-red-600 to-amber-500 transition-all duration-300";
-                bossHpText.textContent = `${bossPct}% — ${bossPct > 0 ? 'BOSS EN COMBAT !' : 'BOSS VAINCU !'}`;
-            }
-
-            document.getElementById('bugsDefeatedCounter').textContent = gameState.bossSpawned
-                ? `Boss actif ! (Bugs : ${gameState.bugsDefeated}/${gameState.totalBugsToDefeat})`
-                : `Bugs : ${gameState.bugsDefeated} / ${gameState.totalBugsToDefeat}`;
-
-            drawDoomGuyFace(heat);
-        }
-
-        // --- Dessin du visage style DOOM-Guy qui réagit à la Jauge de Feu ---
-        function drawDoomGuyFace(heat) {
-            faceCtx.clearRect(0, 0, faceCanvas.width, faceCanvas.height);
-
-            // Fond de l'écran radar
-            faceCtx.fillStyle = heat >= 80 ? '#450a0a' : (heat >= 45 ? '#422006' : '#091e26');
-            faceCtx.fillRect(0, 0, 76, 68);
-
-            // Tête / Peau (devient rouge/chaude quand la jauge monte)
-            if (heat >= 85) {
-                faceCtx.fillStyle = '#ef4444'; // Joues brûlantes
-            } else if (heat >= 50) {
-                faceCtx.fillStyle = '#fb923c'; // Joues chaudes
-            } else {
-                faceCtx.fillStyle = '#fdba74'; // Calme
-            }
-            faceCtx.fillRect(18, 12, 40, 44);
-
-            // Casque / Cheveux DOOM
-            faceCtx.fillStyle = '#57534e';
-            faceCtx.fillRect(15, 6, 46, 12);
-            faceCtx.fillStyle = '#22d3ee';
-            faceCtx.fillRect(24, 9, 28, 5);
-
-            // Joues rouges intenses si chaleur > 45
-            if (heat >= 45) {
-                faceCtx.fillStyle = '#dc2626';
-                faceCtx.fillRect(20, 34, 9, 7);
-                faceCtx.fillRect(47, 34, 9, 7);
-            }
-
-            // Yeux et sourcils
-            faceCtx.fillStyle = '#ffffff';
-            faceCtx.fillRect(24, 24, 10, 7);
-            faceCtx.fillRect(42, 24, 10, 7);
-
-            faceCtx.fillStyle = heat >= 80 ? '#fef08a' : '#0f172a';
-            faceCtx.fillRect(27, 26, 4, 4);
-            faceCtx.fillRect(45, 26, 4, 4);
-
-            // Sourcils inclinés selon la colère
-            faceCtx.strokeStyle = '#1c1917';
-            faceCtx.lineWidth = 3;
-            faceCtx.beginPath();
-            if (heat >= 45) {
-                faceCtx.moveTo(22, 20);
-                faceCtx.lineTo(35, 25);
-                faceCtx.moveTo(54, 20);
-                faceCtx.lineTo(41, 25);
-            } else {
-                faceCtx.moveTo(23, 21);
-                faceCtx.lineTo(34, 21);
-                faceCtx.moveTo(42, 21);
-                faceCtx.lineTo(53, 21);
-            }
-            faceCtx.stroke();
-
-            // Bouche (Mâchoire serrée / Grincement de dents)
-            if (heat >= 70) {
-                // Mâchoire serrée avec grille de dents
-                faceCtx.fillStyle = '#ffffff';
-                faceCtx.fillRect(26, 43, 24, 8);
-                faceCtx.strokeStyle = '#0f172a';
-                faceCtx.lineWidth = 1.5;
-                faceCtx.strokeRect(26, 43, 24, 8);
-                for (let x = 31; x < 50; x += 5) {
-                    faceCtx.beginPath();
-                    faceCtx.moveTo(x, 43);
-                    faceCtx.lineTo(x, 51);
-                    faceCtx.stroke();
-                }
-            } else if (heat >= 38) {
-                faceCtx.fillStyle = '#7c2d12';
-                faceCtx.fillRect(28, 45, 20, 4);
-            } else {
-                // Sourire confiant
-                faceCtx.fillStyle = '#0f172a';
-                faceCtx.fillRect(29, 45, 18, 3);
-            }
-
-            // Vapeur qui sort des oreilles à 100%
-            if (heat >= 95) {
-                faceCtx.fillStyle = '#f8fafc';
-                faceCtx.beginPath();
-                faceCtx.arc(10, 26, 5, 0, Math.PI * 2);
-                faceCtx.arc(66, 26, 5, 0, Math.PI * 2);
-                faceCtx.fill();
-            }
-        }
-
-        /***********************************************************************
-         * TIR AU FUSIL À EAU (HYDRO-BLASTER)
-         ***********************************************************************/
-        function shootWaterGun() {
-            if (gameState.paused) return;
-
-            const now = performance.now();
-            if (now - gameState.lastShotTime < 210) return; // Cadence de tir
-            gameState.lastShotTime = now;
-
-            // Si l'eau bout (100%), le fusil à eau est INUTILISABLE !
-            if (gameState.isBoilingLocked || gameState.overheat >= 100) {
-                sfx.playBoilAlarm();
-                gameState.player.shootAnim = 0.4;
-                // Crache uniquement de la vapeur brûlante inefficace
-                for (let i = 0; i < 6; i++) {
-                    gameState.waterParticles.push({
-                        x: canvas.width * 0.5 + (Math.random() - 0.5) * 35,
-                        y: canvas.height * 0.68,
-                        vx: (Math.random() - 0.5) * 2.5,
-                        vy: -2 - Math.random() * 3,
-                        size: 8 + Math.random() * 10,
-                        alpha: 0.85,
-                        isSteam: true
-                    });
-                }
-                showArenaToast("⚠️ FUSIL EN ÉBULLITION !", "Impossible de tirer ! Attrape une Carte Froid avant la fin des 10s !");
-                return;
-            }
-
-            // Tir d'eau normal : la chaleur monte uniquement quand on tire, et plus lentement (+2% par tir)
-            sfx.playWaterShot();
-            gameState.player.shootAnim = 1.0;
-            addHeat(2.0);
-
-            // Particules du jet d'eau haute pression
-            for (let i = 0; i < 12; i++) {
-                gameState.waterParticles.push({
-                    x: canvas.width * 0.5 + (Math.random() - 0.5) * 14,
-                    y: canvas.height * 0.66,
-                    vx: (Math.random() - 0.5) * 4,
-                    vy: -6 - Math.random() * 5,
-                    size: 4 + Math.random() * 6,
-                    alpha: 1,
-                    isSteam: false
-                });
-            }
-
-            // Détection de touche (Hitscan au centre du viseur sur les Bugs ou le Boss)
-            checkWaterHitOnEntities();
-        }
-
-        function checkWaterHitOnEntities() {
-            const p = gameState.player;
-            let closestEntity = null;
-            let minDistance = 999;
-
-            gameState.entities.forEach(ent => {
-                if (ent.type === 'card' || ent.hp <= 0) return;
-
-                const dx = ent.x - p.x;
-                const dy = ent.y - p.y;
-                const dist = Math.hypot(dx, dy);
-
-                // Angle entre la direction du regard et l'ennemi
-                const angleToEnt = Math.atan2(dy, dx);
-                const playerAngle = Math.atan2(p.dirY, p.dirX);
-                let diff = angleToEnt - playerAngle;
-                while (diff < -Math.PI) diff += Math.PI * 2;
-                while (diff > Math.PI) diff -= Math.PI * 2;
-
-                // Si l'ennemi est dans le cône du viseur central et à portée du jet d'eau
-                if (Math.abs(diff) < 0.22 && dist < 9.5 && dist < minDistance) {
-                    minDistance = dist;
-                    closestEntity = ent;
-                }
-            });
-
-            if (closestEntity) {
-                closestEntity.hitFlash = 0.25;
-                if (closestEntity.type === 'bug') {
-                    closestEntity.hp -= 15;
-                    if (closestEntity.hp <= 0) {
-                        gameState.bugsDefeated++;
-                        // Seulement 30% de chance qu'un Bug laisse tomber une Carte de Glace (et max 2 cartes au sol)
-                        const activeCards = gameState.entities.filter(e => e.type === 'card' && !e.collected);
-                        let droppedCardMsg = "";
-                        if (activeCards.length < 2 && Math.random() < 0.30) {
-                            spawnIceCardAt(closestEntity.x, closestEntity.y, null, true);
-                            droppedCardMsg = " Il a lâché une Carte de Glace !";
-                        }
-
-                        const remaining = Math.max(0, gameState.totalBugsToDefeat - gameState.bugsDefeated);
-                        if (remaining > 0) {
-                            showArenaToast("💦 BUG IRRITANT NETTOYÉ !", `Plus que ${remaining} bug(s) avant le Boss !${droppedCardMsg}`);
-                        } else {
-                            // Tous les Bugs Irritants sont battus -> Le Boss des Bugs apparaît !
-                            spawnBossDesBugs();
-                        }
-                    }
-                } else if (closestEntity.type === 'boss') {
-                    closestEntity.hp -= 5;
-                    gameState.bossHp = Math.max(0, gameState.bossHp - 5);
-                    if (gameState.bossHp <= 0) {
-                        triggerVictory();
-                    }
-                }
-                updateHUD();
-            }
-        }
-
-        function showStrategyPickupBanner(strat) {
-            const banner = document.getElementById('strategyPickupBanner');
-            document.getElementById('strategyPickupTitle').textContent = `${strat.emoji} ${strat.title}`;
-            document.getElementById('strategyPickupDesc').textContent = strat.desc;
-            banner.classList.remove('hidden');
-            clearTimeout(window.strategyBannerTimeout);
-            window.strategyBannerTimeout = setTimeout(() => {
-                banner.classList.add('hidden');
-            }, 4200);
-        }
-
-        /***********************************************************************
-         * SYSTÈME DE CARTES BUG IRRITANT (+1, +2, +3 CRANS) & CRYO-POTION
-         ***********************************************************************/
-        function openBugCardEncounter(scenarioObj) {
-            gameState.paused = true;
-            const chosen = scenarioObj || BUG_SCENARIOS[Math.floor(Math.random() * BUG_SCENARIOS.length)];
-
-            document.getElementById('bugCardModalEmoji').textContent = chosen.emoji;
-            document.getElementById('bugCardModalScenario').textContent = chosen.scenario;
-            document.getElementById('bugCardModalThought').textContent = "Pensée en boucle : " + chosen.thought;
-            document.getElementById('bugCardModal').classList.remove('hidden');
-        }
-
-        window.applyBugEvaluation = function(crans) {
-            document.getElementById('bugCardModal').classList.add('hidden');
-            gameState.paused = false;
-            canvas.focus();
-
-            spawnLoopingThought(LOOPING_THOUGHTS[crans - 1] || LOOPING_THOUGHTS[0]);
-            showArenaToast(`🃏 ÉVALUATION : +${crans} CRAN(S)`, "Rappel : la chaleur du fusil monte uniquement quand tu tires !");
-        };
-
-        // --- Pause Lecture & Quiz en français simplifié (-20%) ---
-        let currentQuizStrategy = null;
-
-        function openCryoQuizModal(strategyObj) {
-            const strat = strategyObj || CRYO_STRATEGIES[Math.floor(Math.random() * CRYO_STRATEGIES.length)];
-            currentQuizStrategy = strat;
-            gameState.paused = true;
-            gameState.keys.shoot = false;
-            updateHUD();
-
-            const modal = document.getElementById('cryoExerciseModal');
-            document.getElementById('cryoModalEmoji').textContent = strat.emoji;
-            document.getElementById('cryoModalTitle').textContent = strat.title;
-            document.getElementById('cryoModalInstruction').textContent = strat.desc;
-            document.getElementById('cryoQuizQuestion').textContent = strat.question;
-
-            const feedbackEl = document.getElementById('cryoQuizFeedback');
-            feedbackEl.classList.add('hidden');
-            feedbackEl.textContent = '';
-
-            const optionsContainer = document.getElementById('cryoQuizOptions');
-            optionsContainer.innerHTML = '';
-
-            strat.options.forEach((optText, idx) => {
-                const btn = document.createElement('button');
-                btn.className = "doom-btn w-full text-center px-4 py-3 rounded-lg border-2 border-cyan-400 text-white hover:bg-cyan-800/60 text-base sm:text-lg font-bold transition-all";
-                btn.textContent = optText;
-                btn.onclick = () => submitCryoQuizAnswer(idx);
-                optionsContainer.appendChild(btn);
-            });
-
-            modal.classList.remove('hidden');
-        }
-
-        window.submitCryoQuizAnswer = function(selectedIndex) {
-            if (!currentQuizStrategy) return;
-            const feedbackEl = document.getElementById('cryoQuizFeedback');
-
-            if (selectedIndex === currentQuizStrategy.correctIndex) {
-                completeCryoCardSuccess(currentQuizStrategy);
-            } else {
-                sfx.playBoilAlarm();
-                feedbackEl.textContent = "❌ Essaie l'autre réponse !";
-                feedbackEl.classList.remove('hidden');
-            }
-        };
-
-        window.triggerCryoCard = function(type) {
-            if (gameState.cards[type] <= 0) {
-                showArenaToast("❄️ AUCUNE CARTE EN RÉSERVE !", "Ces cartes sont rares : cherche une Carte de Glace bleue dans l'arène !");
-                return;
-            }
-
-            gameState.cards[type]--;
-            updateHUD();
-
-            const matchingStrategies = CRYO_STRATEGIES.filter(s => s.slot === type);
-            const chosenStrat = matchingStrategies.length > 0
-                ? matchingStrategies[Math.floor(Math.random() * matchingStrategies.length)]
-                : CRYO_STRATEGIES[0];
-
-            openCryoQuizModal(chosenStrat);
-        };
-
-        function completeCryoCardSuccess(strat) {
-            document.getElementById('cryoExerciseModal').classList.add('hidden');
-            currentQuizStrategy = null;
-            gameState.paused = false;
-            canvas.focus();
-            gameState.cardsUsedCount++;
-
-            // Si le Boss des Bugs est déjà apparu, réussir une question lui inflige un petit dégât bonus
-            if (gameState.bossSpawned) {
-                gameState.bossHp = Math.max(0, gameState.bossHp - 8);
-            }
-
-            // Retire uniquement 20% de la chaleur !
-            coolDownWater(20, `Bonne réponse ! « ${strat ? strat.title : 'Stratégie'} » retire 20% de chaleur !`);
-
-            if (gameState.bossSpawned && gameState.bossHp <= 0) {
-                triggerVictory();
-            }
-        }
-
-        function triggerVictory() {
-            gameState.paused = true;
-            const statsEl = document.getElementById('victoryStats');
-            if (statsEl) {
-                statsEl.innerHTML = `
-                    <div>👾 <strong>Bugs Irritants dissous :</strong> ${gameState.bugsDefeated} / ${gameState.totalBugsToDefeat}</div>
-                    <div>❄️ <strong>Stratégies Cryo utilisées :</strong> ${gameState.cardsUsedCount}</div>
-                    <div>🌡️ <strong>Température finale du fusil à eau :</strong> ${Math.round(20 + gameState.overheat * 0.8)}°C</div>
-                `;
-            }
-            const victoryModal = document.getElementById('victoryModal');
-            if (victoryModal) {
-                victoryModal.classList.remove('hidden');
-            }
-        }
-
-        window.resetGame = function() {
-            document.getElementById('victoryModal').classList.add('hidden');
-            document.getElementById('gameOverModal').classList.add('hidden');
-            document.getElementById('overheatLockBanner').classList.add('hidden');
-            document.getElementById('strategyPickupBanner').classList.add('hidden');
-            document.getElementById('cryoExerciseModal').classList.add('hidden');
-            gameState.overheat = 0;
-            gameState.isBoilingLocked = false;
-            gameState.boilingCooldownTimer = 0;
-            gameState.bossHp = 100;
-            gameState.bossSpawned = false;
-            gameState.bugsDefeated = 0;
-            gameState.cardsUsedCount = 0;
-            gameState.randomCardDropTimer = 22.0;
-            gameState.cards = { breath: 1, hydraulic: 0, retreat: 0, mental: 0 };
-            gameState.player.x = 3.5;
-            gameState.player.y = 3.5;
-            gameState.player.dirX = 1;
-            gameState.player.dirY = 0;
-            gameState.player.planeX = 0;
-            gameState.player.planeY = 0.66;
-            spawnInitialEntities();
-            gameState.paused = false;
-            updateHUD();
-            canvas.focus();
-        };
-
-        window.closeHelpModal = function() {
-            document.getElementById('helpModal').classList.add('hidden');
-            gameState.paused = false;
-            sfx.init();
-            canvas.focus();
-        };
-
-        /***********************************************************************
-         * MOTEUR DE RENDU 3D RAYCASTER STYLE DOOM + SPRITES + FUSIL À EAU
-         ***********************************************************************/
-        function renderDoomScene() {
-            const w = canvas.width;
-            const h = canvas.height;
-            const p = gameState.player;
-
-            // 1. Plafond et Sol (Couleur qui vire au rouge chaud si Surchauffe élevée)
-            const heatRatio = gameState.overheat / 100;
-            const ceilGrad = ctx.createLinearGradient(0, 0, 0, h * 0.5);
-            ceilGrad.addColorStop(0, heatRatio > 0.7 ? '#3b0707' : '#0f172a');
-            ceilGrad.addColorStop(1, '#1c1917');
-            ctx.fillStyle = ceilGrad;
-            ctx.fillRect(0, 0, w, h * 0.5);
-
-            const floorGrad = ctx.createLinearGradient(0, h * 0.5, 0, h);
-            floorGrad.addColorStop(0, '#1c1917');
-            floorGrad.addColorStop(1, heatRatio > 0.7 ? '#451a03' : '#292524');
-            ctx.fillStyle = floorGrad;
-            ctx.fillRect(0, h * 0.5, w, h * 0.5);
-
-            // Buffer de profondeur (Z-Buffer) pour les Sprites 3D
-            const zBuffer = new Float32Array(w);
-
-            // 2. Raycasting des murs (Par bandes de 2 pixels pour rapidité et look rétro)
-            const stripWidth = 2;
-            for (let x = 0; x < w; x += stripWidth) {
-                const cameraX = 2 * x / w - 1;
-                const rayDirX = p.dirX + p.planeX * cameraX;
-                const rayDirY = p.dirY + p.planeY * cameraX;
-
-                let mapX = Math.floor(p.x);
-                let mapY = Math.floor(p.y);
-
-                const deltaDistX = Math.abs(1 / (rayDirX || 1e-10));
-                const deltaDistY = Math.abs(1 / (rayDirY || 1e-10));
-
-                let stepX, stepY;
-                let sideDistX, sideDistY;
-
-                if (rayDirX < 0) {
-                    stepX = -1;
-                    sideDistX = (p.x - mapX) * deltaDistX;
-                } else {
-                    stepX = 1;
-                    sideDistX = (mapX + 1.0 - p.x) * deltaDistX;
-                }
-
-                if (rayDirY < 0) {
-                    stepY = -1;
-                    sideDistY = (p.y - mapY) * deltaDistY;
-                } else {
-                    stepY = 1;
-                    sideDistY = (mapY + 1.0 - p.y) * deltaDistY;
-                }
-
-                let hit = 0;
-                let side = 0;
-                while (hit === 0) {
-                    if (sideDistX < sideDistY) {
-                        sideDistX += deltaDistX;
-                        mapX += stepX;
-                        side = 0;
-                    } else {
-                        sideDistY += deltaDistY;
-                        mapY += stepY;
-                        side = 1;
-                    }
-                    if (WORLD_MAP[mapX] && WORLD_MAP[mapX][mapY] > 0) {
-                        hit = WORLD_MAP[mapX][mapY];
-                    }
-                }
-
-                const perpWallDist = side === 0
-                    ? (mapX - p.x + (1 - stepX) / 2) / rayDirX
-                    : (mapY - p.y + (1 - stepY) / 2) / rayDirY;
-
-                zBuffer[x] = perpWallDist;
-                if (x + 1 < w) zBuffer[x + 1] = perpWallDist;
-
-                const lineHeight = Math.floor(h / Math.max(0.1, perpWallDist));
-                const pitchOffset = Math.sin(p.walkBob) * 5;
-                const drawStart = Math.max(0, Math.floor(-lineHeight / 2 + h / 2 + pitchOffset));
-                const drawEnd = Math.min(h - 1, Math.floor(lineHeight / 2 + h / 2 + pitchOffset));
-
-                // Choix de couleur de mur + ombrage de distance
-                let wallX = side === 0 ? p.y + perpWallDist * rayDirY : p.x + perpWallDist * rayDirX;
-                wallX -= Math.floor(wallX);
-
-                const shade = Math.max(0.2, Math.min(1, 1.25 / (1 + perpWallDist * 0.18))) * (side === 1 ? 0.78 : 1.0);
-                const isStripe = (wallX > 0.45 && wallX < 0.55);
-
-                let r = 90, g = 88, b = 85;
-                if (hit === 2) {
-                    // Mur Alerte Feu
-                    r = isStripe ? 245 : 165;
-                    g = isStripe ? 158 : 38;
-                    b = 25;
-                } else if (hit === 3) {
-                    // Mur Station Cryo
-                    r = 20;
-                    g = isStripe ? 210 : 120;
-                    b = isStripe ? 238 : 165;
-                } else {
-                    // Mur blindé DOOM
-                    r = isStripe ? 115 : 82;
-                    g = isStripe ? 110 : 78;
-                    b = isStripe ? 105 : 74;
-                }
-
-                ctx.fillStyle = `rgb(${Math.floor(r * shade)}, ${Math.floor(g * shade)}, ${Math.floor(b * shade)})`;
-                ctx.fillRect(x, drawStart, stripWidth, drawEnd - drawStart);
-            }
-
-            // 3. Rendu des Sprites 3D (Bugs Irritants, Boss des Bugs, Cartes Cryo-Potion)
-            const visibleEntities = gameState.entities
-                .filter(e => (e.type === 'card' && !e.collected) || (e.type !== 'card' && e.hp > 0))
-                .map(e => {
-                    const dist = (p.x - e.x) ** 2 + (p.y - e.y) ** 2;
-                    return { ent: e, dist };
-                })
-                .sort((a, b) => b.dist - a.dist); // Du plus loin au plus proche
-
-            visibleEntities.forEach(({ ent }) => {
-                const spriteX = ent.x - p.x;
-                const spriteY = ent.y - p.y;
-
-                const invDet = 1.0 / (p.planeX * p.dirY - p.dirX * p.planeY);
-                const transformX = invDet * (p.dirY * spriteX - p.dirX * spriteY);
-                const transformY = invDet * (-p.planeY * spriteX + p.planeX * spriteY);
-
-                if (transformY <= 0.2) return; // Derrière la caméra
-
-                const spriteScreenX = Math.floor((w / 2) * (1 + transformX / transformY));
-                const spriteHeight = Math.abs(Math.floor(h / transformY)) * (ent.scale || 0.85);
-                const spriteWidth = spriteHeight;
-
-                const drawStartY = Math.floor(-spriteHeight / 2 + h / 2);
-                const drawStartX = Math.floor(-spriteWidth / 2 + spriteScreenX);
-
-                // Vérifie si le centre du sprite est visible devant le mur
-                const centerCol = Math.max(0, Math.min(w - 1, spriteScreenX));
-                if (transformY >= zBuffer[centerCol] + 0.35) return;
-
-                drawEntitySprite3D(ctx, ent, drawStartX, drawStartY, spriteWidth, spriteHeight, transformY);
-            });
-
-            // 4. Viseur central (Réticule Hydro)
-            drawCrosshair(w, h);
-
-            // 5. Rendu du FUSIL À EAU (HYDRO-BLASTER) au premier plan style DOOM
-            drawWaterGunHUD(w, h);
-
-            // 6. Rendu de la Mini-Carte Radar 2D
-            drawMiniMap();
-        }
-
-        function drawMiniMap() {
-            const mw = miniMapCanvas.width;
-            const mh = miniMapCanvas.height;
-            const tile = mw / 16;
-            const p = gameState.player;
-
-            miniMapCtx.fillStyle = '#090a0f';
-            miniMapCtx.fillRect(0, 0, mw, mh);
-
-            // Murs de la carte
-            for (let r = 0; r < 16; r++) {
-                for (let c = 0; c < 16; c++) {
-                    const cell = WORLD_MAP[r][c];
-                    if (cell > 0) {
-                        miniMapCtx.fillStyle = cell === 2 ? '#dc2626' : (cell === 3 ? '#0891b2' : '#57534e');
-                        miniMapCtx.fillRect(c * tile, r * tile, tile, tile);
-                    }
-                }
-            }
-
-            // Entités (Bugs, Boss, Cartes Cryo)
-            gameState.entities.forEach(ent => {
-                if (ent.type === 'card' && !ent.collected) {
-                    miniMapCtx.fillStyle = '#22d3ee';
-                    miniMapCtx.fillRect(ent.y * tile - 2, ent.x * tile - 2, 4, 4);
-                } else if (ent.type !== 'card' && ent.hp > 0) {
-                    miniMapCtx.fillStyle = ent.type === 'boss' ? '#c084fc' : '#f97316';
-                    miniMapCtx.beginPath();
-                    miniMapCtx.arc(ent.y * tile, ent.x * tile, ent.type === 'boss' ? 4 : 2.5, 0, Math.PI * 2);
-                    miniMapCtx.fill();
-                }
-            });
-
-            // Joueur + cône de direction
-            const px = p.y * tile;
-            const py = p.x * tile;
-            miniMapCtx.strokeStyle = '#34d399';
-            miniMapCtx.lineWidth = 1.5;
-            miniMapCtx.beginPath();
-            miniMapCtx.moveTo(px, py);
-            miniMapCtx.lineTo(px + p.dirY * 12, py + p.dirX * 12);
-            miniMapCtx.stroke();
-
-            miniMapCtx.fillStyle = '#10b981';
-            miniMapCtx.beginPath();
-            miniMapCtx.arc(px, py, 3, 0, Math.PI * 2);
-            miniMapCtx.fill();
-        }
-
-        function drawEntitySprite3D(ctx, ent, x, y, w, h, depth) {
-            const centerX = x + w / 2;
-            const centerY = y + h / 2;
-            const time = performance.now() * 0.004;
-
-            ctx.save();
-
-            if (ent.type === 'card') {
-                // Carte de Glace flottante (avec animation de chute quand elle tombe du plafond)
-                const fallOffset = -(ent.fallHeight || 0) * h * 1.1;
-                const floatOffset = Math.sin(time * 2) * 8 + fallOffset;
-                const cardW = w * 0.58;
-                const cardH = h * 0.7;
-                const cx = centerX - cardW / 2;
-                const cy = centerY - cardH / 2 + floatOffset;
-
-                ctx.fillStyle = 'rgba(6, 182, 212, 0.92)';
-                ctx.strokeStyle = '#cffafe';
-                ctx.lineWidth = Math.max(2, w * 0.04);
-                ctx.beginPath();
-                ctx.roundRect(cx, cy, cardW, cardH, 6);
-                ctx.fill();
-                ctx.stroke();
-
-                // Icône de la stratégie au centre de la carte
-                const icon = ent.strategy ? ent.strategy.emoji : '❄️';
-                ctx.fillStyle = '#ffffff';
-                ctx.font = `bold ${Math.max(10, Math.floor(cardW * 0.45))}px sans-serif`;
-                ctx.textAlign = 'center';
-                ctx.textBaseline = 'middle';
-                ctx.fillText(icon, centerX, cy + cardH * 0.45);
-
-                if (depth < 8.5) {
-                    ctx.font = `bold ${Math.max(9, Math.floor(w * 0.13))}px monospace`;
-                    ctx.fillStyle = '#a5f3fc';
-                    ctx.fillText(ent.label, centerX, cy - 6);
-                }
-            } else if (ent.type === 'bug' || ent.type === 'boss') {
-                const isBoss = ent.type === 'boss';
-                const pulse = Math.sin(time * 3) * (w * 0.03);
-                const radius = (w * 0.36) + pulse;
-
-                // Corps du Bug Irritant (Monstre cyber-insecte de colère style DOOM Cacodemon/Bug)
-                ctx.fillStyle = ent.hitFlash > 0 ? '#38bdf8' : ent.color;
-                ctx.strokeStyle = isBoss ? '#fef08a' : '#450a0a';
-                ctx.lineWidth = Math.max(2, w * 0.04);
-
-                // Pattes d'insecte / Antennes
-                ctx.beginPath();
-                for (let a = -0.8; a <= 0.8; a += 0.5) {
-                    ctx.moveTo(centerX - radius * 0.8, centerY + a * radius);
-                    ctx.lineTo(centerX - radius * 1.35, centerY + (a + Math.sin(time * 4) * 0.2) * radius);
-                    ctx.moveTo(centerX + radius * 0.8, centerY + a * radius);
-                    ctx.lineTo(centerX + radius * 1.35, centerY + (a - Math.sin(time * 4) * 0.2) * radius);
-                }
-                ctx.stroke();
-
-                // Carapace centrale
-                ctx.beginPath();
-                ctx.arc(centerX, centerY, radius, 0, Math.PI * 2);
-                ctx.fill();
-                ctx.stroke();
-
-                // Yeux menaçants
-                ctx.fillStyle = '#fef08a';
-                ctx.beginPath();
-                ctx.arc(centerX - radius * 0.35, centerY - radius * 0.15, radius * 0.2, 0, Math.PI * 2);
-                ctx.arc(centerX + radius * 0.35, centerY - radius * 0.15, radius * 0.2, 0, Math.PI * 2);
-                ctx.fill();
-
-                ctx.fillStyle = '#dc2626';
-                ctx.beginPath();
-                ctx.arc(centerX - radius * 0.35, centerY - radius * 0.15, radius * 0.09, 0, Math.PI * 2);
-                ctx.arc(centerX + radius * 0.35, centerY - radius * 0.15, radius * 0.09, 0, Math.PI * 2);
-                ctx.fill();
-
-                // Étiquette du Bug Irritant au-dessus de sa tête
-                if (depth < 10) {
-                    const fontSize = Math.max(10, Math.min(18, Math.floor(w * 0.15)));
-                    ctx.font = `bold ${fontSize}px monospace`;
-                    ctx.textAlign = 'center';
-
-                    // Pancarte noire/rouge
-                    const textWidth = ctx.measureText(ent.label).width + 10;
-                    ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
-                    ctx.fillRect(centerX - textWidth / 2, centerY - radius - fontSize - 10, textWidth, fontSize + 6);
-
-                    ctx.fillStyle = isBoss ? '#facc15' : '#fca5a5';
-                    ctx.fillText(ent.label, centerX, centerY - radius - 8);
-                }
-            }
-
-            ctx.restore();
-        }
-
-        function drawCrosshair(w, h) {
-            const cx = w / 2;
-            const cy = h / 2;
-            ctx.save();
-            ctx.strokeStyle = gameState.isBoilingLocked ? '#ef4444' : '#22d3ee';
-            ctx.lineWidth = 2;
-            ctx.beginPath();
-            ctx.arc(cx, cy, 8, 0, Math.PI * 2);
-            ctx.moveTo(cx - 14, cy);
-            ctx.lineTo(cx - 4, cy);
-            ctx.moveTo(cx + 4, cy);
-            ctx.lineTo(cx + 14, cy);
-            ctx.moveTo(cx, cy - 14);
-            ctx.lineTo(cx, cy - 4);
-            ctx.moveTo(cx, cy + 4);
-            ctx.lineTo(cx, cy + 14);
-            ctx.stroke();
-            ctx.restore();
-        }
-
-        /***********************************************************************
-         * DESSIN DU FUSIL À EAU (HYDRO-BLASTER) AVEC EAU QUI BOUT À 100%
-         ***********************************************************************/
-        function drawWaterGunHUD(w, h) {
-            const p = gameState.player;
-            const heat = gameState.overheat;
-            const isBoiling = gameState.isBoilingLocked || heat >= 100;
-
-            // Animation de marche + recul du tir + tremblement si l'eau bout
-            const bobX = Math.cos(p.walkBob * 0.5) * 8 + (isBoiling ? (Math.random() - 0.5) * 7 : 0);
-            const bobY = Math.abs(Math.sin(p.walkBob)) * 7 + (p.shootAnim * 14) + (isBoiling ? (Math.random() - 0.5) * 6 : 0);
-
-            const gunCenterX = w * 0.5 + bobX;
-            const gunBottomY = h + bobY + 10;
-
-            ctx.save();
-
-            // 1. Dessin des particules de tir d'eau ou de vapeur brûlante
-            for (let i = gameState.waterParticles.length - 1; i >= 0; i--) {
-                const pt = gameState.waterParticles[i];
-                pt.x += pt.vx;
-                pt.y += pt.vy;
-                pt.alpha -= 0.04;
-
-                if (pt.alpha <= 0) {
-                    gameState.waterParticles.splice(i, 1);
-                    continue;
-                }
-
-                ctx.beginPath();
-                if (pt.isSteam) {
-                    ctx.fillStyle = `rgba(248, 250, 252, ${pt.alpha * 0.65})`;
-                    ctx.arc(pt.x, pt.y, pt.size * 1.4, 0, Math.PI * 2);
-                } else {
-                    ctx.fillStyle = `rgba(34, 211, 238, ${pt.alpha})`;
-                    ctx.arc(pt.x, pt.y, pt.size, 0, Math.PI * 2);
-                }
-                ctx.fill();
-            }
-
-            // Si l'eau frémit ou bout, de la vapeur s'échappe en continu de la buse du fusil !
-            if (heat >= 70 && Math.random() < (isBoiling ? 0.85 : 0.35)) {
-                gameState.waterParticles.push({
-                    x: gunCenterX + (Math.random() - 0.5) * 30,
-                    y: gunBottomY - 125,
-                    vx: (Math.random() - 0.5) * 1.5,
-                    vy: -1.5 - Math.random() * 2.5,
-                    size: 6 + Math.random() * 7,
-                    alpha: 0.75,
-                    isSteam: true
-                });
-            }
-
-            // 2. Buse de sortie du Fusil à Eau (Nozzle)
-            ctx.fillStyle = isBoiling ? '#ef4444' : '#f97316';
-            ctx.strokeStyle = '#0f172a';
-            ctx.lineWidth = 3;
-            ctx.beginPath();
-            ctx.roundRect(gunCenterX - 18, gunBottomY - 140, 36, 26, 5);
-            ctx.fill();
-            ctx.stroke();
-
-            // 3. Corps métallique du Fusil à Eau DOOM
-            const bodyGrad = ctx.createLinearGradient(gunCenterX - 65, 0, gunCenterX + 65, 0);
-            bodyGrad.addColorStop(0, '#334155');
-            bodyGrad.addColorStop(0.5, '#64748b');
-            bodyGrad.addColorStop(1, '#1e293b');
-            ctx.fillStyle = bodyGrad;
-            ctx.beginPath();
-            ctx.moveTo(gunCenterX - 65, gunBottomY);
-            ctx.lineTo(gunCenterX - 36, gunBottomY - 118);
-            ctx.lineTo(gunCenterX + 36, gunBottomY - 118);
-            ctx.lineTo(gunCenterX + 65, gunBottomY);
-            ctx.closePath();
-            ctx.fill();
-            ctx.stroke();
-
-            // 4. GRAND RÉSERVOIR D'EAU TRANSPARENT AU CENTRE DU FUSIL
-            const tankX = gunCenterX - 38;
-            const tankY = gunBottomY - 96;
-            const tankW = 76;
-            const tankH = 68;
-
-            // Fond du réservoir
-            ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
-            ctx.beginPath();
-            ctx.roundRect(tankX, tankY, tankW, tankH, 10);
-            ctx.fill();
-
-            // Couleur de l'eau selon la température (Bleu frais -> Orange chaud -> Rouge ébullition !)
-            let waterColor = '#06b6d4'; // Eau fraîche
-            if (heat >= 85) {
-                waterColor = '#ef4444'; // Eau bouillante rouge vif
-            } else if (heat >= 55) {
-                waterColor = '#f97316'; // Eau très chaude orange
-            } else if (heat >= 30) {
-                waterColor = '#eab308'; // Eau tiède
-            }
-
-            // Vague à la surface de l'eau (s'agite violemment quand l'eau bout)
-            const waveAmp = isBoiling ? 6 : (heat >= 60 ? 3.5 : 1.5);
-            const waveSpeed = isBoiling ? 0.025 : 0.008;
-            const t = performance.now() * waveSpeed;
-
-            ctx.save();
-            ctx.beginPath();
-            ctx.roundRect(tankX + 3, tankY + 3, tankW - 6, tankH - 6, 8);
-            ctx.clip();
-
-            ctx.fillStyle = waterColor;
-            ctx.beginPath();
-            ctx.moveTo(tankX, tankY + tankH);
-            for (let wx = 0; wx <= tankW; wx += 6) {
-                const wy = tankY + 12 + Math.sin(t + wx * 0.15) * waveAmp;
-                ctx.lineTo(tankX + wx, wy);
-            }
-            ctx.lineTo(tankX + tankW, tankY + tankH);
-            ctx.closePath();
-            ctx.fill();
-
-            // Bulles d'ébullition dans l'eau (nombreuses et rapides dès que la température monte !)
-            const activeBubblesCount = isBoiling ? 18 : Math.floor((heat / 100) * 14);
-            ctx.fillStyle = isBoiling ? 'rgba(254, 240, 138, 0.9)' : 'rgba(255, 255, 255, 0.65)';
-            for (let i = 0; i < activeBubblesCount; i++) {
-                const b = gameState.steamBubbles[i];
-                b.y -= b.speed * (isBoiling ? 0.055 : 0.02);
-                if (b.y < 0.1) {
-                    b.y = 0.95;
-                    b.x = 0.1 + Math.random() * 0.8;
-                }
-                const bx = tankX + b.x * tankW;
-                const by = tankY + b.y * tankH;
-                ctx.beginPath();
-                ctx.arc(bx, by, b.r * (isBoiling ? 1.3 : 0.8), 0, Math.PI * 2);
-                ctx.fill();
-            }
-
-            ctx.restore();
-
-            // Contour vitré du réservoir
-            ctx.strokeStyle = isBoiling ? '#ef4444' : '#38bdf8';
-            ctx.lineWidth = 3;
-            ctx.beginPath();
-            ctx.roundRect(tankX, tankY, tankW, tankH, 10);
-            ctx.stroke();
-
-            // Texte d'état directement sur le réservoir du fusil à eau
-            ctx.font = 'bold 11px monospace';
-            ctx.textAlign = 'center';
-            ctx.fillStyle = '#ffffff';
-            if (isBoiling) {
-                ctx.fillText('🔥 100°C BOUT!', gunCenterX, tankY + tankH * 0.55);
-                ctx.fillStyle = '#fef08a';
-                ctx.fillText('VERROUILLÉ', gunCenterX, tankY + tankH * 0.8);
-            } else {
-                const tempC = Math.round(20 + heat * 0.8);
-                ctx.fillText(`EAU ${tempC}°C`, gunCenterX, tankY + tankH * 0.6);
-            }
-
-            ctx.restore();
-        }
-
-        /***********************************************************************
-         * BOUCLE PRINCIPALE DE MISE À JOUR (MOUVEMENTS, IA BUGS, COOLDOWN)
-         ***********************************************************************/
-        let lastFrameTime = performance.now();
-
-        function updateGame(dt) {
-            if (gameState.paused) return;
-
-            const p = gameState.player;
-            const keys = gameState.keys;
-
-            // 1. Gestion du compte à rebours fatal de 10 secondes si l'eau bout (100%)
-            if (gameState.isBoilingLocked) {
-                gameState.boilingCooldownTimer -= dt;
-                const secLeft = Math.max(0, gameState.boilingCooldownTimer).toFixed(1);
-                const pctLeft = Math.max(0, (gameState.boilingCooldownTimer / 10.0) * 100);
-                document.getElementById('passiveCooldownBar').style.width = `${pctLeft}%`;
-                document.getElementById('boilingCountdownText').textContent = `⚠️ DANGER DE MORT — EXPLOSION DANS ${secLeft}s ⚠️`;
-
-                if (gameState.boilingCooldownTimer <= 0) {
-                    // 10 secondes d'ébullition écoulées -> Le joueur meurt !
-                    triggerGameOver("boil");
-                    return;
-                }
-            }
-
-            // 2. Animation du recul de tir
-            if (p.shootAnim > 0) {
-                p.shootAnim = Math.max(0, p.shootAnim - dt * 5);
-            }
-
-            // 3. Déplacement et Rotation du joueur dans le labyrinthe 3D
-            const moveSpeed = dt * 3.8;
-            const rotSpeed = dt * 2.4;
-            let moved = false;
-
-            if (keys.up) {
-                const nx = p.x + p.dirX * moveSpeed;
-                const ny = p.y + p.dirY * moveSpeed;
-                if (canWalkTo(nx, p.y)) p.x = nx;
-                if (canWalkTo(p.x, ny)) p.y = ny;
-                moved = true;
-            }
-            if (keys.down) {
-                const nx = p.x - p.dirX * moveSpeed;
-                const ny = p.y - p.dirY * moveSpeed;
-                if (canWalkTo(nx, p.y)) p.x = nx;
-                if (canWalkTo(p.x, ny)) p.y = ny;
-                moved = true;
-            }
-            if (keys.strafeLeft) {
-                const nx = p.x - p.planeX * moveSpeed;
-                const ny = p.y - p.planeY * moveSpeed;
-                if (canWalkTo(nx, p.y)) p.x = nx;
-                if (canWalkTo(p.x, ny)) p.y = ny;
-                moved = true;
-            }
-            if (keys.strafeRight) {
-                const nx = p.x + p.planeX * moveSpeed;
-                const ny = p.y + p.planeY * moveSpeed;
-                if (canWalkTo(nx, p.y)) p.x = nx;
-                if (canWalkTo(p.x, ny)) p.y = ny;
-                moved = true;
-            }
-
-            if (keys.left) {
-                rotatePlayer(-rotSpeed);
-            }
-            if (keys.right) {
-                rotatePlayer(rotSpeed);
-            }
-
-            if (moved) {
-                p.walkBob += dt * 10;
-            }
-
-            if (keys.shoot) {
-                shootWaterGun();
-            }
-
-            // 4. Chute aléatoire très rare de Cartes de Glace dans l'arène (défi accru)
-            gameState.randomCardDropTimer -= dt;
-            if (gameState.randomCardDropTimer <= 0) {
-                gameState.randomCardDropTimer = 22.0 + Math.random() * 8.0;
-                dropRandomIceCardNearPlayer();
-            }
-
-            // 5. Mise à jour des Entités (Ramassage des Cartes de Glace & IA des Bugs Irritants / Boss)
-            gameState.entities.forEach(ent => {
-                if (ent.hitFlash > 0) ent.hitFlash = Math.max(0, ent.hitFlash - dt);
-
-                const distToPlayer = Math.hypot(ent.x - p.x, ent.y - p.y);
-
-                if (ent.type === 'card' && !ent.collected) {
-                    // Animation de chute depuis le plafond
-                    if (ent.fallHeight > 0) {
-                        ent.fallHeight = Math.max(0, ent.fallHeight - dt * 1.4);
-                    }
-
-                    if (distToPlayer < 0.95 && ent.fallHeight < 0.35) {
-                        ent.collected = true;
-                        sfx.playCardPickup();
-                        const strat = ent.strategy || CRYO_STRATEGIES[0];
-                        openCryoQuizModal(strat);
-                    }
-                } else if ((ent.type === 'bug' || ent.type === 'boss') && ent.hp > 0) {
-                    // Les Bugs Irritants avancent vers le joueur en respectant les collisions des murs (ne traversent plus les murs)
-                    if (distToPlayer > 0.95 && distToPlayer < 9.5) {
-                        const step = (ent.type === 'boss' ? 0.78 : 1.05) * dt;
-                        const vx = ((p.x - ent.x) / distToPlayer) * step;
-                        const vy = ((p.y - ent.y) / distToPlayer) * step;
-                        if (canWalkTo(ent.x + vx, ent.y, 0.32)) ent.x += vx;
-                        if (canWalkTo(ent.x, ent.y + vy, 0.32)) ent.y += vy;
-                    }
-
-                    // Si un Bug Irritant ou le Boss touche le joueur, il lui inflige des dégâts !
-                    ent.attackCooldown = Math.max(0, (ent.attackCooldown || 0) - dt);
-                    if (distToPlayer < 1.35 && ent.attackCooldown <= 0) {
-                        ent.attackCooldown = 1.6;
-                        const dmg = ent.damage || (ent.type === 'boss' ? 20 : 12);
-                        damagePlayer(dmg, ent.label, ent.thought);
-                    }
-                }
-            });
-
-            // 5. Pensées en boucle automatiques quand la surchauffe dépasse 65%
-            const now = performance.now();
-            if (gameState.overheat >= 65 && now - gameState.lastThoughtTime > 4200) {
-                gameState.lastThoughtTime = now;
-                spawnLoopingThought();
-            }
-
-            updateHUD();
-        }
-
-        function rotatePlayer(angle) {
-            const p = gameState.player;
-            const oldDirX = p.dirX;
-            p.dirX = p.dirX * Math.cos(angle) - p.dirY * Math.sin(angle);
-            p.dirY = oldDirX * Math.sin(angle) + p.dirY * Math.cos(angle);
-            const oldPlaneX = p.planeX;
-            p.planeX = p.planeX * Math.cos(angle) - p.planeY * Math.sin(angle);
-            p.planeY = oldPlaneX * Math.sin(angle) + p.planeY * Math.cos(angle);
-        }
-
-        function gameLoop(now) {
-            const dt = Math.min(0.1, (now - lastFrameTime) / 1000);
-            lastFrameTime = now;
-
-            updateGame(dt);
-            renderDoomScene();
-
-            requestAnimationFrame(gameLoop);
-        }
-
-        /***********************************************************************
-         * ÉCOUTEURS D'ÉVÉNEMENTS (CLAVIER, SOURIS, TACTILE, BOUTONS)
-         ***********************************************************************/
-        window.addEventListener('keydown', (e) => {
-            const key = e.key.toLowerCase();
-
-            // Empêcher le défilement de la page avec les flèches ou espace
-            if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) {
-                if (!gameState.paused) e.preventDefault();
-            }
-
-            // Avancer / Reculer (Z/W ou Flèches Haut/Bas)
-            if (e.code === 'KeyW' || e.code === 'KeyZ' || key === 'z' || key === 'w' || e.code === 'ArrowUp') {
-                gameState.keys.up = true;
-            }
-            if (e.code === 'KeyS' || key === 's' || e.code === 'ArrowDown') {
-                gameState.keys.down = true;
-            }
-
-            // Tourner à gauche (A ou Flèche Gauche) / Tourner à droite (D ou Flèche Droite)
-            if (e.code === 'ArrowLeft' || e.code === 'KeyA' || key === 'a' || key === 'q') {
-                gameState.keys.left = true;
-            }
-            if (e.code === 'ArrowRight' || e.code === 'KeyD' || key === 'd') {
-                gameState.keys.right = true;
-            }
-
-            if (e.code === 'Space') {
-                if (!gameState.paused) {
-                    gameState.keys.shoot = true;
-                }
-            }
-
-            // Raccourcis rapides 1, 2, 3, 4 pour dégainer les Cartes Stratégies Anti-Colère
-            if (!gameState.paused) {
-                if (e.key === '1') triggerCryoCard('breath');
-                if (e.key === '2') triggerCryoCard('hydraulic');
-                if (e.key === '3') triggerCryoCard('retreat');
-                if (e.key === '4') triggerCryoCard('mental');
-            }
-        });
-
-        window.addEventListener('keyup', (e) => {
-            const key = e.key.toLowerCase();
-
-            if (e.code === 'KeyW' || e.code === 'KeyZ' || key === 'z' || key === 'w' || e.code === 'ArrowUp') {
-                gameState.keys.up = false;
-            }
-            if (e.code === 'KeyS' || key === 's' || e.code === 'ArrowDown') {
-                gameState.keys.down = false;
-            }
-            if (e.code === 'ArrowLeft' || e.code === 'KeyA' || key === 'a' || key === 'q') {
-                gameState.keys.left = false;
-            }
-            if (e.code === 'ArrowRight' || e.code === 'KeyD' || key === 'd') {
-                gameState.keys.right = false;
-            }
-            if (e.code === 'Space') gameState.keys.shoot = false;
-        });
-
-        // Souris sur le Canvas : Clic pour tirer et glisser pour tourner la caméra
-        let isDraggingLook = false;
-        let lastMouseX = 0;
-
-        canvas.addEventListener('mousedown', (e) => {
-            canvas.focus();
-            if (gameState.paused) return;
-            sfx.init();
-            shootWaterGun();
-            isDraggingLook = true;
-            lastMouseX = e.clientX;
-        });
-
-        window.addEventListener('mousemove', (e) => {
-            if (!isDraggingLook || gameState.paused) return;
-            const dx = e.clientX - lastMouseX;
-            lastMouseX = e.clientX;
-            rotatePlayer(dx * 0.007);
-        });
-
-        window.addEventListener('mouseup', () => {
-            isDraggingLook = false;
-        });
-
-        // Contrôles tactiles pour tablettes / mobiles
-        function bindTouchButton(id, keyName) {
-            const btn = document.getElementById(id);
-            if (!btn) return;
-            const start = (e) => { e.preventDefault(); sfx.init(); gameState.keys[keyName] = true; };
-            const end = (e) => { e.preventDefault(); gameState.keys[keyName] = false; };
-            btn.addEventListener('touchstart', start, { passive: false });
-            btn.addEventListener('touchend', end, { passive: false });
-            btn.addEventListener('mousedown', start);
-            btn.addEventListener('mouseup', end);
-        }
-
-        bindTouchButton('touchUp', 'up');
-        bindTouchButton('touchDown', 'down');
-        bindTouchButton('touchLeft', 'left');
-        bindTouchButton('touchRight', 'right');
-        bindTouchButton('touchShoot', 'shoot');
-
-        // Boutons de la barre supérieure
-        document.getElementById('btnDrawBugCard').addEventListener('click', () => {
-            sfx.init();
-            openBugCardEncounter();
-        });
-
-        document.getElementById('btnHelpModal').addEventListener('click', () => {
-            gameState.paused = true;
-            document.getElementById('helpModal').classList.remove('hidden');
-        });
-
-        document.getElementById('btnToggleSound').addEventListener('click', (e) => {
-            sfx.enabled = !sfx.enabled;
-            e.currentTarget.textContent = sfx.enabled ? '🔊' : '🔇';
-        });
-
-        // Démarrage au chargement de la fenêtre
-        window.onload = function() {
-            spawnInitialEntities();
-            updateHUD();
-            requestAnimationFrame(gameLoop);
-        };
-    </script>
+    <!-- Scripts modulaires (ordre maîtrisé, compatibles file:// et GitHub Pages) -->
+    <script src="js/shared/sound.js"></script>
+    <script src="js/shared/state.js"></script>
+
+    <script src="js/level1/config.js"></script>
+    <script src="js/level1/textures.js"></script>
+    <script src="js/level1/props.js"></script>
+    <script src="js/level1/sprites.js"></script>
+
+    <script src="js/level2/config.js"></script>
+    <script src="js/level2/textures.js"></script>
+    <script src="js/level2/props.js"></script>
+    <script src="js/level2/sprites.js"></script>
+
+    <script src="js/shared/strategies.js"></script>
+    <script src="js/shared/hud-weapon.js"></script>
+    <script src="js/shared/engine.js"></script>
+    <script src="js/shared/ui.js"></script>
+    <script src="js/shared/gameplay.js"></script>
+    <script src="js/shared/main.js"></script>
 </body>
 </html>
