@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>HYDRO-DOOM : Salle de Classe — Atelier 1 (FEU = FÂCHÉ)</title>
     <script src="https://cdn.tailwindcss.com"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Press+Start+2P&family=VT323&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="css/style.css">
 </head>
 <body class="flex flex-col h-screen w-screen overflow-hidden select-none">
@@ -14,13 +14,10 @@
     <header class="doom-panel relative boss-chrome-tint px-3 py-1.5 flex items-center justify-between gap-3 z-20 shrink-0 pointer-events-none">
         <div class="flex items-center gap-1.5 shrink-0">
             <span id="levelBadge" class="bg-red-700 text-amber-200 border border-amber-400 px-2 py-0.5 rounded font-pixel text-[10px] sm:text-xs tracking-wider shadow whitespace-nowrap">
-                🏫 NIVEAU 1
-            </span>
-            <span class="hidden md:inline-block bg-red-700 text-amber-200 border border-amber-400 px-2 py-0.5 rounded font-pixel text-[10px] tracking-wider shadow whitespace-nowrap">
-                🔥 FEU = FÂCHÉ
+                🏫 N1
             </span>
             <span id="roundBadge" class="bg-emerald-800 text-emerald-100 border border-emerald-400 px-2 py-0.5 rounded font-pixel text-[9px] sm:text-[10px] tracking-wider shadow whitespace-nowrap">
-                R1/3 · FACILE
+                R1/3
             </span>
         </div>
 
@@ -29,14 +26,14 @@
             <div class="h-6 doom-inset rounded overflow-hidden relative p-0.5">
                 <div id="bossHpBar" class="h-full bg-gradient-to-r from-cyan-500 via-amber-500 to-orange-500 transition-all duration-300" style="width: 0%;"></div>
                 <span id="bossHpText" class="absolute inset-0 flex items-center justify-center text-[9px] sm:text-[10px] font-pixel text-white drop-shadow whitespace-nowrap px-1">
-                    🟢 0 / 5 BUGS
+                    🟢 0/5
                 </span>
             </div>
         </div>
 
         <!-- Indicateur de pause / roue en lecture seule -->
         <div class="doom-inset px-2.5 py-1 rounded border border-cyan-500/50 text-[9px] sm:text-[10px] font-pixel text-cyan-300 whitespace-nowrap">
-            🖱️ CLIC DROIT · PAUSE
+            🖱️ Pause
         </div>
     </header>
 
@@ -61,52 +58,36 @@
         <div id="damageHitFlash" class="absolute inset-0 bg-red-600/55 pointer-events-none transition-opacity duration-150 opacity-0 z-10"></div>
 
         <!-- SYMPTÔMES DE LA COLÈRE ENVAHISSANT L'ÉCRAN À HAUTE TEMPÉRATURE -->
-        <div id="angerSymptomsOverlay" class="absolute inset-0 pointer-events-none z-10 overflow-hidden">
-            <span data-min-heat="55" class="symptom-tag opacity-0 scale-90 absolute top-[10%] left-[3%] bg-orange-950/85 border border-orange-400/80 text-orange-200 px-2.5 py-0.5 rounded-full text-sm sm:text-base font-bold">🔥 Joues chaudes</span>
-            <span data-min-heat="55" class="symptom-tag opacity-0 scale-90 absolute top-[26%] left-[3%] bg-orange-950/85 border border-orange-400/80 text-orange-200 px-2.5 py-0.5 rounded-full text-sm sm:text-base font-bold">💓 Cœur qui bat vite</span>
-            <span data-min-heat="55" class="symptom-tag opacity-0 scale-90 absolute top-[11%] left-[30%] bg-amber-950/85 border border-amber-400/80 text-amber-200 px-2.5 py-0.5 rounded-full text-sm sm:text-base font-bold">😠 Sourcils froncés</span>
-            <span data-min-heat="55" class="symptom-tag opacity-0 scale-90 absolute top-[38%] right-[3%] bg-orange-950/85 border border-orange-400/80 text-orange-200 px-2.5 py-0.5 rounded-full text-sm sm:text-base font-bold">💢 Épaules tendues</span>
-
-            <span data-min-heat="75" class="symptom-tag opacity-0 scale-90 absolute top-[38%] left-[3%] bg-red-950/90 border-2 border-red-400 text-red-100 px-3 py-1 rounded-full text-base sm:text-lg font-bold shadow-lg">😬 Mâchoire serrée</span>
-            <span data-min-heat="75" class="symptom-tag opacity-0 scale-90 absolute top-[54%] right-[3%] bg-red-950/90 border-2 border-red-400 text-red-100 px-3 py-1 rounded-full text-base sm:text-lg font-bold shadow-lg">✊ Poings fermés</span>
-            <span data-min-heat="75" class="symptom-tag opacity-0 scale-90 absolute top-[24%] right-[24%] bg-red-950/90 border-2 border-orange-400 text-amber-100 px-3 py-1 rounded-full text-base sm:text-lg font-bold shadow-lg">🌀 Boule au ventre</span>
-            <span data-min-heat="75" class="symptom-tag opacity-0 scale-90 absolute top-[50%] left-[3%] bg-red-950/90 border-2 border-red-400 text-red-100 px-3 py-1 rounded-full text-base sm:text-lg font-bold shadow-lg">🗣️ Envie de crier !</span>
-
-            <span data-min-heat="90" class="symptom-tag opacity-0 scale-90 absolute top-[9%] left-[52%] bg-red-900/95 border-2 border-yellow-300 text-yellow-200 px-3.5 py-1 rounded-full text-lg sm:text-xl font-extrabold shadow-xl">🤯 Tête qui bout !</span>
-            <span data-min-heat="90" class="symptom-tag opacity-0 scale-90 absolute top-[66%] right-[16%] bg-red-900/95 border-2 border-yellow-300 text-yellow-200 px-3.5 py-1 rounded-full text-lg sm:text-xl font-extrabold shadow-xl">⚡ C'est injuste !</span>
+        <div id="angerSymptomsOverlay" class="boss-intro-hide absolute inset-0 pointer-events-none z-10 overflow-hidden">
+            <span data-min-heat="55" class="symptom-tag opacity-0 scale-90 absolute top-[10%] left-[4%] text-amber-300 text-2xl sm:text-3xl md:text-4xl font-extrabold">🔥 Joues chaudes</span>
+            <span data-min-heat="55" class="symptom-tag opacity-0 scale-90 absolute bottom-[16%] left-[4%] text-orange-300 text-2xl sm:text-3xl md:text-4xl font-extrabold">💓 Cœur rapide</span>
+            <span data-min-heat="75" class="symptom-tag opacity-0 scale-90 absolute top-[40%] right-[4%] text-red-400 text-3xl sm:text-4xl md:text-5xl font-extrabold">✊ Poings serrés</span>
+            <span data-min-heat="75" class="symptom-tag opacity-0 scale-90 absolute bottom-[16%] right-[4%] text-rose-400 text-3xl sm:text-4xl md:text-5xl font-extrabold">😬 Mâchoire serrée</span>
         </div>
 
         <!-- MESSAGES ENVAHISSANTS QUAND LE BOSS APPROCHE -->
-        <div id="selfDoubtOverlay" class="absolute inset-0 pointer-events-none z-[15] overflow-hidden">
-            <span data-min-prox="0.15" class="doubt-tag opacity-0 scale-90 absolute top-[17%] left-[4%] bg-blue-950/90 border border-sky-400/85 text-sky-100 px-2.5 py-0.5 rounded-full text-sm sm:text-base font-bold">💭 « Je ne suis pas assez bon... »</span>
-            <span data-min-prox="0.18" class="doubt-tag opacity-0 scale-90 absolute top-[60%] left-[4%] bg-blue-950/90 border border-sky-400/85 text-sky-100 px-2.5 py-0.5 rounded-full text-sm sm:text-base font-bold">📉 « Je vais sûrement échouer... »</span>
-            <span data-min-prox="0.22" class="doubt-tag opacity-0 scale-90 absolute top-[46%] right-[4%] bg-blue-950/90 border border-sky-400/85 text-sky-100 px-2.5 py-0.5 rounded-full text-sm sm:text-base font-bold">❓ « J'ai tout oublié... »</span>
-            <span data-min-prox="0.33" class="doubt-tag opacity-0 scale-90 absolute top-[32%] left-[5%] bg-blue-950/90 border border-sky-400/85 text-sky-100 px-3 py-0.5 rounded-full text-sm sm:text-base font-bold">😟 « Les autres sont meilleurs que moi... »</span>
-            <span data-min-prox="0.38" class="doubt-tag opacity-0 scale-90 absolute top-[62%] right-[4%] bg-blue-950/90 border border-sky-400/85 text-sky-100 px-3 py-0.5 rounded-full text-sm sm:text-base font-bold">📝 « Je ne comprends rien aux fractions... »</span>
-            <span data-min-prox="0.44" class="doubt-tag opacity-0 scale-90 absolute top-[16%] left-[36%] bg-blue-950/95 border-2 border-sky-300 text-sky-100 px-3 py-1 rounded-full text-base sm:text-lg font-bold shadow-lg">😰 « Je ne vais jamais y arriver ! »</span>
-            <span data-min-prox="0.54" class="doubt-tag opacity-0 scale-90 absolute top-[44%] left-[5%] bg-blue-950/95 border-2 border-sky-300 text-sky-100 px-3 py-1 rounded-full text-base sm:text-lg font-bold shadow-lg">💔 « Je ne suis pas capable... »</span>
-            <span data-min-prox="0.58" class="doubt-tag opacity-0 scale-90 absolute top-[30%] right-[21%] bg-blue-950/95 border-2 border-sky-300 text-sky-100 px-3 py-1 rounded-full text-base sm:text-lg font-bold shadow-lg">🌀 « C'est trop difficile pour moi ! »</span>
-            <span data-min-prox="0.65" class="doubt-tag opacity-0 scale-90 absolute top-[72%] left-[5%] bg-indigo-950/95 border-2 border-blue-300 text-blue-100 px-3.5 py-1 rounded-full text-base sm:text-lg font-extrabold shadow-[0_0_16px_rgba(59,130,246,0.75)]">😞 « Je suis nul en maths et en français... »</span>
-            <span data-min-prox="0.72" class="doubt-tag opacity-0 scale-90 absolute top-[76%] right-[5%] bg-indigo-950/95 border-2 border-blue-300 text-blue-100 px-3.5 py-1 rounded-full text-base sm:text-lg font-extrabold shadow-[0_0_16px_rgba(59,130,246,0.75)]">❄️ « Je vais avoir une mauvaise note ! »</span>
-            <span data-min-prox="0.80" class="doubt-tag opacity-0 scale-90 absolute top-[22%] left-[25%] bg-indigo-950/95 border-2 border-blue-300 text-blue-100 px-3.5 py-1 rounded-full text-lg sm:text-xl font-extrabold shadow-[0_0_16px_rgba(59,130,246,0.75)]">💧 « Pourquoi j'essaie encore ? »</span>
-            <span data-min-prox="0.86" class="doubt-tag opacity-0 scale-90 absolute top-[83%] left-[18%] bg-indigo-950/95 border-2 border-blue-300 text-blue-100 px-3.5 py-1 rounded-full text-lg sm:text-xl font-extrabold shadow-[0_0_16px_rgba(59,130,246,0.75)]">😨 « Tout le monde va voir mes fautes ! »</span>
+        <div id="selfDoubtOverlay" class="boss-intro-hide absolute inset-0 pointer-events-none z-[15] overflow-hidden">
+            <span data-min-prox="0.20" class="doubt-tag opacity-0 scale-90 absolute top-[12%] left-[4%] text-sky-200 text-2xl sm:text-3xl md:text-4xl font-extrabold">💭 Pas capable...</span>
+            <span data-min-prox="0.40" class="doubt-tag opacity-0 scale-90 absolute bottom-[16%] left-[4%] text-sky-300 text-2xl sm:text-3xl md:text-4xl font-extrabold">📉 Je vais rater...</span>
+            <span data-min-prox="0.60" class="doubt-tag opacity-0 scale-90 absolute top-[40%] right-[4%] text-blue-200 text-3xl sm:text-4xl md:text-5xl font-extrabold">❓ J'ai tout oublié...</span>
+            <span data-min-prox="0.78" class="doubt-tag opacity-0 scale-90 absolute bottom-[16%] right-[4%] text-cyan-200 text-3xl sm:text-4xl md:text-5xl font-extrabold">😰 Trop dur !</span>
         </div>
 
         <!-- MINI-CARTE PLAN 2D (Haut Droite, sans texte) -->
-        <div class="absolute top-3 right-3 z-10 doom-panel p-1 rounded border border-stone-600 pointer-events-none">
+        <div id="miniMapContainer" class="boss-intro-hide absolute top-3 right-3 z-10 doom-panel p-1 rounded border border-stone-600 pointer-events-none">
             <canvas id="miniMapCanvas" width="128" height="128" class="rounded border border-stone-700 bg-black block"></canvas>
         </div>
 
-        <!-- MICRO-NOTIFICATION (1 ligne, 2s) -->
-        <div id="arenaToast" class="hidden absolute top-2.5 left-1/2 -translate-x-1/2 z-20 pointer-events-none doom-panel px-3.5 py-1 rounded-full border border-cyan-400 text-xs sm:text-sm font-bold text-cyan-200 shadow-lg whitespace-nowrap">
+        <!-- MICRO-NOTIFICATION (1 ligne) -->
+        <div id="arenaToast" class="boss-intro-hide hidden absolute top-2.5 left-1/2 -translate-x-1/2 z-20 pointer-events-none doom-panel px-3.5 py-1 rounded-full border border-cyan-400 text-xs sm:text-sm font-bold text-cyan-200 shadow-lg whitespace-nowrap">
             <span id="arenaToastText"></span>
         </div>
 
         <!-- ALERTE D'ÉBULLITION COMPACTE (100°C) -->
-        <div id="overheatLockBanner" class="hidden absolute top-12 left-1/2 -translate-x-1/2 z-20 pointer-events-none w-11/12 max-w-sm text-center">
+        <div id="overheatLockBanner" class="boss-intro-hide hidden absolute top-12 left-1/2 -translate-x-1/2 z-20 pointer-events-none w-11/12 max-w-xs text-center">
             <div class="bg-red-950/95 border-2 border-red-500 px-3.5 py-2 rounded-lg shadow-2xl boiling-shake">
                 <div id="boilingCountdownText" class="text-red-200 font-pixel text-[10px] sm:text-xs tracking-wider uppercase">
-                    🔥 100°C — FUSIL BLOQUÉ — 10.0s
+                    🔥 100°C · 10.0s
                 </div>
                 <div class="mt-1.5 w-full bg-black/70 h-2 rounded-full overflow-hidden border border-red-400">
                     <div id="passiveCooldownBar" class="h-full bg-red-500 transition-all duration-100" style="width: 100%;"></div>
@@ -115,19 +96,16 @@
         </div>
 
         <!-- ALERTE MISE À TERRE (NIVEAU 2) -->
-        <div id="knockdownBanner" class="hidden absolute top-24 left-1/2 -translate-x-1/2 z-20 pointer-events-none w-11/12 max-w-sm text-center">
-            <div class="bg-amber-950/95 border-2 border-yellow-400 px-3.5 py-2 rounded-lg shadow-2xl">
-                <div id="knockdownCountdownText" class="text-yellow-200 font-pixel text-[10px] sm:text-xs tracking-wider uppercase">
-                    💫 À TERRE — Relève-toi dans 2.0s
-                </div>
-                <div class="text-xs text-cyan-200 mt-1 font-bold">
-                    🧠 Clic droit : utilise un moyen interne pour te relever tout de suite !
+        <div id="knockdownBanner" class="boss-intro-hide hidden absolute top-24 left-1/2 -translate-x-1/2 z-20 pointer-events-none max-w-xs text-center">
+            <div class="bg-amber-950/95 border-2 border-yellow-400 px-3.5 py-1.5 rounded-lg shadow-2xl">
+                <div id="knockdownCountdownText" class="text-yellow-200 font-pixel text-[10px] sm:text-xs tracking-wider uppercase whitespace-nowrap">
+                    💫 À TERRE · 2.0s · Clic droit
                 </div>
             </div>
         </div>
 
         <!-- BADGE OUTIL ACTIF (Lézard lourd / Objet sensoriel, non cliquable) -->
-        <div id="activeToolBadge" class="hidden absolute bottom-16 right-3 z-20 flex flex-col items-end gap-1.5 pointer-events-none">
+        <div id="activeToolBadge" class="boss-intro-hide hidden absolute bottom-16 right-3 z-20 flex flex-col items-end gap-1.5 pointer-events-none">
             <div id="btnDropLizard" class="hidden doom-panel px-3 py-1 rounded-full border border-emerald-400 text-emerald-200 text-xs sm:text-sm font-bold shadow-lg whitespace-nowrap">
                 [R] 🦎 Poser lézard
             </div>
@@ -137,10 +115,28 @@
         </div>
 
         <!-- PROMPT D'INTERACTION CONTEXTUEL (Touche E uniquement, non cliquable) -->
-        <div id="interactPrompt" class="hidden absolute bottom-3 left-1/2 -translate-x-1/2 z-20 pointer-events-none">
+        <div id="interactPrompt" class="boss-intro-hide hidden absolute bottom-3 left-1/2 -translate-x-1/2 z-20 pointer-events-none">
             <div id="btnInteractPrompt" class="doom-panel px-3.5 py-1.5 rounded-lg border-2 border-cyan-300 text-white text-sm sm:text-base font-bold shadow-xl whitespace-nowrap">
                 [E] Utiliser
             </div>
+        </div>
+
+        <!-- CINÉMATIQUE D'INTRODUCTION DU BOSS STYLE ZELDA -->
+        <div id="bossIntroOverlay" class="hidden absolute inset-0 z-[30] pointer-events-none overflow-hidden">
+            <div id="bossIntroVignette" class="boss-intro-vignette absolute inset-0"></div>
+            <div id="bossIntroFlash" class="boss-intro-flash absolute inset-0 opacity-0"></div>
+            <div class="boss-letterbox-bar boss-letterbox-top"></div>
+            <div class="boss-letterbox-bar boss-letterbox-bottom"></div>
+            <div id="bossIntroTitleCard" class="boss-intro-card">
+                <div id="bossIntroSubtitle" class="boss-intro-subtitle"></div>
+                <div class="boss-intro-rule">
+                    <span class="boss-intro-line"></span>
+                    <span class="boss-intro-diamond">◆</span>
+                    <span class="boss-intro-line"></span>
+                </div>
+                <h2 id="bossIntroName" class="boss-intro-name"></h2>
+            </div>
+            <div id="bossIntroSkipHint" class="boss-intro-skip">[Espace / Clic] Passer</div>
         </div>
     </main>
 
@@ -181,10 +177,7 @@
         <!-- 3. ÉTAT DES MOYENS INTERNES (Lecture seule — s'ouvre au Clic Droit) -->
         <div class="col-span-4 sm:col-span-5 doom-inset p-2 rounded flex flex-col justify-between h-full">
             <div class="flex items-center justify-between gap-1 mb-1">
-                <span class="font-pixel text-[8px] sm:text-[10px] text-cyan-300 truncate">🧠 MOYENS INTERNES</span>
-                <span class="bg-cyan-950 border border-cyan-400/60 text-cyan-200 px-1.5 py-0.5 rounded font-pixel text-[8px] sm:text-[9px] whitespace-nowrap">
-                    CLIC DROIT : ROUE
-                </span>
+                <span class="font-pixel text-[8px] sm:text-[10px] text-cyan-300 truncate">🧠 Clic droit</span>
             </div>
             <div class="grid grid-cols-4 gap-1">
                 <span id="hudCdBreath" class="bg-slate-900/90 border border-cyan-500/40 rounded px-1 py-1 text-center font-pixel text-[9px] sm:text-[10px] text-emerald-300 whitespace-nowrap">🌬️ ✓</span>
@@ -198,36 +191,27 @@
     <!-- ===================================================================== -->
     <!-- OVERLAY 0A : ROUE DE CHOIX DES MOYENS INTERNES (CLIC DROIT = PAUSE)   -->
     <!-- ===================================================================== -->
-    <div id="internalWheelModal" class="hidden fixed inset-0 z-40 bg-black/75 backdrop-blur-sm flex flex-col items-center justify-center p-4 gap-3">
+    <div id="internalWheelModal" class="hidden fixed inset-0 z-40 bg-black/80 backdrop-blur-md flex flex-col items-center justify-center p-4 gap-4">
         <div class="text-center">
-            <div class="inline-block bg-cyan-900/90 border border-cyan-400 text-cyan-200 font-pixel text-[10px] px-3 py-1 rounded mb-1.5">
-                ⏸️ MONDE EN PAUSE — CURSEUR LIBÉRÉ
-            </div>
-            <h2 class="text-2xl sm:text-3xl font-bold text-cyan-200 leading-none">
-                🧠 ROUE DES MOYENS INTERNES
+            <h2 class="text-3xl sm:text-5xl font-bold text-cyan-200 leading-none tracking-wide drop-shadow">
+                🧠 MOYENS INTERNES
             </h2>
-            <p id="wheelHoverDesc" class="mt-1.5 inline-block doom-inset px-3 py-1 rounded-full border border-cyan-500/50 text-sm sm:text-base text-amber-200">
-                Choisis un moyen interne pour te calmer · Clic droit pour reprendre
+            <p id="wheelHoverDesc" class="mt-2.5 inline-block doom-inset px-5 py-1.5 rounded-full border border-cyan-500/50 text-base sm:text-xl text-amber-200">
+                Clic droit : reprendre
             </p>
         </div>
 
-        <svg id="internalWheelSvg" viewBox="0 0 360 360" class="w-[310px] h-[310px] sm:w-[370px] sm:h-[370px] drop-shadow-2xl select-none"></svg>
+        <svg id="internalWheelSvg" viewBox="0 0 360 360" class="w-[min(85vw,70vh)] h-[min(85vw,70vh)] sm:w-[min(80vw,74vh)] sm:h-[min(80vw,74vh)] drop-shadow-[0_0_35px_rgba(34,211,238,0.25)] select-none"></svg>
 
-        <div id="wheelFeedback" class="hidden px-3 py-1 rounded bg-red-900/90 border border-amber-400 text-amber-200 text-sm font-bold"></div>
+        <div id="wheelFeedback" class="hidden px-4 py-2 rounded-lg bg-red-900/90 border border-amber-400 text-amber-200 text-base sm:text-lg font-bold"></div>
 
-        <div class="flex flex-wrap items-center justify-center gap-2">
-            <button id="btnToggleSound" type="button" class="doom-btn px-3 py-1.5 rounded text-emerald-300 hover:text-white text-sm font-bold flex items-center gap-1.5">
-                🔊 Son
-            </button>
-            <button id="btnHelpModal" type="button" class="doom-btn px-3 py-1.5 rounded text-cyan-300 hover:text-white text-sm font-bold flex items-center gap-1.5">
-                ❓ Guide
-            </button>
-            <button id="btnDrawBugCard" type="button" class="doom-btn px-3 py-1.5 rounded text-amber-300 hover:text-white text-sm font-bold flex items-center gap-1.5">
-                🃏 Carte Bug
-            </button>
-            <button id="btnSwitchLevelWheel" type="button" class="doom-btn px-3 py-1.5 rounded text-sky-300 hover:text-white text-sm font-bold flex items-center gap-1.5">
-                🌳 Niveau 2 (Cour)
-            </button>
+        <div class="hidden">
+            <button id="btnToggleSound" type="button"></button>
+            <button id="btnHelpModal" type="button"></button>
+            <button id="btnDrawBugCard" type="button"></button>
+            <button id="btnSwitchLevel1" type="button"></button>
+            <button id="btnSwitchLevel2" type="button"></button>
+            <button id="btnSwitchLevel3" type="button"></button>
         </div>
     </div>
 
@@ -235,21 +219,29 @@
     <!-- OVERLAY 0B : REPRISE DE CAPTURE DU CURSEUR (SI CURSEUR LIBÉRÉ)        -->
     <!-- ===================================================================== -->
     <div id="pointerLockOverlay" class="hidden fixed inset-0 z-40 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4 cursor-pointer">
-        <div class="doom-panel max-w-md w-full rounded-xl p-6 border-2 border-cyan-400 text-center shadow-2xl">
-            <div class="text-4xl mb-2"><span id="pauseTargetSecret" class="inline-block cursor-pointer">🎯</span>⏸️</div>
-            <h2 class="font-pixel text-sm sm:text-base text-amber-300 mb-2">
-                ⏸️ PAUSE — CURSEUR LIBÉRÉ
+        <div class="doom-panel max-w-xl w-full rounded-2xl p-8 sm:p-10 border-2 border-cyan-400 text-center shadow-2xl">
+            <div class="text-6xl mb-3"><span id="pauseTargetSecret" class="inline-block cursor-pointer">🎯</span>⏸️</div>
+            <h2 class="font-pixel text-lg sm:text-xl text-amber-300 mb-6">
+                ⏸️ PAUSE
             </h2>
-            <p class="text-base sm:text-lg text-stone-200 mb-4 leading-snug">
-                Le curseur est capturé pendant le jeu pour éviter les clics accidentels.
-            </p>
-            <div class="flex flex-col gap-2.5">
-                <button id="btnResumeCapture" type="button" class="doom-btn bg-cyan-700 hover:bg-cyan-600 px-5 py-3 rounded-lg font-pixel text-xs text-white border-cyan-300 shadow-lg">
-                    🎯 CLIQUER POUR REPRENDRE
+            <div class="flex flex-col gap-3.5">
+                <button id="btnResumeCapture" type="button" class="doom-btn bg-cyan-700 hover:bg-cyan-600 px-6 py-4 rounded-xl font-pixel text-sm sm:text-base text-white border-cyan-300 shadow-lg">
+                    🎯 REPRENDRE
                 </button>
-                <button id="btnOpenWheelFromPause" type="button" class="doom-btn px-4 py-2 rounded-lg text-sm font-bold text-cyan-200 border-cyan-500/60">
-                    🧠 ROUE DES MOYENS INTERNES (CLIC DROIT)
+                <button id="btnOpenWheelFromPause" type="button" class="doom-btn px-5 py-3 rounded-xl text-base sm:text-lg font-bold text-cyan-200 border-cyan-500/60">
+                    🧠 ROUE
                 </button>
+                <div class="grid grid-cols-3 gap-2 pt-1">
+                    <button id="btnPauseSound" type="button" class="doom-btn px-3 py-2.5 rounded-lg text-xs sm:text-sm font-bold text-amber-200 border-stone-600">
+                        🔊 Son
+                    </button>
+                    <button id="btnPauseSensitivity" type="button" class="doom-btn px-3 py-2.5 rounded-lg text-xs sm:text-sm font-bold text-sky-200 border-stone-600">
+                        🎚️ Normal
+                    </button>
+                    <button id="btnPauseHelp" type="button" class="doom-btn px-3 py-2.5 rounded-lg text-xs sm:text-sm font-bold text-emerald-200 border-stone-600">
+                        📖 Guide
+                    </button>
+                </div>
             </div>
         </div>
     </div>
@@ -258,30 +250,30 @@
     <!-- MODAL 1 : RÉVÉLATION D'UNE CARTE BUG / INQUIÉTUDE (+1, +2 OU +3)      -->
     <!-- ===================================================================== -->
     <div id="bugCardModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-        <div class="doom-panel max-w-lg w-full rounded-xl p-5 border-2 border-amber-500 shadow-2xl text-center">
-            <div id="bugCardModalBadge" class="inline-block bg-red-700 text-amber-200 font-pixel text-xs px-3 py-1 rounded mb-2">
+        <div class="doom-panel max-w-3xl w-full rounded-2xl p-8 sm:p-10 border-2 border-amber-500 shadow-2xl text-center">
+            <div id="bugCardModalBadge" class="inline-block bg-red-700 text-amber-200 font-pixel text-sm px-4 py-1.5 rounded mb-3">
                 🃏 CARTE BUG IRRITANT
             </div>
-            <div id="bugCardModalEmoji" class="text-5xl my-2">🎨🧽</div>
-            <h2 id="bugCardModalScenario" class="text-2xl sm:text-3xl font-bold text-white mb-2 leading-tight">
+            <div id="bugCardModalEmoji" class="text-6xl sm:text-7xl my-3">🎨🧽</div>
+            <h2 id="bugCardModalScenario" class="text-3xl sm:text-4xl font-bold text-white mb-3 leading-tight">
                 « Ton coéquipier efface une partie de ton dessin sans faire exprès ! »
             </h2>
-            <p id="bugCardModalThought" class="text-amber-300 text-lg italic mb-4">
+            <p id="bugCardModalThought" class="text-amber-300 text-xl sm:text-2xl italic mb-6">
                 « Mon travail est gâché ! »
             </p>
-            <div class="doom-inset p-3 rounded-lg mb-2">
-                <p class="text-stone-200 text-base sm:text-lg mb-3">
-                    De combien de crans ton feu monte-t-il ?
+            <div class="doom-inset p-5 rounded-xl mb-2">
+                <p class="text-stone-200 text-xl sm:text-2xl mb-4">
+                    Niveau de feu ?
                 </p>
-                <div class="grid grid-cols-3 gap-2.5">
-                    <button onclick="applyBugEvaluation(1)" class="doom-btn py-2.5 px-2 rounded border border-amber-400 text-amber-300 font-bold text-base sm:text-lg hover:bg-amber-900/40">
-                        🔥 +1<br><span class="text-xs text-stone-300">Petit</span>
+                <div class="grid grid-cols-3 gap-4">
+                    <button onclick="applyBugEvaluation(1)" class="doom-btn py-4 px-3 rounded-lg border border-amber-400 text-amber-300 font-bold text-xl sm:text-2xl hover:bg-amber-900/40">
+                        🔥 +1<br><span class="text-sm sm:text-base text-stone-300">Petit</span>
                     </button>
-                    <button onclick="applyBugEvaluation(2)" class="doom-btn py-2.5 px-2 rounded border border-orange-500 text-orange-300 font-bold text-base sm:text-lg hover:bg-orange-900/40">
-                        🔥🔥 +2<br><span class="text-xs text-stone-300">Moyen</span>
+                    <button onclick="applyBugEvaluation(2)" class="doom-btn py-4 px-3 rounded-lg border border-orange-500 text-orange-300 font-bold text-xl sm:text-2xl hover:bg-orange-900/40">
+                        🔥🔥 +2<br><span class="text-sm sm:text-base text-stone-300">Moyen</span>
                     </button>
-                    <button onclick="applyBugEvaluation(3)" class="doom-btn py-2.5 px-2 rounded border border-red-500 text-red-300 font-bold text-base sm:text-lg hover:bg-red-900/40">
-                        🔥🔥🔥 +3<br><span class="text-xs text-stone-300">Gros</span>
+                    <button onclick="applyBugEvaluation(3)" class="doom-btn py-4 px-3 rounded-lg border border-red-500 text-red-300 font-bold text-xl sm:text-2xl hover:bg-red-900/40">
+                        🔥🔥🔥 +3<br><span class="text-sm sm:text-base text-stone-300">Gros</span>
                     </button>
                 </div>
             </div>
@@ -292,26 +284,69 @@
     <!-- MODAL 2 : MINI-QUIZ MOYEN INTERNE                                     -->
     <!-- ===================================================================== -->
     <div id="cryoExerciseModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-        <div class="cryo-card max-w-md w-full rounded-xl p-5 text-center shadow-2xl border-2 border-cyan-300 relative">
-            <button onclick="closeInternalCardModal()" class="doom-btn absolute top-3 right-3 w-8 h-8 rounded text-stone-200 hover:text-white font-bold flex items-center justify-center" title="Fermer (Échap)">
+        <div class="cryo-card max-w-3xl w-full rounded-2xl p-8 sm:p-10 text-center shadow-2xl border-2 border-cyan-300 relative">
+            <button onclick="closeInternalCardModal()" class="doom-btn absolute top-4 right-4 w-10 h-10 rounded text-stone-200 hover:text-white font-bold text-lg flex items-center justify-center" title="Fermer (Échap)">
                 ✕
             </button>
-            <div class="text-4xl mb-1" id="cryoModalEmoji">🌬️</div>
-            <h2 id="cryoModalTitle" class="text-2xl font-bold text-cyan-200 mb-2">
+            <div class="text-6xl mb-2" id="cryoModalEmoji">🌬️</div>
+            <h2 id="cryoModalTitle" class="text-3xl sm:text-4xl font-bold text-cyan-200 mb-3">
                 Respiration 4-6
             </h2>
 
-            <p id="cryoModalInstruction" class="text-base sm:text-lg text-white bg-cyan-950/80 border border-cyan-500/50 rounded-lg p-2.5 mb-3">
+            <p id="cryoModalInstruction" class="text-lg sm:text-xl text-white bg-cyan-950/80 border border-cyan-500/50 rounded-xl p-4 mb-4">
                 Inspire 4 s par le nez, expire 6 s doucement.
             </p>
 
-            <p id="cryoQuizQuestion" class="text-lg font-bold text-amber-300 mb-3">
+            <p id="cryoQuizQuestion" class="text-xl sm:text-2xl font-bold text-amber-300 mb-4">
                 Pourquoi souffler longtemps ?
             </p>
 
-            <div id="cryoQuizOptions" class="flex flex-col gap-2.5"></div>
+            <div id="cryoQuizOptions" class="flex flex-col gap-3.5 text-lg"></div>
 
-            <div id="cryoQuizFeedback" class="hidden mt-3 p-2 rounded bg-red-900/90 text-amber-200 text-sm font-bold"></div>
+            <div id="cryoQuizFeedback" class="hidden mt-4 p-3 rounded bg-red-900/90 text-amber-200 text-base sm:text-lg font-bold"></div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 2A : PRÉVENTION COLÈRE MOYENNE (1 FOIS / NIVEAU, SANS SKIP)     -->
+    <!-- ===================================================================== -->
+    <div id="angerPreventionModal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="doom-panel max-w-4xl w-full rounded-2xl p-6 sm:p-8 text-center shadow-2xl border-2 border-amber-400 relative max-h-[94vh] overflow-y-auto">
+            <div class="inline-block bg-amber-500 text-stone-950 font-pixel text-xs sm:text-sm px-3.5 py-1.5 rounded mb-3">
+                ⚠️ PRÉVENTION · COLÈRE MOYENNE
+            </div>
+
+            <svg viewBox="0 0 120 42" class="w-36 h-12 mx-auto mb-2 select-none" aria-hidden="true">
+                <defs>
+                    <linearGradient id="preventionGaugeGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                        <stop offset="0%" stop-color="#06b6d4" />
+                        <stop offset="48%" stop-color="#f59e0b" />
+                        <stop offset="100%" stop-color="#dc2626" />
+                    </linearGradient>
+                </defs>
+                <rect x="10" y="18" width="100" height="10" rx="5" fill="#0f172a" stroke="#78716c" stroke-width="1.5" />
+                <rect x="12" y="20" width="96" height="6" rx="3" fill="url(#preventionGaugeGrad)" />
+                <line x1="56" y1="16" x2="56" y2="30" stroke="#fef08a" stroke-width="1.5" />
+                <polygon points="56,16 51,9 61,9" fill="#fbbf24" stroke="#0f172a" stroke-width="1" />
+                <text x="56" y="7" text-anchor="middle" fill="#fde68a" font-family="Inter, sans-serif" font-size="6.5" font-weight="800">Agis ici !</text>
+                <text x="14" y="38" text-anchor="start" fill="#67e8f9" font-family="Inter, sans-serif" font-size="6" font-weight="700">20°C</text>
+                <text x="56" y="38" text-anchor="middle" fill="#fcd34d" font-family="Inter, sans-serif" font-size="6" font-weight="800">Moyen</text>
+                <text x="108" y="38" text-anchor="end" fill="#fca5a5" font-family="Inter, sans-serif" font-size="6" font-weight="700">100°C</text>
+            </svg>
+
+            <h2 class="text-2xl sm:text-4xl font-bold text-amber-300 mb-2.5">
+                Ta colère commence à monter !
+            </h2>
+
+            <p class="text-base sm:text-xl text-white bg-amber-950/80 border border-amber-500/60 rounded-xl p-3.5 sm:p-4 mb-4">
+                C'est beaucoup plus simple d'utiliser un moyen maintenant, avant d'être vraiment en colère !
+            </p>
+
+            <p id="angerPreventionQuestion" class="text-lg sm:text-2xl font-bold text-amber-200 mb-4"></p>
+
+            <div id="angerPreventionOptions" class="grid grid-cols-2 sm:grid-cols-3 gap-3"></div>
+
+            <div id="angerPreventionFeedback" class="hidden mt-4 p-3 rounded-lg bg-red-900/90 border border-amber-400 text-amber-200 text-base sm:text-lg font-bold"></div>
         </div>
     </div>
 
@@ -319,60 +354,50 @@
     <!-- MODAL 2B : PRISE DE CONSCIENCE DE LA COLÈRE (OBLIGATOIRE, SANS SKIP)  -->
     <!-- ===================================================================== -->
     <div id="angerAwarenessModal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
-        <div class="doom-panel max-w-md w-full rounded-xl p-5 text-center shadow-2xl border-2 border-orange-400 relative">
-            <div class="inline-block bg-red-700 text-amber-200 font-pixel text-[10px] px-2.5 py-1 rounded mb-2">
-                🔥 PRISE DE CONSCIENCE — OBLIGATOIRE
+        <div class="doom-panel max-w-3xl w-full rounded-2xl p-8 sm:p-10 text-center shadow-2xl border-2 border-orange-400 relative">
+            <div class="inline-block bg-red-700 text-amber-200 font-pixel text-xs sm:text-sm px-3.5 py-1.5 rounded mb-3">
+                🔥 COLÈRE
             </div>
-            <div class="text-4xl mb-1">😠🌡️</div>
-            <h2 class="text-2xl font-bold text-orange-300 mb-2">
+            <div class="text-6xl mb-2">😠🌡️</div>
+            <h2 class="text-3xl sm:text-4xl font-bold text-orange-300 mb-3">
                 Tu es fâché(e) !
             </h2>
 
-            <p class="text-sm sm:text-base text-white bg-orange-950/80 border border-orange-500/60 rounded-lg p-3 mb-3">
-                Regarde les messages autour de toi (joues chaudes, cœur qui bat vite, mâchoire serrée...).
-                <strong class="text-amber-300">Ton corps te fait prendre conscience que tu es fâché(e) !</strong>
+            <p class="text-base sm:text-xl text-white bg-orange-950/80 border border-orange-500/60 rounded-xl p-4 mb-4">
+                Ton corps t'envoie des signaux de colère.
             </p>
 
-            <p id="angerAwarenessQuestion" class="text-base sm:text-lg font-bold text-amber-300 mb-3"></p>
+            <p id="angerAwarenessQuestion" class="text-xl sm:text-2xl font-bold text-amber-300 mb-4"></p>
 
-            <div id="angerAwarenessOptions" class="flex flex-col gap-2.5"></div>
+            <div id="angerAwarenessOptions" class="flex flex-col gap-3.5 text-lg"></div>
 
-            <div id="angerAwarenessFeedback" class="hidden mt-3 p-2 rounded bg-red-900/90 text-amber-200 text-sm font-bold"></div>
+            <div id="angerAwarenessFeedback" class="hidden mt-4 p-3 rounded bg-red-900/90 text-amber-200 text-base sm:text-lg font-bold"></div>
         </div>
     </div>
 
     <!-- ===================================================================== -->
-    <!-- MODAL 2C : INTRO OBLIGATOIRE NIVEAU 2 — MOYENS INTERNES (SANS SKIP)   -->
+    <!-- MODAL 2C : INTRO OBLIGATOIRE NIVEAU 3 — MOYENS INTERNES (SANS SKIP)   -->
     <!-- ===================================================================== -->
-    <div id="level2IntroModal" class="hidden fixed inset-0 z-50 bg-black/90 backdrop-blur-md flex items-center justify-center p-4">
-        <div class="cryo-card max-w-lg w-full rounded-xl p-5 sm:p-6 text-center shadow-2xl border-2 border-cyan-300 relative max-h-[94vh] overflow-y-auto">
-            <div class="inline-block bg-sky-700 text-sky-100 font-pixel text-[10px] px-3 py-1 rounded mb-2">
-                🌳 NIVEAU 2 · QUESTION OBLIGATOIRE
+    <div id="level3IntroModal" class="hidden fixed inset-0 z-50 bg-black/90 backdrop-blur-md flex items-center justify-center p-4">
+        <div class="cryo-card max-w-3xl w-full rounded-2xl p-8 sm:p-10 text-center shadow-2xl border-2 border-cyan-300 relative max-h-[94vh] overflow-y-auto">
+            <div class="inline-block bg-sky-700 text-sky-100 font-pixel text-xs sm:text-sm px-3.5 py-1.5 rounded mb-3">
+                🌳 NIVEAU 3
             </div>
-            <div class="text-4xl mb-1">🧠🪁🌳</div>
-            <h2 class="text-2xl font-bold text-cyan-200 mb-2">
-                Bienvenue dans la Cour de Récré !
+            <div class="text-6xl mb-2">🧠🪁🌳</div>
+            <h2 class="text-3xl sm:text-4xl font-bold text-cyan-200 mb-3">
+                La Cour de Récré
             </h2>
 
-            <div class="text-left text-sm sm:text-base text-white bg-cyan-950/85 border border-cyan-500/60 rounded-lg p-3.5 mb-3 space-y-2 leading-snug">
-                <p>
-                    🏫 En classe (Niveau 1), tu avais <strong>5 outils externes</strong> autour de toi.
-                    Dehors dans la cour, il n'y a qu'<strong>un seul outil externe : les balançoires 🪁</strong>… et les autres enfants les utilisent la majorité du temps !
-                </p>
-                <p>
-                    🧠 <strong class="text-amber-300">Tes moyens internes (Clic droit → Roue)</strong> sont toujours avec toi, dans ta tête et dans ton corps :
-                    <strong>🌬️ Respiration 4-6</strong>, <strong>🙏 Pression des mains</strong>, <strong>🧠 Pensée aidante</strong> et <strong>🔟 Décompte 10→0</strong>.
-                </p>
-                <p class="text-cyan-200 font-bold">
-                    💡 Astuce : si une inquiétude te met à terre 💥, un moyen interne te calme ET te relève tout de suite !
-                </p>
-            </div>
+            <ul class="text-left text-base sm:text-xl text-white bg-cyan-950/85 border border-cyan-500/60 rounded-xl p-4 mb-4 space-y-2">
+                <li>🪁 <strong>Balançoires :</strong> souvent occupées</li>
+                <li>🧠 <strong>Clic droit :</strong> tes moyens internes sont toujours là !</li>
+            </ul>
 
-            <p id="level2IntroQuestion" class="text-base sm:text-lg font-bold text-amber-300 mb-3"></p>
+            <p id="level3IntroQuestion" class="text-xl sm:text-2xl font-bold text-amber-300 mb-4"></p>
 
-            <div id="level2IntroOptions" class="flex flex-col gap-2.5 text-left"></div>
+            <div id="level3IntroOptions" class="flex flex-col gap-3.5 text-left text-lg"></div>
 
-            <div id="level2IntroFeedback" class="hidden mt-3 p-2.5 rounded bg-red-900/90 border border-amber-400 text-amber-200 text-sm font-bold"></div>
+            <div id="level3IntroFeedback" class="hidden mt-4 p-3 rounded bg-red-900/90 border border-amber-400 text-amber-200 text-base sm:text-lg font-bold"></div>
         </div>
     </div>
 
@@ -380,113 +405,122 @@
     <!-- MODAL 3 : GUIDE VISUEL & SÉLECTEUR DE NIVEAU                          -->
     <!-- ===================================================================== -->
     <div id="helpModal" class="fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
-        <div class="doom-panel max-w-xl w-full rounded-xl p-5 border-2 border-amber-500 shadow-2xl max-h-[92vh] overflow-y-auto">
-            <div class="flex items-center justify-between border-b border-stone-700 pb-2.5 mb-3.5">
+        <div class="doom-panel max-w-3xl w-full rounded-2xl p-8 sm:p-10 border-2 border-amber-500 shadow-2xl max-h-[92vh] overflow-y-auto">
+            <div class="flex items-center justify-between border-b border-stone-700 pb-3 mb-4">
                 <div>
-                    <span id="helpModalBadge" class="bg-red-700 text-amber-200 font-pixel text-[10px] px-2 py-0.5 rounded">FEU = FÂCHÉ</span>
-                    <h2 id="helpModalTitle" class="text-xl sm:text-2xl font-bold text-amber-400 mt-1">
-                        HYDRO-DOOM : MA SALLE DE CLASSE
+                    <span id="helpModalBadge" class="bg-red-700 text-amber-200 font-pixel text-xs sm:text-sm px-3 py-1 rounded">NIVEAU 1</span>
+                    <h2 id="helpModalTitle" class="text-2xl sm:text-3xl font-bold text-amber-400 mt-1.5">
+                        MA SALLE DE CLASSE
                     </h2>
                 </div>
-                <div id="helpModalEmoji" class="text-3xl">🔫💧🏫</div>
+                <div id="helpModalEmoji" class="text-5xl">🔫💧🏫</div>
+            </div>
+
+            <div class="flex gap-3 mb-4">
+                <button id="btnSelectGuideL1" type="button" onclick="selectLevelInGuide(1)" class="level-tab-active flex-1 py-2.5 px-3 rounded-lg font-pixel text-xs sm:text-sm transition">🏫 N1 Classe</button>
+                <button id="btnSelectGuideL2" type="button" onclick="selectLevelInGuide(2)" class="level-tab-inactive flex-1 py-2.5 px-3 rounded-lg font-pixel text-xs sm:text-sm transition">🏀 N2 Gym</button>
+                <button id="btnSelectGuideL3" type="button" onclick="selectLevelInGuide(3)" class="level-tab-inactive flex-1 py-2.5 px-3 rounded-lg font-pixel text-xs sm:text-sm transition">🌳 N3 Cour</button>
             </div>
 
             <!-- Contenu Guide Niveau 1 (Salle de classe) -->
             <div id="guideContentLevel1">
-                <div class="doom-inset p-2.5 rounded-lg mb-3 border border-stone-700">
-                    <div class="grid grid-cols-3 gap-2 text-center text-xs sm:text-sm">
-                        <div class="bg-emerald-950/70 border border-emerald-500/60 rounded p-1.5">
-                            <div class="font-pixel text-[9px] text-emerald-300">ROUND 1</div>
-                            <div class="text-stone-200 font-bold">🟢 Facile (5 Bugs)</div>
-                        </div>
-                        <div class="bg-amber-950/70 border border-amber-500/60 rounded p-1.5">
-                            <div class="font-pixel text-[9px] text-amber-300">ROUND 2</div>
-                            <div class="text-stone-200 font-bold">🟠 Difficile (8 Bugs)</div>
-                        </div>
-                        <div class="bg-blue-950/80 border border-blue-400/70 rounded p-1.5">
-                            <div class="font-pixel text-[9px] text-sky-300">ROUND 3</div>
-                            <div class="text-blue-100 font-bold">📝 Examen final</div>
-                        </div>
+                <div class="grid grid-cols-3 gap-2 text-center text-xs sm:text-sm mb-3">
+                    <div class="bg-emerald-950/70 border border-emerald-500/60 rounded p-1.5">
+                        <div class="font-pixel text-[9px] text-emerald-300">R1</div>
+                        <div class="text-stone-200 font-bold">🟢 5 Bugs</div>
+                    </div>
+                    <div class="bg-amber-950/70 border border-amber-500/60 rounded p-1.5">
+                        <div class="font-pixel text-[9px] text-amber-300">R2</div>
+                        <div class="text-stone-200 font-bold">🔥 8 Bugs</div>
+                    </div>
+                    <div class="bg-blue-950/80 border border-blue-400/70 rounded p-1.5">
+                        <div class="font-pixel text-[9px] text-sky-300">R3</div>
+                        <div class="text-blue-100 font-bold">📝 Examen</div>
                     </div>
                 </div>
 
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm sm:text-base leading-snug mb-3.5">
-                    <div class="doom-inset p-3 rounded-lg border border-cyan-800">
-                        <h3 class="font-pixel text-[10px] text-cyan-400 mb-2">🏫 OUTILS DE LA CLASSE (Touche E)</h3>
-                        <ul class="space-y-1.5 text-stone-200 text-sm">
-                            <li>💧 <strong>Bouteilles d'eau</strong> (-18 %)</li>
-                            <li>⛺ <strong>Tente</strong> (calme + protège, immobile, <strong>E</strong> pour sortir)</li>
-                            <li>🚲 <strong>Vélo rouge</strong> (calme vite, immobile, monstres dangereux ! <strong>E</strong> pour descendre)</li>
-                            <li>🧸 <strong>Objet sensoriel</strong> (calme 4 s, bloque le fusil)</li>
-                            <li>🦎 <strong>Lézard lourd</strong> (calme continu, ralentit, tombe par terre après <strong>5 s</strong> — <strong>R</strong> pour poser)</li>
-                        </ul>
-                    </div>
-
-                    <div class="doom-inset p-3 rounded-lg border border-amber-700">
-                        <h3 class="font-pixel text-[10px] text-amber-400 mb-2">🧠 MOYENS INTERNES (Clic droit — Roue)</h3>
-                        <ul class="space-y-1.5 text-stone-200 text-sm">
-                            <li>• Fais un <strong>clic droit</strong> pour mettre le monde en pause, libérer le curseur et choisir dans la roue.</li>
-                            <li>• Quand le feu monte trop, les symptômes envahissent l'écran. À 100°C, le fusil bloque 10 s !</li>
-                        </ul>
-                    </div>
+                <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 text-sm text-stone-200 mb-3">
+                    <div class="doom-inset rounded p-2 text-center">💧 <strong>Eau</strong> (-18%)</div>
+                    <div class="doom-inset rounded p-2 text-center">⛺ <strong>Tente</strong> (Abri)</div>
+                    <div class="doom-inset rounded p-2 text-center">🚲 <strong>Vélo</strong> (-12%/s)</div>
+                    <div class="doom-inset rounded p-2 text-center">🧸 <strong>Sensoriel</strong> (4s)</div>
+                    <div class="doom-inset rounded p-2 text-center">🦎 <strong>Lézard</strong> (5s)</div>
+                    <div class="doom-inset rounded p-2 text-center border border-cyan-700">🧠 <strong>Clic D</strong> (Roue)</div>
                 </div>
             </div>
 
-            <!-- Contenu Guide Niveau 2 (Cour de récréation) -->
+            <!-- Contenu Guide Niveau 2 (Gymnase) -->
             <div id="guideContentLevel2" class="hidden">
-                <div class="doom-inset p-2.5 rounded-lg mb-3 border border-sky-800">
-                    <div class="grid grid-cols-3 gap-2 text-center text-xs sm:text-sm">
-                        <div class="bg-sky-950/70 border border-sky-500/60 rounded p-1.5">
-                            <div class="font-pixel text-[9px] text-sky-300">ROUND 1</div>
-                            <div class="text-stone-200 font-bold">😰 5 Inquiétudes uniques</div>
-                        </div>
-                        <div class="bg-amber-950/70 border border-amber-500/60 rounded p-1.5">
-                            <div class="font-pixel text-[9px] text-amber-300">ROUND 2</div>
-                            <div class="text-stone-200 font-bold">🌪️ 5 nouvelles + 💥 Chutes</div>
-                        </div>
-                        <div class="bg-red-950/80 border border-amber-400/70 rounded p-1.5">
-                            <div class="font-pixel text-[9px] text-amber-300">ROUND 3</div>
-                            <div class="text-amber-100 font-bold">🔔 Cloche d'École</div>
-                        </div>
+                <div class="grid grid-cols-3 gap-2 text-center text-xs sm:text-sm mb-3">
+                    <div class="bg-orange-950/70 border border-orange-500/60 rounded p-1.5">
+                        <div class="font-pixel text-[9px] text-orange-300">R1</div>
+                        <div class="text-stone-200 font-bold">🏀 6 Défis</div>
+                    </div>
+                    <div class="bg-amber-950/70 border border-amber-500/60 rounded p-1.5">
+                        <div class="font-pixel text-[9px] text-amber-300">R2</div>
+                        <div class="text-stone-200 font-bold">🏃 Chutes</div>
+                    </div>
+                    <div class="bg-red-950/80 border border-orange-400/70 rounded p-1.5">
+                        <div class="font-pixel text-[9px] text-orange-200">R3</div>
+                        <div class="text-orange-100 font-bold">📢 Prof d'Éduc</div>
                     </div>
                 </div>
 
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm sm:text-base leading-snug mb-3.5">
-                    <div class="doom-inset p-3 rounded-lg border border-sky-800">
-                        <h3 class="font-pixel text-[10px] text-sky-400 mb-2">🪁 OUTIL EXTERNE DE LA COUR (Touche E)</h3>
-                        <ul class="space-y-1.5 text-stone-200 text-sm">
-                            <li>🪁 <strong>Les Balançoires</strong> : le seul moyen externe de la cour !</li>
-                            <li>👧👦 <strong>Souvent occupées</strong> par d'autres enfants (~72 % du temps).</li>
-                            <li>✨ Quand une place se libère, appuie sur <strong>E</strong> pour te balancer (-16 %/s).</li>
-                        </ul>
-                    </div>
-
-                    <div class="doom-inset p-3 rounded-lg border border-amber-700">
-                        <h3 class="font-pixel text-[10px] text-amber-400 mb-2">💥 INQUIÉTUDES &amp; MISE À TERRE</h3>
-                        <ul class="space-y-1.5 text-stone-200 text-sm">
-                            <li>• Chaque inquiétude a sa propre forme et façon d'attaquer.</li>
-                            <li>• Certaines inquiétudes et la <strong>Cloche 🔔</strong> peuvent te <strong>mettre à terre</strong> quelques secondes !</li>
-                            <li>• 🧠 Ouvre la <strong>roue (Clic droit)</strong> pour te calmer et te relever tout de suite !</li>
-                        </ul>
-                    </div>
+                <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 text-sm text-stone-200 mb-3">
+                    <div class="doom-inset rounded p-2 text-center">💧 <strong>Eau</strong> (-18%)</div>
+                    <div class="doom-inset rounded p-2 text-center">🧸 <strong>Sensoriel</strong> (4s)</div>
+                    <div class="doom-inset rounded p-2 text-center">🦎 <strong>Lézard</strong> (5s)</div>
+                    <div class="doom-inset rounded p-2 text-center border border-cyan-700">🧠 <strong>Clic D</strong> (Roue)</div>
+                    <div class="doom-inset rounded p-2 text-center border border-orange-600 col-span-2">🏀 <strong>Ballons</strong> (+40 / +12%🔥)</div>
                 </div>
             </div>
 
-            <div class="doom-inset p-2.5 rounded-lg mb-4 text-xs sm:text-sm flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-amber-200">
-                <span><strong>WASD / Flèches</strong> Bouger</span>
-                <span>·</span>
-                <span><strong>Souris (capturée)</strong> Tourner</span>
-                <span>·</span>
-                <span><strong>Clic gauche / Espace</strong> Tirer</span>
-                <span>·</span>
-                <span><strong>Clic droit</strong> Pause &amp; Roue</span>
-                <span>·</span>
-                <span><strong>E</strong> Utiliser</span>
-                <span>·</span>
-                <span><strong>R</strong> Lézard (Niv. 1)</span>
+            <!-- Contenu Guide Niveau 3 (Cour de récréation) -->
+            <div id="guideContentLevel3" class="hidden">
+                <div class="grid grid-cols-3 gap-2 text-center text-xs sm:text-sm mb-3">
+                    <div class="bg-sky-950/70 border border-sky-500/60 rounded p-1.5">
+                        <div class="font-pixel text-[9px] text-sky-300">R1</div>
+                        <div class="text-stone-200 font-bold">😰 5 Inquiétudes</div>
+                    </div>
+                    <div class="bg-amber-950/70 border border-amber-500/60 rounded p-1.5">
+                        <div class="font-pixel text-[9px] text-amber-300">R2</div>
+                        <div class="text-stone-200 font-bold">🌪️ Chutes</div>
+                    </div>
+                    <div class="bg-red-950/80 border border-amber-400/70 rounded p-1.5">
+                        <div class="font-pixel text-[9px] text-amber-300">R3</div>
+                        <div class="text-amber-100 font-bold">🔔 Cloche</div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-sm text-stone-200 mb-3">
+                    <div class="doom-inset rounded p-2 text-center">🪁 <strong>Balançoire</strong> [E]</div>
+                    <div class="doom-inset rounded p-2 text-center border border-cyan-700">🧠 <strong>Clic D</strong> (Se relever)</div>
+                    <div class="doom-inset rounded p-2 text-center border border-amber-600">⬆️ <strong>Espace</strong> (Sauter)</div>
+                </div>
             </div>
 
-            <div class="flex justify-end">
+            <div class="doom-inset p-2 rounded-lg mb-4 text-xs sm:text-sm flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1 text-amber-200">
+                <span><strong>WASD</strong> Bouger</span>
+                <span>·</span>
+                <span><strong>Souris</strong> Viser</span>
+                <span>·</span>
+                <span><strong>Clic G</strong> Tirer</span>
+                <span>·</span>
+                <span><strong>Espace</strong> Sauter</span>
+                <span>·</span>
+                <span><strong>Clic D</strong> Roue</span>
+                <span>·</span>
+                <span><strong>E</strong> Outil</span>
+                <span>·</span>
+                <span><strong>R</strong> Lézard</span>
+            </div>
+
+            <div id="helpToolboxSummary" class="mb-4"></div>
+
+            <div class="flex items-center justify-between gap-2">
+                <button type="button" onclick="resetWorkshopProfile()" class="doom-btn bg-stone-800 hover:bg-stone-700 text-stone-300 text-xs px-3 py-2 rounded-lg border-stone-600">
+                    🔄 Nouvel élève
+                </button>
                 <button onclick="closeHelpModal()" class="doom-btn bg-red-700 hover:bg-red-600 text-white font-pixel text-xs sm:text-sm px-6 py-2.5 rounded-lg border-amber-400 shadow-lg">
                     🚀 JOUER
                 </button>
@@ -498,17 +532,17 @@
     <!-- MODAL 3B : TRANSITION ENTRE LES ROUNDS (ROUND 1 -> 2 -> 3 BOSS)       -->
     <!-- ===================================================================== -->
     <div id="roundTransitionModal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4">
-        <div id="roundModalCard" class="doom-panel max-w-md w-full rounded-xl p-6 border-4 border-amber-400 text-center shadow-2xl">
-            <div id="roundModalBadge" class="inline-block bg-emerald-700 text-emerald-100 font-pixel text-[10px] px-3 py-1 rounded mb-2">
+        <div id="roundModalCard" class="doom-panel max-w-2xl w-full rounded-2xl p-8 sm:p-10 border-4 border-amber-400 text-center shadow-2xl">
+            <div id="roundModalBadge" class="inline-block bg-emerald-700 text-emerald-100 font-pixel text-xs sm:text-sm px-4 py-1.5 rounded mb-3">
                 ✅ ROUND 1 RÉUSSI !
             </div>
-            <div id="roundModalEmoji" class="text-5xl my-2">⚡🔥👾</div>
-            <h2 id="roundModalTitle" class="font-pixel text-base sm:text-lg text-amber-300 mb-2 leading-snug">
+            <div id="roundModalEmoji" class="text-6xl my-3">⚡🔥👾</div>
+            <h2 id="roundModalTitle" class="font-pixel text-xl sm:text-2xl text-amber-300 mb-3 leading-snug">
                 ROUND 2 / 3 · DIFFICILE
             </h2>
-            <p id="roundModalDesc" class="text-base sm:text-lg text-stone-200 mb-3 leading-snug"></p>
-            <div id="roundModalTip" class="doom-inset p-3 rounded-lg mb-5 text-cyan-200 text-sm sm:text-base"></div>
-            <button id="btnStartNextRound" onclick="proceedToNextRound()" class="doom-btn bg-amber-700 hover:bg-amber-600 px-6 py-3 rounded-lg font-pixel text-xs sm:text-sm text-white border-amber-300 shadow-lg">
+            <p id="roundModalDesc" class="text-lg sm:text-xl text-stone-200 mb-4 leading-snug"></p>
+            <div id="roundModalTip" class="doom-inset p-4 rounded-xl mb-6 text-cyan-200 text-base sm:text-lg"></div>
+            <button id="btnStartNextRound" onclick="proceedToNextRound()" class="doom-btn bg-amber-700 hover:bg-amber-600 px-8 py-4 rounded-xl font-pixel text-sm sm:text-base text-white border-amber-300 shadow-lg">
                 🔥 LANCER LE ROUND 2
             </button>
         </div>
@@ -520,19 +554,19 @@
     <div id="victoryModal" class="hidden fixed inset-0 z-50 bg-emerald-950/90 backdrop-blur-md flex items-center justify-center p-4">
         <div class="doom-panel max-w-md w-full rounded-xl p-6 border-4 border-emerald-400 text-center shadow-2xl">
             <div class="text-5xl mb-2">🏆❄️💧</div>
-            <h2 class="font-pixel text-lg sm:text-xl text-emerald-300 mb-2">
-                VICTOIRE — 3/3 ROUNDS !
+            <h2 class="font-pixel text-lg sm:text-xl text-emerald-300 mb-3">
+                VICTOIRE !
             </h2>
-            <div id="victoryStats" class="doom-inset p-3 rounded-lg mb-4 text-stone-200 text-base space-y-1"></div>
+            <div id="victoryStats" class="doom-inset p-3 rounded-lg mb-4 text-stone-200 text-base"></div>
             <div class="flex flex-wrap items-center justify-center gap-2.5">
-                <button id="btnGoLevel2" onclick="switchLevel(2)" class="doom-btn bg-sky-700 hover:bg-sky-600 px-5 py-3 rounded-lg font-pixel text-xs text-white border-sky-300">
-                    🌳 NIVEAU 2 (COUR)
+                <button id="btnGoNextLevel" onclick="switchLevel(gameState.activeLevelId + 1)" class="doom-btn bg-sky-700 hover:bg-sky-600 px-5 py-3 rounded-lg font-pixel text-xs text-white border-sky-300">
+                    🏀 NIVEAU 2
                 </button>
                 <button id="btnBackLevel1" onclick="switchLevel(1)" class="hidden doom-btn bg-amber-700 hover:bg-amber-600 px-4 py-3 rounded-lg font-pixel text-xs text-white border-amber-300">
                     🏫 NIVEAU 1
                 </button>
                 <button id="btnReplayVictory" onclick="resetGame()" class="doom-btn bg-emerald-700 hover:bg-emerald-600 px-5 py-3 rounded-lg font-pixel text-xs text-white border-emerald-300">
-                    🔄 REJOUER (ROUND 1)
+                    🔄 REJOUER
                 </button>
             </div>
         </div>
@@ -545,16 +579,16 @@
         <div class="doom-panel max-w-md w-full rounded-xl p-6 border-4 border-red-500 text-center shadow-2xl">
             <div class="text-6xl mb-2">💥🔥💀</div>
             <div id="gameOverRoundBadge" class="inline-block bg-stone-800 text-amber-300 border border-stone-600 font-pixel text-[10px] px-2.5 py-1 rounded mb-2">
-                R1/3 · FACILE
+                R1/3
             </div>
             <h2 id="gameOverTitle" class="font-pixel text-lg sm:text-xl text-red-400 mb-2">
-                SURCHAUFFE À 100°C !
+                💥 100°C !
             </h2>
             <p id="gameOverReason" class="text-base sm:text-lg text-stone-200 mb-4">
-                Ton fusil a bouilli pendant 10 secondes sans être refroidi.
+                Fusil en ébullition pendant 10s.
             </p>
             <div id="gameOverTipText" class="doom-inset p-3 rounded-lg mb-5 text-amber-300 text-sm sm:text-base">
-                💡 Utilise la tente ⛺, l'eau 💧, le vélo 🚲 ou tes moyens internes (Clic droit) avant 100°C !
+                💡 Outils [E] ou Clic droit avant 100°C !
             </div>
             <div class="flex flex-wrap items-center justify-center gap-2.5">
                 <button id="btnRetryRound" onclick="retryCurrentRound()" class="doom-btn bg-red-700 hover:bg-red-600 px-5 py-3 rounded-lg font-pixel text-xs text-white border-amber-400">
@@ -580,6 +614,11 @@
     <script src="js/level2/textures.js"></script>
     <script src="js/level2/props.js"></script>
     <script src="js/level2/sprites.js"></script>
+
+    <script src="js/level3/config.js"></script>
+    <script src="js/level3/textures.js"></script>
+    <script src="js/level3/props.js"></script>
+    <script src="js/level3/sprites.js"></script>
 
     <script src="js/shared/strategies.js"></script>
     <script src="js/shared/hud-weapon.js"></script>

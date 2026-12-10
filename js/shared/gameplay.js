@@ -16,6 +16,25 @@ function canWalkTo(nx, ny, margin = 0.24) {
     });
 }
 
+// Vérifie uniquement les murs pleine hauteur (laisse passer les ballons par-dessus bancs/tapis)
+function isFullWallAt(nx, ny, margin = 0.14) {
+    if (nx < 1 || nx >= 15 || ny < 1 || ny >= 15) return true;
+    const worldMap = getActiveMap();
+    const checks = [
+        [nx, ny],
+        [nx - margin, ny - margin],
+        [nx + margin, ny - margin],
+        [nx - margin, ny + margin],
+        [nx + margin, ny + margin]
+    ];
+    return checks.some(([cx, cy]) => {
+        const mx = Math.floor(cx);
+        const my = Math.floor(cy);
+        const cell = worldMap[mx] && worldMap[mx][my];
+        return cell === undefined || (cell > 0 && cell < 20);
+    });
+}
+
 // Vérifie que le segment (x1,y1) -> (x2,y2) est entièrement marchable sans obstacle
 function hasWalkablePath(x1, y1, x2, y2, margin = 0.32) {
     const dist = Math.hypot(x2 - x1, y2 - y1);
@@ -117,8 +136,8 @@ function pickEnemyWanderTarget(ent, forceLeaveTent = false) {
     ent.wanderWait = 0.6 + Math.random() * 0.8;
 }
 
-// Garantit qu'un monstre n'apparaît JAMAIS dans un mur ni empilé sur un autre
-function getSafeMapPosition(prefX, prefY, minPlayerDist = 2.0, minEntityDist = 1.2) {
+// Garantit qu'un monstre n'apparaît JAMAIS dans un mur, empilé sur un autre, ni à côté du joueur
+function getSafeMapPosition(prefX, prefY, minPlayerDist = 5.5, minEntityDist = 1.4) {
     const p = gameState.player;
     const isFarFromEntities = (cx, cy) => gameState.entities.every(
         ent => ent.hp <= 0 || Math.hypot(cx - ent.x, cy - ent.y) >= minEntityDist
@@ -129,19 +148,33 @@ function getSafeMapPosition(prefX, prefY, minPlayerDist = 2.0, minEntityDist = 1
     }
 
     const playerSafeCandidates = [];
+    const allWalkableCandidates = [];
     for (let r = 1; r < 15; r++) {
         for (let c = 1; c < 15; c++) {
             const cx = r + 0.5;
             const cy = c + 0.5;
-            if (canWalkTo(cx, cy, 0.36) && Math.hypot(cx - p.x, cy - p.y) >= minPlayerDist) {
-                playerSafeCandidates.push({ x: cx, y: cy, dist: Math.hypot(cx - prefX, cy - prefY) });
+            if (!canWalkTo(cx, cy, 0.36)) continue;
+            const playerDist = Math.hypot(cx - p.x, cy - p.y);
+            const cand = { x: cx, y: cy, dist: Math.hypot(cx - prefX, cy - prefY), playerDist };
+            allWalkableCandidates.push(cand);
+            if (playerDist >= minPlayerDist) {
+                playerSafeCandidates.push(cand);
             }
         }
     }
-    const spacedCandidates = playerSafeCandidates.filter(cand => isFarFromEntities(cand.x, cand.y));
-    const pool = spacedCandidates.length > 0 ? spacedCandidates : playerSafeCandidates;
-    pool.sort((a, b) => a.dist - b.dist);
-    return pool.length > 0 ? { x: pool[0].x, y: pool[0].y } : { x: 7.5, y: 7.5 };
+
+    if (playerSafeCandidates.length > 0) {
+        const spacedCandidates = playerSafeCandidates.filter(cand => isFarFromEntities(cand.x, cand.y));
+        const pool = spacedCandidates.length > 0 ? spacedCandidates : playerSafeCandidates;
+        pool.sort((a, b) => a.dist - b.dist);
+        return { x: pool[0].x, y: pool[0].y };
+    }
+
+    // Fallback : choisir la case marchable la plus éloignée du joueur
+    const spacedFallback = allWalkableCandidates.filter(cand => isFarFromEntities(cand.x, cand.y));
+    const fallbackPool = spacedFallback.length > 0 ? spacedFallback : allWalkableCandidates;
+    fallbackPool.sort((a, b) => b.playerDist - a.playerDist);
+    return fallbackPool.length > 0 ? { x: fallbackPool[0].x, y: fallbackPool[0].y } : { x: 1.5, y: 7.5 };
 }
 
 function createBugEntity(template, safePos, stats, animOffset, isBossMinion = false) {
@@ -187,8 +220,401 @@ function createBugEntity(template, safePos, stats, animOffset, isBossMinion = fa
     };
 }
 
+// --- Cinématique d'introduction du Boss style Zelda ---
+function isBossIntroActive() {
+    return Boolean(gameState.bossIntro && gameState.bossIntro.active);
+}
+
+function setCameraFromAngle(cam, angle) {
+    cam.dirX = Math.cos(angle);
+    cam.dirY = Math.sin(angle);
+    cam.planeX = 0.66 * cam.dirY;
+    cam.planeY = -0.66 * cam.dirX;
+}
+
+function lerpAngle(a, b, t) {
+    let diff = b - a;
+    while (diff < -Math.PI) diff += Math.PI * 2;
+    while (diff > Math.PI) diff -= Math.PI * 2;
+    return a + diff * t;
+}
+
+function easeInOutCubic(t) {
+    const c = Math.max(0, Math.min(1, t));
+    return c < 0.5 ? 4 * c * c * c : 1 - Math.pow(-2 * c + 2, 3) / 2;
+}
+
+function scoreBossSightlineObstruction(cx, cy, bx, by) {
+    const worldMap = getActiveMap();
+    const props = typeof getActiveProps === 'function' ? getActiveProps() : [];
+    const dist = Math.hypot(bx - cx, by - cy);
+    const steps = Math.max(8, Math.ceil(dist / 0.16));
+    let score = 0;
+
+    for (let i = 1; i < steps; i++) {
+        const t = i / steps;
+        const sx = cx + (bx - cx) * t;
+        const sy = cy + (by - cy) * t;
+        const mx = Math.floor(sx);
+        const my = Math.floor(sy);
+        const cell = worldMap[mx] && worldMap[mx][my];
+        if (cell >= 20) {
+            score += 2;
+        }
+        for (let j = 0; j < props.length; j++) {
+            const prop = props[j];
+            if (prop && prop.onDesk && Math.hypot(sx - prop.x, sy - prop.y) < 0.55) {
+                score += 3;
+            }
+        }
+    }
+    return score;
+}
+
+function computeBossIntroFraming(bossEnt, player) {
+    const dx = player.x - bossEnt.x;
+    const dy = player.y - bossEnt.y;
+    const dist = Math.hypot(dx, dy);
+    const baseAng = dist > 0.01 ? Math.atan2(dy, dx) : 0;
+    const scale = bossEnt.scale || 2.05;
+
+    const desiredStart = Math.min(Math.max(2.3, scale * 1.72), Math.max(2.3, dist - 0.5));
+    const desiredEnd = Math.max(2.0, Math.min(desiredStart - 0.35, scale * 1.50));
+    const candidateAngles = [0, -0.58, 0.58, -0.42, 0.42, -0.78, 0.78, -0.92, 0.92, -1.05, 1.05];
+    const distFactors = [1.0, 0.88, 0.76, 0.65];
+
+    let best = null;
+    for (let fIdx = 0; fIdx < distFactors.length; fIdx++) {
+        const d = Math.max(1.6, desiredStart * distFactors[fIdx]);
+        const candidates = [];
+        for (let aIdx = 0; aIdx < candidateAngles.length; aIdx++) {
+            const angOffset = candidateAngles[aIdx];
+            const ang = baseAng + angOffset;
+            const cx = bossEnt.x + Math.cos(ang) * d;
+            const cy = bossEnt.y + Math.sin(ang) * d;
+            if (!canWalkTo(cx, cy, 0.28)) continue;
+            if (!hasLineOfSight(cx, cy, bossEnt.x, bossEnt.y)) continue;
+            const obstruction = scoreBossSightlineObstruction(cx, cy, bossEnt.x, bossEnt.y);
+            candidates.push({
+                targetX: cx,
+                targetY: cy,
+                ang,
+                d,
+                obstruction,
+                absOffset: Math.abs(angOffset)
+            });
+        }
+        if (candidates.length > 0) {
+            candidates.sort((a, b) => (a.obstruction - b.obstruction) || (a.absOffset - b.absOffset));
+            best = candidates[0];
+            break;
+        }
+    }
+
+    if (!best) {
+        const fallbackD = Math.min(2.4, Math.max(1.2, dist * 0.5));
+        const fx = bossEnt.x + Math.cos(baseAng) * fallbackD;
+        const fy = bossEnt.y + Math.sin(baseAng) * fallbackD;
+        best = canWalkTo(fx, fy, 0.24)
+            ? { targetX: fx, targetY: fy, ang: baseAng, d: fallbackD, obstruction: 0 }
+            : { targetX: player.x, targetY: player.y, ang: baseAng, d: dist, obstruction: 0 };
+    }
+
+    const creepDist = Math.min(best.d, Math.max(1.6, desiredEnd * (best.d / Math.max(0.1, desiredStart))));
+    let creepX = bossEnt.x + Math.cos(best.ang) * creepDist;
+    let creepY = bossEnt.y + Math.sin(best.ang) * creepDist;
+    if (!canWalkTo(creepX, creepY, 0.28) || !hasLineOfSight(creepX, creepY, bossEnt.x, bossEnt.y)) {
+        creepX = best.targetX;
+        creepY = best.targetY;
+        for (let t = 0.75; t >= 0.25; t -= 0.25) {
+            const tx = best.targetX + (bossEnt.x + Math.cos(best.ang) * creepDist - best.targetX) * t;
+            const ty = best.targetY + (bossEnt.y + Math.sin(best.ang) * creepDist - best.targetY) * t;
+            if (canWalkTo(tx, ty, 0.28) && hasLineOfSight(tx, ty, bossEnt.x, bossEnt.y)) {
+                creepX = tx;
+                creepY = ty;
+                break;
+            }
+        }
+    }
+
+    const perpX = -Math.sin(best.ang);
+    const perpY = Math.cos(best.ang);
+    let maxSway = 0;
+    const swayTests = [0.30, 0.20, 0.12];
+    for (let sIdx = 0; sIdx < swayTests.length; sIdx++) {
+        const s = swayTests[sIdx];
+        const midX = (best.targetX + creepX) * 0.5 + perpX * s;
+        const midY = (best.targetY + creepY) * 0.5 + perpY * s;
+        if (canWalkTo(midX, midY, 0.28) && hasLineOfSight(midX, midY, bossEnt.x, bossEnt.y)) {
+            maxSway = s;
+            break;
+        }
+    }
+
+    return {
+        targetX: best.targetX,
+        targetY: best.targetY,
+        creepX,
+        creepY,
+        perpX,
+        perpY,
+        maxSway
+    };
+}
+
+function startBossIntro(bossEnt) {
+    if (!bossEnt || !gameState.bossIntro) return;
+    const p = gameState.player;
+    const intro = gameState.bossIntro;
+    const framing = computeBossIntroFraming(bossEnt, p);
+
+    intro.active = true;
+    intro.phase = 'zoom_in';
+    intro.elapsed = 0;
+    intro.bossRef = bossEnt;
+    intro.zoomSoundPlayed = false;
+    intro.revealTriggered = false;
+    intro.titleFading = false;
+    intro.skipHintShown = false;
+    intro.skipRequested = false;
+    intro.skipElapsed = 0;
+    intro.skipFrom = null;
+    intro.returnFrom = null;
+    intro.revealPulse = 0;
+    intro.shakeTimer = 0;
+
+    intro.startX = p.x;
+    intro.startY = p.y;
+    intro.startAngle = Math.atan2(p.dirY, p.dirX);
+    intro.endAngle = Math.atan2(bossEnt.y - p.y, bossEnt.x - p.x);
+
+    intro.targetX = framing.targetX;
+    intro.targetY = framing.targetY;
+    intro.creepX = framing.creepX;
+    intro.creepY = framing.creepY;
+    intro.perpX = framing.perpX;
+    intro.perpY = framing.perpY;
+    intro.maxSway = framing.maxSway;
+
+    intro.cam.x = p.x;
+    intro.cam.y = p.y;
+    intro.cam.dirX = p.dirX;
+    intro.cam.dirY = p.dirY;
+    intro.cam.planeX = p.planeX;
+    intro.cam.planeY = p.planeY;
+    intro.cam.eyeZ = 0.5;
+    intro.cam.pitchOffset = 0;
+    intro.cam.shakeX = 0;
+    intro.cam.shakeY = 0;
+
+    if (typeof clearInputKeys === 'function') {
+        clearInputKeys();
+    }
+
+    const lvl = getActiveLevel();
+    const meta = (lvl && lvl.bossIntro) || {};
+    const subtitle = meta.subtitle || 'BOSS DU NIVEAU';
+    const title = meta.title || (lvl && lvl.bossName ? lvl.bossName.toUpperCase() : 'BOSS');
+    const accent = meta.accent || (lvl && lvl.bossColor) || '#fbbf24';
+    const glow = meta.glow || 'rgba(245, 158, 11, 0.78)';
+
+    const overlay = document.getElementById('bossIntroOverlay');
+    const subEl = document.getElementById('bossIntroSubtitle');
+    const nameEl = document.getElementById('bossIntroName');
+    if (subEl) subEl.textContent = subtitle;
+    if (nameEl) nameEl.textContent = title;
+    if (overlay) {
+        overlay.style.setProperty('--boss-intro-accent', accent);
+        overlay.style.setProperty('--boss-intro-glow', glow);
+        overlay.classList.remove('hidden', 'is-entering', 'is-revealed', 'is-title-fading', 'is-exiting', 'can-skip', 'is-flash');
+        void overlay.offsetWidth;
+        overlay.classList.add('is-entering');
+    }
+    document.body.classList.add('boss-intro-active');
+}
+
+function skipBossIntro() {
+    const intro = gameState.bossIntro;
+    if (!intro || !intro.active || intro.skipRequested || intro.elapsed < 0.65) return;
+    intro.skipRequested = true;
+    intro.skipElapsed = 0;
+    intro.skipFrom = {
+        x: intro.cam.x,
+        y: intro.cam.y,
+        angle: Math.atan2(intro.cam.dirY, intro.cam.dirX),
+        pitchOffset: intro.cam.pitchOffset
+    };
+    const overlay = document.getElementById('bossIntroOverlay');
+    if (overlay) {
+        overlay.classList.add('is-title-fading', 'is-exiting');
+    }
+}
+
+function stopBossIntro() {
+    const intro = gameState.bossIntro;
+    if (intro) {
+        intro.active = false;
+        intro.phase = 'idle';
+        intro.bossRef = null;
+        intro.skipRequested = false;
+        intro.revealPulse = 0;
+        intro.shakeTimer = 0;
+        intro.cam.pitchOffset = 0;
+        intro.cam.shakeX = 0;
+        intro.cam.shakeY = 0;
+    }
+    document.body.classList.remove('boss-intro-active');
+    const overlay = document.getElementById('bossIntroOverlay');
+    if (overlay) {
+        overlay.classList.add('hidden');
+        overlay.classList.remove('is-entering', 'is-revealed', 'is-title-fading', 'is-exiting', 'can-skip', 'is-flash');
+    }
+}
+
+function finishBossIntro() {
+    const intro = gameState.bossIntro;
+    const p = gameState.player;
+    if (intro) {
+        setCameraFromAngle(p, intro.endAngle);
+    }
+    stopBossIntro();
+    gameState.invincibilityTimer = Math.max(gameState.invincibilityTimer || 0, 2.0);
+    if (typeof clearInputKeys === 'function') {
+        clearInputKeys();
+    }
+    const cfg = getActiveRoundsConfig()[gameState.currentRound];
+    if (cfg && cfg.startToast && typeof showArenaToast === 'function') {
+        showArenaToast(cfg.startToast);
+    }
+    if (typeof updateHUD === 'function') {
+        updateHUD();
+    }
+}
+
+function updateBossIntro(dt) {
+    const intro = gameState.bossIntro;
+    if (!intro || !intro.active) return false;
+
+    const boss = intro.bossRef;
+    const p = gameState.player;
+    if (!boss || boss.hp <= 0) {
+        finishBossIntro();
+        return false;
+    }
+
+    if (intro.revealPulse > 0) {
+        intro.revealPulse = Math.max(0, intro.revealPulse - dt * 1.45);
+    }
+    if (intro.shakeTimer > 0) {
+        intro.shakeTimer = Math.max(0, intro.shakeTimer - dt);
+        const amp = (intro.shakeTimer / 0.32) * 4.5;
+        const tMs = performance.now();
+        intro.cam.shakeX = Math.sin(tMs * 0.09) * amp;
+        intro.cam.shakeY = Math.cos(tMs * 0.11) * amp * 0.8;
+    } else {
+        intro.cam.shakeX = 0;
+        intro.cam.shakeY = 0;
+    }
+
+    if (intro.skipRequested) {
+        intro.skipElapsed += dt;
+        const t = Math.min(1, intro.skipElapsed / intro.skipDur);
+        const e = easeInOutCubic(t);
+        const sf = intro.skipFrom;
+        intro.cam.x = sf.x + (p.x - sf.x) * e;
+        intro.cam.y = sf.y + (p.y - sf.y) * e;
+        intro.cam.pitchOffset = sf.pitchOffset * (1 - e);
+        intro.cam.eyeZ = 0.5;
+        setCameraFromAngle(intro.cam, lerpAngle(sf.angle, intro.endAngle, e));
+        if (t >= 1) {
+            finishBossIntro();
+        }
+        return true;
+    }
+
+    if (!intro.zoomSoundPlayed) {
+        intro.zoomSoundPlayed = true;
+        sfx.playBossIntroZoom();
+    }
+
+    intro.elapsed += dt;
+    const tZoomEnd = intro.zoomInDur;
+    const tHoldEnd = tZoomEnd + intro.holdDur;
+    const overlay = document.getElementById('bossIntroOverlay');
+
+    if (intro.elapsed < tZoomEnd) {
+        intro.phase = 'zoom_in';
+        const e = easeInOutCubic(intro.elapsed / intro.zoomInDur);
+        intro.cam.x = intro.startX + (intro.targetX - intro.startX) * e;
+        intro.cam.y = intro.startY + (intro.targetY - intro.startY) * e;
+        intro.cam.pitchOffset = 34 * e;
+        intro.cam.eyeZ = 0.5;
+        const aimBossAngle = Math.atan2(boss.y - intro.cam.y, boss.x - intro.cam.x);
+        setCameraFromAngle(intro.cam, lerpAngle(intro.startAngle, aimBossAngle, Math.min(1, e * 1.25)));
+    } else if (intro.elapsed < tHoldEnd) {
+        intro.phase = 'hold';
+        if (!intro.revealTriggered) {
+            intro.revealTriggered = true;
+            intro.revealPulse = 1.0;
+            intro.shakeTimer = 0.32;
+            if (overlay) {
+                overlay.classList.add('is-revealed', 'is-flash');
+            }
+            sfx.playBossTitleSting();
+            const lvl = getActiveLevel();
+            if (lvl.bossSoundType === 'bell') sfx.playSchoolBellToll();
+            else if (lvl.bossSoundType === 'whistle') sfx.playGymWhistle();
+            else sfx.playBossEntrance();
+        }
+
+        const u = Math.max(0, Math.min(1, (intro.elapsed - tZoomEnd) / intro.holdDur));
+        const sway = Math.sin(u * Math.PI) * intro.maxSway;
+        intro.cam.x = intro.targetX + (intro.creepX - intro.targetX) * u + intro.perpX * sway;
+        intro.cam.y = intro.targetY + (intro.creepY - intro.targetY) * u + intro.perpY * sway;
+        intro.cam.pitchOffset = 34 + Math.sin(u * Math.PI) * 4;
+        intro.cam.eyeZ = 0.5;
+        const aimAngle = Math.atan2(boss.y - intro.cam.y, boss.x - intro.cam.x);
+        setCameraFromAngle(intro.cam, aimAngle);
+
+        if (!intro.skipHintShown && intro.elapsed >= tZoomEnd + 0.25) {
+            intro.skipHintShown = true;
+            if (overlay) overlay.classList.add('can-skip');
+        }
+        if (!intro.titleFading && intro.elapsed >= tHoldEnd - 0.22) {
+            intro.titleFading = true;
+            if (overlay) overlay.classList.add('is-title-fading');
+        }
+    } else {
+        if (intro.phase !== 'zoom_out') {
+            intro.phase = 'zoom_out';
+            intro.returnFrom = {
+                x: intro.cam.x,
+                y: intro.cam.y,
+                angle: Math.atan2(intro.cam.dirY, intro.cam.dirX),
+                pitchOffset: intro.cam.pitchOffset
+            };
+            if (overlay) {
+                overlay.classList.add('is-title-fading', 'is-exiting');
+            }
+        }
+        const t = Math.min(1, (intro.elapsed - tHoldEnd) / intro.zoomOutDur);
+        const e = easeInOutCubic(t);
+        const rf = intro.returnFrom;
+        intro.cam.x = rf.x + (p.x - rf.x) * e;
+        intro.cam.y = rf.y + (p.y - rf.y) * e;
+        intro.cam.pitchOffset = rf.pitchOffset * (1 - e);
+        intro.cam.eyeZ = 0.5;
+        setCameraFromAngle(intro.cam, lerpAngle(rf.angle, intro.endAngle, e));
+        if (t >= 1) {
+            finishBossIntro();
+        }
+    }
+    return true;
+}
+
 // --- Initialisation des entités selon le round (1: Facile, 2: Difficile, 3: Boss) ---
 function startRound(roundNum) {
+    stopBossIntro();
     const roundsCfg = getActiveRoundsConfig();
     const scenarios = getActiveScenarios();
     const safeRound = roundsCfg[roundNum] ? roundNum : 1;
@@ -198,6 +624,7 @@ function startRound(roundNum) {
     gameState.pendingNextRound = null;
     gameState.entities = [];
     gameState.bossProjectiles = [];
+    gameState.bellWaves = [];
     gameState.bossSpawned = false;
     gameState.bossEnraged = false;
     gameState.bossProximity = 0;
@@ -209,7 +636,7 @@ function startRound(roundNum) {
         gameState.totalBugsToDefeat = cfg.scenarioIndices.length;
         cfg.scenarioIndices.forEach((scIdx, idx) => {
             const pos = cfg.positions[idx % cfg.positions.length];
-            const safePos = getSafeMapPosition(pos.x, pos.y, 2.2, 1.2);
+            const safePos = getSafeMapPosition(pos.x, pos.y, 5.5, 1.4);
             const template = scenarios[scIdx % scenarios.length];
             gameState.entities.push(createBugEntity(template, safePos, {
                 hp: cfg.bugHp,
@@ -230,10 +657,11 @@ function startRound(roundNum) {
     updateHUD();
 }
 
-// Fait apparaître le Boss du niveau actif sur une case garantie hors des murs
+// Fait apparaître le Boss du niveau actif au bout de la salle, loin du joueur
 function spawnBossDesBugs(cfg = getActiveRoundsConfig()[3]) {
     if (gameState.bossSpawned) return;
     const lvl = getActiveLevel();
+    const p = gameState.player;
     gameState.bossSpawned = true;
     gameState.bossEnraged = false;
     gameState.bossProximity = 0;
@@ -241,10 +669,25 @@ function spawnBossDesBugs(cfg = getActiveRoundsConfig()[3]) {
     gameState.bossMaxHp = cfg.bossHp;
     gameState.bossHp = cfg.bossHp;
 
-    const pref = cfg.bossPosition || { x: 5.5, y: 7.5 };
-    const safeBossPos = getSafeMapPosition(pref.x, pref.y, 3.0, 1.2);
+    const farCandidates = [cfg.bossPosition, ...(cfg.bossFarPositions || [])]
+        .filter(Boolean)
+        .filter(c => canWalkTo(c.x, c.y, 0.36));
 
-    gameState.entities.push({
+    let safeBossPos = farCandidates.find(c => Math.hypot(c.x - p.x, c.y - p.y) >= 7.5);
+    if (!safeBossPos) {
+        if (farCandidates.length > 0) {
+            farCandidates.sort((a, b) => Math.hypot(b.x - p.x, b.y - p.y) - Math.hypot(a.x - p.x, a.y - p.y));
+            const bestFar = farCandidates[0];
+            safeBossPos = Math.hypot(bestFar.x - p.x, bestFar.y - p.y) >= 7.5
+                ? bestFar
+                : getSafeMapPosition(bestFar.x, bestFar.y, 7.5, 1.4);
+        } else {
+            const pref = cfg.bossPosition || { x: 1.5, y: 7.5 };
+            safeBossPos = getSafeMapPosition(pref.x, pref.y, 7.5, 1.4);
+        }
+    }
+
+    const bossEnt = {
         type: 'boss',
         x: safeBossPos.x,
         y: safeBossPos.y,
@@ -270,12 +713,20 @@ function spawnBossDesBugs(cfg = getActiveRoundsConfig()[3]) {
         scale: cfg.bossScale || 2.05,
         attackCooldown: 1.0,
         canKnockdown: Boolean(cfg.bossCanKnockdown),
-        knockdownDuration: cfg.bossKnockdownDuration || 2.4,
+        knockdownDuration: cfg.bossKnockdownDuration || 2.2,
         knockdownCd: 2.0,
         bellSlamCooldown: 6.0,
-        bellSlamTelegraph: 0
-    });
+        bellSlamTelegraph: 0,
+        waveCooldown: 2.0,
+        waveTelegraph: 0,
+        pendingWaveHeavy: false,
+        doubleWaveTimer: 0,
+        heavyWaveCounter: 0,
+        detourSign: 0
+    };
+    gameState.entities.push(bossEnt);
 
+    startBossIntro(bossEnt);
     updateHUD();
 }
 
@@ -289,18 +740,35 @@ function triggerBossEnrage(bossEnt) {
     bossEnt.attackInterval = cfg.bossEnragedAttackInterval;
     bossEnt.label = cfg.bossEnragedLabel || lvl.bossEnragedEnemyLabel;
 
-    if (lvl.id === 2) {
+    if (lvl.bossSoundType === 'bell') {
         sfx.playSchoolBellToll();
-        showArenaToast("🔔⚡ LA CLOCHE S'EMBALLE !");
+        showArenaToast('🔔⚡ Cloche enragée !');
+        return;
+    }
+    if (lvl.bossSoundType === 'whistle') {
+        sfx.playGymWhistle();
+        showArenaToast("📢⚡ Prof d'Éduc enragé !");
+        return;
+    }
+    if (!lvl.enrageSpawnsMinions) {
         return;
     }
 
+    const p = gameState.player;
+    const farCorners = [
+        { x: 1.5, y: 2.5 },
+        { x: 1.5, y: 13.5 },
+        { x: 14.5, y: 2.5 },
+        { x: 14.5, y: 13.5 }
+    ].sort((a, b) => Math.hypot(b.x - p.x, b.y - p.y) - Math.hypot(a.x - p.x, a.y - p.y));
+
     const minionSpecs = cfg.enrageMinions || [
-        { scIdx: 1, pos: { x: 2.5, y: 3.5 } },
-        { scIdx: 9, pos: { x: 2.5, y: 12.5 } }
+        { scIdx: 1, pos: farCorners[0] },
+        { scIdx: 9, pos: farCorners[1] }
     ];
     minionSpecs.forEach((spec, idx) => {
-        const safePos = getSafeMapPosition(spec.pos.x, spec.pos.y, 2.2, 1.2);
+        const corner = farCorners[idx % farCorners.length] || spec.pos;
+        const safePos = getSafeMapPosition(corner.x, corner.y, 6.0, 1.4);
         const template = scenarios[spec.scIdx % scenarios.length];
         gameState.entities.push(createBugEntity(template, safePos, {
             hp: 30,
@@ -314,13 +782,8 @@ function triggerBossEnrage(bossEnt) {
         }, idx * 1.4, true));
     });
 
-    if (lvl.id === 2) {
-        sfx.playSchoolBellToll();
-        showArenaToast("🔔⚡ LA CLOCHE HURLE ! 2 Inquiétudes en renfort !");
-    } else {
-        sfx.playBossEntrance();
-        showArenaToast("📝⚡ L'EXAMEN S'EMBALLE ! 2 Bugs en renfort !");
-    }
+    sfx.playBossEntrance();
+    showArenaToast('📝⚡ Renforts !');
 }
 
 function damageBoss(amount) {
@@ -375,25 +838,28 @@ function triggerBoilingLockdown() {
 
 function triggerKnockdown(duration, attackerLabel) {
     const lvl = getActiveLevel();
-    if (gameState.paused || gameState.knockdownTimer > 0 || gameState.knockdownImmunity > 0 || lvl.isPlayerSafeInStation()) {
+    if (gameState.paused || gameState.invincibilityTimer > 0 || gameState.knockdownTimer > 0 || gameState.knockdownImmunity > 0 || lvl.isPlayerSafeInStation()) {
         return;
     }
     if (gameState.swingState.onSwing && typeof exitCourtyardSwing === 'function') {
         exitCourtyardSwing(true);
     }
+    gameState.player.jumpZ = 0;
+    gameState.player.jumpVz = 0;
+    gameState.player.jumpBuffer = 0;
     gameState.knockdownTimer = duration;
     gameState.knockdownDuration = duration;
     gameState.knockdownTiltDir = Math.random() < 0.5 ? -1 : 1;
     gameState.knockdownsSurvived++;
     gameState.keys.shoot = false;
     sfx.playKnockdownThud();
-    showArenaToast(`💥 ${attackerLabel} t'a mis(e) à terre (${duration.toFixed(1)}s) !`);
+    showArenaToast(`💥 À terre (${duration.toFixed(1)}s)`);
     updateHUD();
 }
 
 function damagePlayer(heatAmount, attackerLabel, attackerEnt = null) {
     const lvl = getActiveLevel();
-    if (gameState.paused || lvl.isPlayerSafeInStation()) return;
+    if (gameState.paused || gameState.invincibilityTimer > 0 || gameState.knockdownTimer > 0 || lvl.isPlayerSafeInStation()) return;
 
     sfx.playPlayerHurt();
 
@@ -435,8 +901,8 @@ function damagePlayer(heatAmount, attackerLabel, attackerEnt = null) {
         gameState.boilingCooldownTimer = Math.max(0, gameState.boilingCooldownTimer - 1.5);
         showArenaToast(
             fellFromBike
-                ? `🚲💥 Tombé du vélo ! (-1.5s !)`
-                : (fellFromSwing ? `🪁💥 Éjecté de la balançoire ! (-1.5s !)` : `🔥 ${attackerLabel} (-1.5s !)`)
+                ? '🚲💥 -1.5s !'
+                : (fellFromSwing ? '🪁💥 -1.5s !' : `🔥 ${attackerLabel} (-1.5s)`)
         );
         updateHUD();
     } else {
@@ -444,14 +910,14 @@ function damagePlayer(heatAmount, attackerLabel, attackerEnt = null) {
         const applied = gameState.stationState.lizardEquipped ? Math.round(heatAmount * 0.75) : heatAmount;
         showArenaToast(
             fellFromBike
-                ? `🚲💥 Tombé du vélo ! (+${applied}%)`
-                : (fellFromSwing ? `🪁💥 Éjecté de la balançoire ! (+${applied}%)` : `🔥 ${attackerLabel} (+${applied}%)`)
+                ? `🚲💥 +${applied}%`
+                : (fellFromSwing ? `🪁💥 +${applied}%` : `🔥 ${attackerLabel} (+${applied}%)`)
         );
     }
 
     if (attackerEnt && attackerEnt.canKnockdown && (attackerEnt.knockdownCd || 0) <= 0) {
         attackerEnt.knockdownCd = attackerEnt.knockdownCooldown || 6.5;
-        triggerKnockdown(attackerEnt.knockdownDuration || 2.4, attackerLabel);
+        triggerKnockdown(attackerEnt.knockdownDuration || 2.2, attackerLabel);
     }
 }
 
@@ -489,7 +955,7 @@ function shootWaterGun() {
 
     if (st.sensoryTimer > 0) {
         sfx.playDenied();
-        showArenaToast("🧸 Mains occupées ! Fusil en pause");
+        showArenaToast('🧸 Mains occupées');
         return;
     }
 
@@ -508,7 +974,12 @@ function shootWaterGun() {
                 isSteam: true
             });
         }
-        showArenaToast("🔥 Fusil à 100°C !");
+        showArenaToast('🔥 100°C !');
+        return;
+    }
+
+    if (lvl.hasBasketballs && gameState.gymState.holdingBall && typeof throwPlayerBasketball === 'function') {
+        throwPlayerBasketball();
         return;
     }
 
@@ -580,12 +1051,30 @@ function findAimedEntity() {
     return closestEntity;
 }
 
+function onBugDefeated(ent) {
+    gameState.totalBugsDefeatedAllRounds++;
+    if (ent.isBossMinion) {
+        showArenaToast('💦 Renfort !');
+    } else {
+        gameState.bugsDefeated++;
+        const remaining = Math.max(0, gameState.totalBugsToDefeat - gameState.bugsDefeated);
+        if (remaining > 0) {
+            showArenaToast(`💦 ${gameState.bugsDefeated}/${gameState.totalBugsToDefeat}`);
+        } else {
+            onRoundCleared();
+            return true;
+        }
+    }
+    return false;
+}
+
 function checkWaterHitOnEntities() {
     const closestEntity = findAimedEntity();
     const lvl = getActiveLevel();
 
     if (closestEntity) {
         closestEntity.hitFlash = 0.25;
+        gameState.hitmarkerTimer = 0.14;
         if (!lvl.isPlayerSafeInStation()) {
             closestEntity.alerted = true;
             closestEntity.provokedTimer = 4.0;
@@ -595,26 +1084,32 @@ function checkWaterHitOnEntities() {
         if (closestEntity.type === 'bug') {
             closestEntity.hp -= 15;
             if (closestEntity.hp <= 0) {
-                gameState.totalBugsDefeatedAllRounds++;
-                if (closestEntity.isBossMinion) {
-                    showArenaToast('💦 Renfort nettoyé !');
-                } else {
-                    gameState.bugsDefeated++;
-                    const remaining = Math.max(0, gameState.totalBugsToDefeat - gameState.bugsDefeated);
-                    if (remaining > 0) {
-                        const verbLabel = lvl.id === 2 ? 'Inquiétude apaisée !' : 'Bug nettoyé !';
-                        showArenaToast(`💦 ${verbLabel} (${gameState.bugsDefeated}/${gameState.totalBugsToDefeat})`);
-                    } else {
-                        onRoundCleared();
-                        return;
-                    }
-                }
+                if (onBugDefeated(closestEntity)) return;
             }
         } else if (closestEntity.type === 'boss') {
             damageBoss(5);
         }
         updateHUD();
     }
+}
+
+function spawnBellShockwave(bossEnt, isHeavy) {
+    sfx.playBellWave(isHeavy);
+    gameState.bellWaves.push({
+        originX: bossEnt.x,
+        originY: bossEnt.y,
+        radius: 0.6,
+        maxRadius: 16.0,
+        speed: isHeavy ? (gameState.bossEnraged ? 4.1 : 3.6) : (gameState.bossEnraged ? 3.9 : 3.3),
+        height: isHeavy ? 0.27 : 0.22,
+        damage: isHeavy ? 14 : (gameState.bossEnraged ? 12 : 10),
+        canKnockdown: isHeavy,
+        knockdownDuration: bossEnt.knockdownDuration || 2.2,
+        isHeavy,
+        hitPlayer: false,
+        jumpedOver: false,
+        label: isHeavy ? '🔔 VAGUE CHOC' : '🔔 VAGUE'
+    });
 }
 
 /***********************************************************************
@@ -624,6 +1119,7 @@ let lastFrameTime = performance.now();
 
 function updateGame(dt) {
     if (gameState.paused) return;
+    if (updateBossIntro(dt)) return;
 
     const p = gameState.player;
     const keys = gameState.keys;
@@ -631,7 +1127,11 @@ function updateGame(dt) {
     const lvl = getActiveLevel();
     const isSafe = lvl.isPlayerSafeInStation();
 
-    // 1. Décrément des recharges des Moyens internes, mise à terre et timers du niveau
+    // 1. Décrément des recharges des Moyens internes, invincibilité, mise à terre et timers du niveau
+    if (gameState.invincibilityTimer > 0) {
+        gameState.invincibilityTimer = Math.max(0, gameState.invincibilityTimer - dt);
+    }
+
     Object.keys(gameState.internalCooldowns).forEach((k) => {
         if (gameState.internalCooldowns[k] > 0) {
             gameState.internalCooldowns[k] = Math.max(0, gameState.internalCooldowns[k] - dt);
@@ -646,7 +1146,8 @@ function updateGame(dt) {
         if (gameState.knockdownTimer === 0) {
             gameState.knockdownDuration = 0;
             gameState.knockdownImmunity = 2.5;
-            showArenaToast('💪 Tu te relèves !');
+            gameState.invincibilityTimer = Math.max(gameState.invincibilityTimer, 2.0);
+            showArenaToast('💪 Debout !');
         }
     }
     if (lvl.id !== 1 && st.lockedMoveHintCooldown > 0) {
@@ -662,7 +1163,7 @@ function updateGame(dt) {
         const secLeft = Math.max(0, gameState.boilingCooldownTimer).toFixed(1);
         const pctLeft = Math.max(0, (gameState.boilingCooldownTimer / 10.0) * 100);
         document.getElementById('passiveCooldownBar').style.width = `${pctLeft}%`;
-        document.getElementById('boilingCountdownText').textContent = `🔥 100°C — FUSIL BLOQUÉ — ${secLeft}s`;
+        document.getElementById('boilingCountdownText').textContent = `🔥 100°C · ${secLeft}s`;
 
         if (gameState.boilingCooldownTimer <= 0) {
             triggerGameOver();
@@ -675,12 +1176,38 @@ function updateGame(dt) {
         p.shootAnim = Math.max(0, p.shootAnim - dt * 5);
     }
 
-    // 5. Déplacement et Rotation du joueur dans le monde 3D
+    // 5. Déplacement, Saut et Rotation du joueur dans le monde 3D
+    const JUMP_VELOCITY = 1.88;
+    const JUMP_GRAVITY = 4.35;
     const speedFactor = st.lizardEquipped ? 0.58 : 1.0;
     const moveSpeed = dt * 3.8 * speedFactor;
     const rotSpeed = dt * 2.4;
     let moved = false;
     const isLocked = lvl.isPlayerLockedInStation();
+
+    if (isLocked || gameState.knockdownTimer > 0) {
+        p.jumpZ = 0;
+        p.jumpVz = 0;
+        p.jumpBuffer = 0;
+    } else {
+        if (p.jumpBuffer > 0) {
+            p.jumpBuffer = Math.max(0, p.jumpBuffer - dt);
+        }
+        if (p.jumpBuffer > 0 && p.jumpZ <= 0.001) {
+            p.jumpZ = 0.001;
+            p.jumpVz = JUMP_VELOCITY;
+            p.jumpBuffer = 0;
+            sfx.playJump();
+        }
+        if (p.jumpZ > 0 || p.jumpVz > 0) {
+            p.jumpZ += p.jumpVz * dt;
+            p.jumpVz -= JUMP_GRAVITY * dt;
+            if (p.jumpZ <= 0) {
+                p.jumpZ = 0;
+                p.jumpVz = 0;
+            }
+        }
+    }
 
     if (!isLocked && gameState.knockdownTimer <= 0) {
         if (keys.up) {
@@ -722,12 +1249,12 @@ function updateGame(dt) {
         st.lockedMoveHintCooldown = 1.8;
         showArenaToast(
             gameState.knockdownTimer > 0
-                ? '💫 Tu es à terre ! Ouvre la roue (Clic droit) pour te relever'
+                ? '💫 À terre ! Clic droit'
                 : lvl.getLockedMoveHint()
         );
     }
 
-    if (moved) {
+    if (moved && p.jumpZ <= 0.001) {
         p.walkBob += dt * 10 * speedFactor;
     }
 
@@ -745,6 +1272,10 @@ function updateGame(dt) {
             p.knockbackX = 0;
             p.knockbackY = 0;
         }
+    }
+
+    if (gameState.hitmarkerTimer > 0) {
+        gameState.hitmarkerTimer = Math.max(0, gameState.hitmarkerTimer - dt);
     }
 
     if (keys.shoot && gameState.knockdownTimer <= 0) {
@@ -798,7 +1329,7 @@ function updateGame(dt) {
                     if (ent.aiTrait === 'ranged_strafe') {
                         strafeWeight = Math.sin(performance.now() * 0.0035 + (ent.animOffset || 0)) * 0.85;
                     }
-                    if (distToPlayer > 1.6 && distToPlayer < 8.5 && ent.rangedCooldown <= 0 && hasLineOfSight(ent.x, ent.y, p.x, p.y)) {
+                    if (gameState.knockdownTimer <= 0 && distToPlayer > 1.6 && distToPlayer < 8.5 && ent.rangedCooldown <= 0 && hasLineOfSight(ent.x, ent.y, p.x, p.y)) {
                         ent.rangedCooldown = ent.aiTrait === 'ranged_strafe' ? 2.4 : 2.8;
                         const ang = Math.atan2(p.y - ent.y, p.x - ent.x);
                         const projSpeed = 4.2;
@@ -835,8 +1366,33 @@ function updateGame(dt) {
                     const step = baseSpeed * moveMult * dt;
                     const vx = dirMx * step;
                     const vy = dirMy * step;
+                    const prevX = ent.x;
+                    const prevY = ent.y;
                     if (canWalkTo(ent.x + vx, ent.y, 0.32)) ent.x += vx;
                     if (canWalkTo(ent.x, ent.y + vy, 0.32)) ent.y += vy;
+
+                    if (Math.hypot(ent.x - prevX, ent.y - prevY) < step * 0.25) {
+                        if (!ent.detourSign) ent.detourSign = 1;
+                        const dStep = step * 0.9;
+                        const trySide = (sign) => {
+                            const sx = -uy * sign * dStep;
+                            const sy = ux * sign * dStep;
+                            let movedSide = false;
+                            if (canWalkTo(ent.x + sx, ent.y, 0.32)) {
+                                ent.x += sx;
+                                movedSide = true;
+                            }
+                            if (canWalkTo(ent.x, ent.y + sy, 0.32)) {
+                                ent.y += sy;
+                                movedSide = true;
+                            }
+                            return movedSide;
+                        };
+                        if (!trySide(ent.detourSign)) {
+                            ent.detourSign = -ent.detourSign;
+                            trySide(ent.detourSign);
+                        }
+                    }
                 }
             } else {
                 // Vie autonome / patrouille calme (évite la zone calme si définie)
@@ -891,82 +1447,200 @@ function updateGame(dt) {
 
             const attackRange = ent.type === 'boss' ? 1.75 : 1.35;
             ent.attackCooldown = Math.max(0, (ent.attackCooldown || 0) - dt);
-            if (!isSafe && ent.alerted && distToPlayer < attackRange && ent.attackCooldown <= 0) {
+            if (!isSafe && gameState.knockdownTimer <= 0 && ent.alerted && distToPlayer < attackRange && ent.attackCooldown <= 0) {
                 ent.attackCooldown = ent.attackInterval || 1.6;
                 const dmg = ent.damage || (ent.type === 'boss' ? 20 : 12);
                 damagePlayer(dmg, ent.label, ent);
             }
 
-            // Attaques à distance du Boss (Feuilles d'examen en Niveau 1 / Ondes sonores + choc Cloche en Niveau 2)
-            if (ent.type === 'boss') {
-                ent.throwCooldown = Math.max(0, (ent.throwCooldown ?? 1.8) - dt);
-                if (!isSafe && ent.alerted && distToPlayer > 1.8 && distToPlayer < 8.5 && ent.throwCooldown <= 0 && hasLineOfSight(ent.x, ent.y, p.x, p.y)) {
-                    const missingRatio = Math.max(0, Math.min(1, 1 - ent.hp / ent.maxHp));
-                    ent.throwCooldown = Math.max(1.0, 2.5 - missingRatio * 1.5);
-                    const sheetCount = 1 + Math.floor(missingRatio * (lvl.id === 2 ? 3 : 4));
-                    const projSpeed = (gameState.bossEnraged ? 5.0 : 4.0) + missingRatio * 1.0;
-                    const baseAngle = Math.atan2(p.y - ent.y, p.x - ent.x);
-                    const spreadStep = 0.16;
+            // Attaques à distance du Boss (Feuilles / Ballons rebondissants / Vagues sonores)
+            if (ent.type === 'boss' && gameState.knockdownTimer <= 0) {
+                const missingRatio = Math.max(0, Math.min(1, 1 - ent.hp / ent.maxHp));
+                const attackMode = lvl.bossAttackMode || 'sheets';
+                if (attackMode === 'sheets') {
+                    ent.throwCooldown = Math.max(0, (ent.throwCooldown ?? 1.8) - dt);
+                    if (!isSafe && ent.alerted && distToPlayer > 1.8 && distToPlayer < 8.5 && ent.throwCooldown <= 0 && hasLineOfSight(ent.x, ent.y, p.x, p.y)) {
+                        ent.throwCooldown = Math.max(1.0, 2.5 - missingRatio * 1.5);
+                        const sheetCount = 1 + Math.floor(missingRatio * 4);
+                        const projSpeed = (gameState.bossEnraged ? 5.0 : 4.0) + missingRatio * 1.0;
+                        const baseAngle = Math.atan2(p.y - ent.y, p.x - ent.x);
+                        const spreadStep = 0.16;
 
-                    if (lvl.id === 2) {
-                        sfx.playSchoolBellToll();
+                        for (let k = 0; k < sheetCount; k++) {
+                            const ang = baseAngle + (k - (sheetCount - 1) / 2) * spreadStep;
+                            gameState.bossProjectiles.push({
+                                type: 'boss_sheet',
+                                x: ent.x,
+                                y: ent.y,
+                                vx: Math.cos(ang) * projSpeed,
+                                vy: Math.sin(ang) * projSpeed,
+                                angle: Math.random() * Math.PI * 2,
+                                spin: (Math.random() - 0.5) * 10,
+                                scale: 0.36,
+                                damage: gameState.bossEnraged ? 14 : 10,
+                                label: lvl.bossProjectileLabel || '📄 FEUILLE',
+                                life: 3.5
+                            });
+                        }
                     }
+                } else if (attackMode === 'gym_bouncers') {
+                    ent.throwCooldown = Math.max(0, (ent.throwCooldown ?? 1.8) - dt);
+                    if (!isSafe && (ent.alerted || distToPlayer < 12.5) && ent.throwCooldown <= 0 && hasLineOfSight(ent.x, ent.y, p.x, p.y)) {
+                        ent.throwCooldown = Math.max(1.4, 2.2 - missingRatio * 0.7);
+                        const ballCount = gameState.bossEnraged ? (2 + Math.floor(missingRatio)) : (1 + Math.floor(missingRatio * 1.2));
+                        const projSpeed = gameState.bossEnraged ? 5.3 : 4.5;
+                        const baseAngle = Math.atan2(p.y - ent.y, p.x - ent.x);
+                        const spreadStep = 0.24;
 
-                    for (let k = 0; k < sheetCount; k++) {
-                        const ang = baseAngle + (k - (sheetCount - 1) / 2) * spreadStep;
-                        gameState.bossProjectiles.push({
-                            type: lvl.id === 2 ? 'bell_wave' : 'boss_sheet',
-                            x: ent.x,
-                            y: ent.y,
-                            vx: Math.cos(ang) * projSpeed,
-                            vy: Math.sin(ang) * projSpeed,
-                            angle: lvl.id === 2 ? ang : Math.random() * Math.PI * 2,
-                            spin: lvl.id === 2 ? 0 : (Math.random() - 0.5) * 10,
-                            scale: lvl.id === 2 ? 0.42 : 0.36,
-                            damage: gameState.bossEnraged ? 14 : 10,
-                            label: lvl.bossProjectileLabel || "📄 FEUILLE D'EXAMEN",
-                            life: 3.5
-                        });
+                        sfx.playGymWhistle();
+                        sfx.playBasketballThrow();
+
+                        for (let k = 0; k < ballCount; k++) {
+                            const ang = baseAngle + (k - (ballCount - 1) / 2) * spreadStep;
+                            gameState.bossProjectiles.push({
+                                type: 'gym_bounce_ball',
+                                x: ent.x,
+                                y: ent.y,
+                                vx: Math.cos(ang) * projSpeed,
+                                vy: Math.sin(ang) * projSpeed,
+                                z: 0.48,
+                                vz: 1.3,
+                                gravity: 6.0,
+                                bouncesLeft: gameState.bossEnraged ? 3 : 2,
+                                angle: Math.random() * Math.PI * 2,
+                                spin: (Math.random() < 0.5 ? -1 : 1) * 7.5,
+                                scale: 0.36,
+                                damage: gameState.bossEnraged ? 13 : 11,
+                                label: lvl.bossProjectileLabel || '🔴 BALLON',
+                                life: 5.5
+                            });
+                        }
                     }
-                }
-
-                // Onde de choc sonore de la Cloche (peut mettre à terre même de loin)
-                if (lvl.id === 2 && ent.canKnockdown) {
-                    ent.bellSlamCooldown = Math.max(0, (ent.bellSlamCooldown ?? 6.0) - dt);
-                    if (ent.bellSlamTelegraph > 0) {
-                        ent.bellSlamTelegraph -= dt;
-                        if (ent.bellSlamTelegraph <= 0) {
-                            ent.bellSlamTelegraph = 0;
-                            sfx.playSchoolBellToll();
+                } else if (attackMode === 'bell_waves') {
+                    if (ent.doubleWaveTimer > 0) {
+                        ent.doubleWaveTimer -= dt;
+                        if (ent.doubleWaveTimer <= 0) {
+                            ent.doubleWaveTimer = 0;
                             if (!isSafe) {
-                                damagePlayer(10, "🔔 SONNERIE DE LA CLOCHE", ent);
-                                triggerKnockdown(ent.knockdownDuration || 2.4, "🔔 SONNERIE DE LA CLOCHE");
+                                spawnBellShockwave(ent, false);
                             }
                         }
-                    } else if (!isSafe && ent.bellSlamCooldown <= 0) {
-                        ent.bellSlamTelegraph = 1.0;
-                        ent.bellSlamCooldown = gameState.bossEnraged ? 6.5 : 8.5;
-                        showArenaToast("🔔⚡ LA CLOCHE VA SONNER FORT !");
+                    }
+
+                    if (ent.waveTelegraph > 0) {
+                        ent.waveTelegraph -= dt;
+                        ent.bellSlamTelegraph = Math.max(0, ent.waveTelegraph);
+                        if (ent.waveTelegraph <= 0) {
+                            ent.waveTelegraph = 0;
+                            ent.bellSlamTelegraph = 0;
+                            const isHeavy = Boolean(ent.pendingWaveHeavy);
+                            ent.pendingWaveHeavy = false;
+                            spawnBellShockwave(ent, isHeavy);
+                            if (gameState.bossEnraged && !isHeavy) {
+                                ent.doubleWaveTimer = 1.0;
+                            }
+                        }
+                    } else {
+                        ent.waveCooldown = Math.max(0, (ent.waveCooldown ?? 2.0) - dt);
+                        if (!isSafe && (ent.alerted || distToPlayer < 12.5) && ent.waveCooldown <= 0) {
+                            ent.heavyWaveCounter = (ent.heavyWaveCounter || 0) + 1;
+                            const isHeavy = (ent.heavyWaveCounter % (gameState.bossEnraged ? 3 : 4)) === 0;
+                            ent.pendingWaveHeavy = isHeavy;
+                            ent.waveTelegraph = isHeavy ? 0.75 : 0.35;
+                            ent.bellSlamTelegraph = ent.waveTelegraph;
+                            ent.waveCooldown = Math.max(2.1, 3.2 - missingRatio * 0.9) + (isHeavy ? 0.6 : 0);
+                            if (isHeavy) {
+                                showArenaToast('🔔 Vague forte ! Saute !');
+                            }
+                        }
                     }
                 }
             }
         }
     });
 
-    // Mise à jour des projectiles lancés par les Boss et Inquiétudes
+    // Mise à jour des vagues sonores au sol de La Cloche (Niveau 3 — évitables en sautant)
+    for (let i = gameState.bellWaves.length - 1; i >= 0; i--) {
+        const wave = gameState.bellWaves[i];
+        const prevRadius = wave.radius;
+        wave.radius += wave.speed * dt;
+        if (wave.radius >= wave.maxRadius) {
+            gameState.bellWaves.splice(i, 1);
+            continue;
+        }
+        const distP = Math.hypot(p.x - wave.originX, p.y - wave.originY);
+        if (prevRadius - 0.35 <= distP && wave.radius + 0.35 >= distP) {
+            if (p.jumpZ >= 0.10) {
+                if (!wave.jumpedOver) {
+                    wave.jumpedOver = true;
+                    sfx.playJumpDodge();
+                }
+            } else if (!wave.hitPlayer && Math.abs(distP - wave.radius) <= 0.36) {
+                wave.hitPlayer = true;
+                if (!isSafe && gameState.invincibilityTimer <= 0 && gameState.knockdownTimer <= 0) {
+                    damagePlayer(wave.damage, wave.label, {
+                        x: wave.originX,
+                        y: wave.originY,
+                        type: 'boss',
+                        canKnockdown: wave.canKnockdown,
+                        knockdownDuration: wave.knockdownDuration,
+                        knockdownCd: 0
+                    });
+                }
+            }
+        }
+    }
+
+    // Mise à jour des projectiles lancés par les Boss et ennemis (y compris ballons rebondissants)
     for (let i = gameState.bossProjectiles.length - 1; i >= 0; i--) {
         const proj = gameState.bossProjectiles[i];
+        const prevX = proj.x;
+        const prevY = proj.y;
         proj.x += proj.vx * dt;
         proj.y += proj.vy * dt;
         proj.angle += (proj.spin || 0) * dt;
         proj.life -= dt;
 
-        if (proj.life <= 0 || !canWalkTo(proj.x, proj.y, 0.08)) {
+        if (proj.life <= 0) {
             gameState.bossProjectiles.splice(i, 1);
             continue;
         }
 
-        if (!isSafe && Math.hypot(proj.x - p.x, proj.y - p.y) < 0.45) {
+        if (proj.bouncesLeft !== undefined) {
+            let bounced = false;
+            if (isFullWallAt(proj.x, prevY, 0.14)) {
+                proj.vx = -proj.vx;
+                proj.x = prevX;
+                bounced = true;
+            }
+            if (isFullWallAt(proj.x, proj.y, 0.14)) {
+                proj.vy = -proj.vy;
+                proj.y = prevY;
+                bounced = true;
+            }
+            if (bounced) {
+                proj.bouncesLeft--;
+                if (proj.bouncesLeft < 0) {
+                    gameState.bossProjectiles.splice(i, 1);
+                    continue;
+                }
+                sfx.playBallBounce();
+            }
+
+            proj.z = (proj.z ?? 0.45) + (proj.vz || 0) * dt;
+            proj.vz = (proj.vz || 0) - (proj.gravity || 6.0) * dt;
+            if (proj.z <= 0.14) {
+                proj.z = 0.14;
+                proj.vz = Math.max(1.5, Math.abs(proj.vz) * 0.85);
+                sfx.playBallBounce();
+            }
+        } else if (!canWalkTo(proj.x, proj.y, 0.08)) {
+            gameState.bossProjectiles.splice(i, 1);
+            continue;
+        }
+
+        const jumpedOverLowBall = proj.bouncesLeft !== undefined && (proj.z ?? 0.5) < 0.22 && p.jumpZ >= 0.24;
+        if (!isSafe && gameState.invincibilityTimer <= 0 && gameState.knockdownTimer <= 0 && !jumpedOverLowBall && Math.hypot(proj.x - p.x, proj.y - p.y) < 0.45) {
             damagePlayer(proj.damage, proj.label, proj);
             gameState.bossProjectiles.splice(i, 1);
         }
@@ -989,6 +1663,21 @@ function updateGame(dt) {
     }
 
     updateHUD();
+
+    const heatNow = Math.round(gameState.overheat);
+    if (
+        heatNow >= 40 &&
+        heatNow < 70 &&
+        !gameState.preventionAskedByLevel[lvl.id] &&
+        !gameState.paused &&
+        !gameState.wheelOpen &&
+        !hasAnyBlockingModalOpen() &&
+        !isSafe &&
+        !lvl.isPlayerLockedInStation() &&
+        gameState.knockdownTimer <= 0
+    ) {
+        openAngerPreventionModal();
+    }
 }
 
 function rotatePlayer(angle) {

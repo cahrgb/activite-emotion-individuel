@@ -49,13 +49,16 @@ function getActiveSpriteDrawers() {
 // --- État global du jeu ---
 const gameState = {
     activeLevelId: 1,
-    level2IntroCompleted: false,
+    level3IntroCompleted: false,
     pointerLockUnavailable: false,
+    mouseSensitivity: Number(localStorage.getItem('hydrodoom_sens')) || 1.0,
+    hitmarkerTimer: 0,
     paused: true,
     wheelOpen: false,
     overheat: 0,
     isBoilingLocked: false,
     angerAwarenessAcked: false,
+    preventionAskedByLevel: { 1: false, 2: false, 3: false },
     boilingCooldownTimer: 0,
     currentRound: 1,
     totalRounds: 3,
@@ -93,6 +96,50 @@ const gameState = {
         knockbackY: 0
     },
 
+    bossIntro: {
+        active: false,
+        phase: 'idle',
+        elapsed: 0,
+        zoomInDur: 0.95,
+        holdDur: 2.10,
+        zoomOutDur: 0.75,
+        bossRef: null,
+        zoomSoundPlayed: false,
+        revealTriggered: false,
+        titleFading: false,
+        skipHintShown: false,
+        skipRequested: false,
+        skipElapsed: 0,
+        skipDur: 0.45,
+        skipFrom: null,
+        returnFrom: null,
+        startX: 12.5,
+        startY: 7.5,
+        startAngle: Math.PI,
+        endAngle: Math.PI,
+        targetX: 4.5,
+        targetY: 7.5,
+        creepX: 4.0,
+        creepY: 7.5,
+        perpX: 0,
+        perpY: 1,
+        maxSway: 0.25,
+        revealPulse: 0,
+        shakeTimer: 0,
+        cam: {
+            x: 12.5,
+            y: 7.5,
+            dirX: -1,
+            dirY: 0,
+            planeX: 0,
+            planeY: 0.66,
+            eyeZ: 0.5,
+            pitchOffset: 0,
+            shakeX: 0,
+            shakeY: 0
+        }
+    },
+
     // Recharges des 4 cartes « Moyens internes » (en secondes)
     internalCooldowns: {
         breath: 0,
@@ -123,7 +170,7 @@ const gameState = {
         lockedMoveHintCooldown: 0
     },
 
-    // État de la balançoire (Niveau 2 : seul moyen externe, occupé la majorité du temps)
+    // État de la balançoire (Niveau 3 : seul moyen externe, occupé la majorité du temps)
     swingState: {
         occupied: true,
         cycleTimer: 15.0,
@@ -132,6 +179,16 @@ const gameState = {
         swingPhase: 0,
         freeNoticeTimer: 0,
         kidsPhase: 0
+    },
+
+    // État du gymnase (Niveau 2 : ballons de basketball réutilisables)
+    gymState: {
+        rackCount: 3,
+        maxRackCount: 3,
+        holdingBall: false,
+        throwAnim: 0,
+        thrownBalls: [],
+        groundBalls: []
     },
 
     waterParticles: [],

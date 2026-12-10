@@ -63,20 +63,32 @@ window.proceedToNextRound = function() {
     gameState.knockdownDuration = 0;
     lvl.resetStationsBetweenRounds();
 
+    const start = lvl.playerStart || { x: 12.5, y: 7.5, dirX: -1, dirY: 0, planeX: 0, planeY: 0.66 };
+    gameState.player.x = start.x;
+    gameState.player.y = start.y;
+    gameState.player.dirX = start.dirX;
+    gameState.player.dirY = start.dirY;
+    gameState.player.planeX = start.planeX;
+    gameState.player.planeY = start.planeY;
+    gameState.player.walkBob = 0;
+    gameState.player.knockbackX = 0;
+    gameState.player.knockbackY = 0;
+    gameState.player.jumpZ = 0;
+    gameState.player.jumpVz = 0;
+    gameState.player.jumpBuffer = 0;
+
     applyContinuousCooling(35);
     startRound(nextRound);
 
-    if (nextRound === 3) {
-        if (lvl.id === 2) sfx.playSchoolBellToll();
-        else sfx.playBossEntrance();
-    } else {
+    if (nextRound !== 3) {
         sfx.playCardPickup();
+        showArenaToast(roundsCfg[nextRound].startToast);
     }
-    showArenaToast(roundsCfg[nextRound].startToast);
     resumeGameplayAndCapture();
 };
 
 function triggerGameOver() {
+    if (typeof stopBossIntro === 'function') stopBossIntro();
     pauseForModal();
     gameState.bossProximity = 0;
     gameState.bossDistance = Infinity;
@@ -101,7 +113,7 @@ function triggerGameOver() {
     const retryBtn = document.getElementById('btnRetryRound');
     if (retryBtn) {
         retryBtn.textContent = gameState.currentRound > 1
-            ? `🔄 RECOMMENCER ROUND ${gameState.currentRound}`
+            ? `🔄 ROUND ${gameState.currentRound}`
             : '🔄 REJOUER';
     }
 
@@ -110,8 +122,8 @@ function triggerGameOver() {
         restartAllBtn.classList.toggle('hidden', gameState.currentRound === 1);
     }
 
-    document.getElementById('gameOverTitle').textContent = "💥 SURCHAUFFE À 100°C !";
-    document.getElementById('gameOverReason').textContent = "Ton fusil a bouilli pendant 10 secondes sans être refroidi.";
+    document.getElementById('gameOverTitle').textContent = '💥 100°C !';
+    document.getElementById('gameOverReason').textContent = 'Fusil en ébullition pendant 10s.';
 
     document.getElementById('gameOverModal').classList.remove('hidden');
 }
@@ -125,7 +137,7 @@ function showArenaToast(msg) {
     clearTimeout(window.toastTimeout);
     window.toastTimeout = setTimeout(() => {
         toast.classList.add('hidden');
-    }, 2000);
+    }, 1600);
 }
 /***********************************************************************
  * MISE À JOUR DU HUD, SYMPTÔMES À L'ÉCRAN & MOYENS INTERNES/EXTERNES
@@ -194,7 +206,7 @@ function updateHUD() {
             kdOverlay.classList.remove('opacity-0');
             kdOverlay.classList.add('opacity-100');
             kdBanner.classList.remove('hidden');
-            kdText.textContent = `💫 À TERRE — Relève-toi dans ${Math.max(0, gameState.knockdownTimer).toFixed(1)}s`;
+            kdText.textContent = `💫 À TERRE · ${Math.max(0, gameState.knockdownTimer).toFixed(1)}s · Clic droit`;
         } else {
             kdOverlay.classList.add('opacity-0');
             kdOverlay.classList.remove('opacity-100');
@@ -272,7 +284,7 @@ function updateHUD() {
 
     if (heat < 55) {
         gameState.angerAwarenessAcked = false;
-    } else if (heat >= 70 && !gameState.angerAwarenessAcked && !gameState.paused) {
+    } else if (heat >= 70 && !gameState.angerAwarenessAcked && !gameState.paused && !hasAnyBlockingModalOpen() && !(typeof isBossIntroActive === 'function' && isBossIntroActive())) {
         openAngerAwarenessModal();
     }
 
@@ -315,14 +327,14 @@ function updateHUD() {
         }
     }
 
-    // Badges outils actifs (Niveau 1 : Lézard lourd / Objet sensoriel, non cliquables)
+    // Badges outils actifs (Lézard lourd / Objet sensoriel, non cliquables)
     const activeBadge = document.getElementById('activeToolBadge');
     const dropLizardBtn = document.getElementById('btnDropLizard');
     const sensoryPill = document.getElementById('sensoryActivePill');
     if (activeBadge && dropLizardBtn && sensoryPill) {
-        if (lvl.id === 1 && st.lizardEquipped) {
+        if (lvl.hasLizard && st.lizardEquipped) {
             const remLizard = Math.max(0, st.lizardTimer);
-            dropLizardBtn.textContent = `[R] 🦎 Lézard (${remLizard.toFixed(1)}s)`;
+            dropLizardBtn.textContent = `[R] 🦎 ${remLizard.toFixed(1)}s`;
             if (remLizard <= 1.5) {
                 dropLizardBtn.className = "doom-panel px-3 py-1 rounded-full border border-amber-400 text-amber-200 animate-pulse text-xs sm:text-sm font-bold shadow-lg whitespace-nowrap";
             } else {
@@ -331,13 +343,13 @@ function updateHUD() {
         } else {
             dropLizardBtn.classList.add('hidden');
         }
-        if (lvl.id === 1 && st.sensoryTimer > 0) {
-            sensoryPill.textContent = `🧸 Sensoriel ${st.sensoryTimer.toFixed(1)}s (fusil bloqué)`;
+        if (lvl.hasSensory && st.sensoryTimer > 0) {
+            sensoryPill.textContent = `🧸 ${st.sensoryTimer.toFixed(1)}s`;
             sensoryPill.classList.remove('hidden');
         } else {
             sensoryPill.classList.add('hidden');
         }
-        if (lvl.id === 1 && (st.lizardEquipped || st.sensoryTimer > 0)) {
+        if ((lvl.hasLizard && st.lizardEquipped) || (lvl.hasSensory && st.sensoryTimer > 0)) {
             activeBadge.classList.remove('hidden');
         } else {
             activeBadge.classList.add('hidden');
@@ -363,7 +375,7 @@ function updateHUD() {
         bossHpBar.style.width = `${progressPct}%`;
         bossHpBar.className = cfg.barClass;
         const roundIcon = gameState.currentRound === 1 ? (lvl.enemyIconR1 || '🟢') : (lvl.enemyIconR2 || '🔥');
-        bossHpText.textContent = `${roundIcon} ${gameState.bugsDefeated} / ${gameState.totalBugsToDefeat} ${lvl.enemyNounPlural}`;
+        bossHpText.textContent = `${roundIcon} ${gameState.bugsDefeated}/${gameState.totalBugsToDefeat}`;
     } else {
         const bossPct = gameState.bossMaxHp > 0
             ? Math.max(0, Math.round((gameState.bossHp / gameState.bossMaxHp) * 100))
@@ -420,6 +432,20 @@ function drawDoomGuyFace(heat, bossProx = 0) {
         faceCtx.fillRect(47, 34, 9, 7);
     }
 
+    const drawShieldBorder = () => {
+        if (gameState.invincibilityTimer > 0) {
+            const pulse = 0.55 + 0.45 * Math.sin(performance.now() * 0.018);
+            faceCtx.save();
+            faceCtx.strokeStyle = `rgba(34, 211, 238, ${pulse.toFixed(2)})`;
+            faceCtx.lineWidth = 4;
+            faceCtx.strokeRect(2, 2, faceCanvas.width - 4, faceCanvas.height - 4);
+            faceCtx.strokeStyle = `rgba(251, 191, 36, ${(pulse * 0.85).toFixed(2)})`;
+            faceCtx.lineWidth = 1.5;
+            faceCtx.strokeRect(4, 4, faceCanvas.width - 8, faceCanvas.height - 8);
+            faceCtx.restore();
+        }
+    };
+
     if (isKnocked) {
         // Yeux en X / étourdis et petites étoiles jaunes
         faceCtx.strokeStyle = '#0f172a';
@@ -446,6 +472,7 @@ function drawDoomGuyFace(heat, bossProx = 0) {
             const sy = 9 + Math.sin(t + off) * 3;
             faceCtx.fillRect(sx - 2, sy - 2, 4, 4);
         });
+        drawShieldBorder();
         return;
     }
 
@@ -530,6 +557,7 @@ function drawDoomGuyFace(heat, bossProx = 0) {
         faceCtx.arc(66, 26, 5, 0, Math.PI * 2);
         faceCtx.fill();
     }
+    drawShieldBorder();
 }
 
 /***********************************************************************
@@ -538,8 +566,9 @@ function drawDoomGuyFace(heat, bossProx = 0) {
 const BLOCKING_MODAL_IDS = [
     'bugCardModal',
     'cryoExerciseModal',
+    'angerPreventionModal',
     'angerAwarenessModal',
-    'level2IntroModal',
+    'level3IntroModal',
     'helpModal',
     'roundTransitionModal',
     'victoryModal',
@@ -573,6 +602,7 @@ function showPointerLockOverlay() {
     if (gameState.pointerLockUnavailable) return;
     if (hasAnyBlockingModalOpen() || gameState.wheelOpen) return;
     gameState.paused = true;
+    gameState.invincibilityTimer = Math.max(gameState.invincibilityTimer, 2.0);
     clearInputKeys();
     const overlay = document.getElementById('pointerLockOverlay');
     if (overlay) overlay.classList.remove('hidden');
@@ -612,6 +642,7 @@ function capturePointer() {
 function pauseForModal() {
     gameState.paused = true;
     gameState.wheelOpen = false;
+    gameState.invincibilityTimer = Math.max(gameState.invincibilityTimer, 2.0);
     const wheelModal = document.getElementById('internalWheelModal');
     if (wheelModal) wheelModal.classList.add('hidden');
     const wheelFeedback = document.getElementById('wheelFeedback');
@@ -632,6 +663,7 @@ function resumeGameplayAndCapture() {
 
     gameState.wheelOpen = false;
     gameState.paused = false;
+    gameState.invincibilityTimer = 2.0;
     canvas.focus();
     updateHUD();
     if (!gameState.paused && !hasAnyBlockingModalOpen()) {
@@ -642,6 +674,7 @@ function resumeGameplayAndCapture() {
 function syncLevelDOM() {
     const lvl = getActiveLevel();
     document.body.classList.toggle('level-2', lvl.id === 2);
+    document.body.classList.toggle('level-3', lvl.id === 3);
     if (lvl.headerTitle) {
         document.title = lvl.headerTitle;
     }
@@ -649,9 +682,11 @@ function syncLevelDOM() {
     const levelBadgeEl = document.getElementById('levelBadge');
     if (levelBadgeEl) {
         levelBadgeEl.textContent = lvl.shortBadge;
-        levelBadgeEl.className = lvl.id === 2
+        levelBadgeEl.className = lvl.id === 3
             ? 'bg-sky-800 text-sky-100 border border-sky-400 px-2 py-0.5 rounded font-pixel text-[9px] sm:text-[10px] tracking-wider shadow whitespace-nowrap'
-            : 'bg-red-700 text-amber-200 border border-amber-400 px-2 py-0.5 rounded font-pixel text-[10px] sm:text-xs tracking-wider shadow whitespace-nowrap';
+            : (lvl.id === 2
+                ? 'bg-orange-700 text-amber-100 border border-orange-300 px-2 py-0.5 rounded font-pixel text-[9px] sm:text-[10px] tracking-wider shadow whitespace-nowrap'
+                : 'bg-red-700 text-amber-200 border border-amber-400 px-2 py-0.5 rounded font-pixel text-[10px] sm:text-xs tracking-wider shadow whitespace-nowrap');
     }
 
     const cardBtn = document.getElementById('btnDrawBugCard');
@@ -659,16 +694,27 @@ function syncLevelDOM() {
         cardBtn.textContent = lvl.cardButtonLabel || '🃏 Carte Bug';
     }
 
-    const switchBtn = document.getElementById('btnSwitchLevelWheel');
-    if (switchBtn) {
-        switchBtn.textContent = lvl.id === 2 ? '🏫 Niveau 1 (Classe)' : '🌳 Niveau 2 (Cour)';
-    }
+    const switchBtns = [
+        { el: document.getElementById('btnSwitchLevel1'), id: 1 },
+        { el: document.getElementById('btnSwitchLevel2'), id: 2 },
+        { el: document.getElementById('btnSwitchLevel3'), id: 3 }
+    ];
+    switchBtns.forEach(({ el, id }) => {
+        if (!el) return;
+        const isCurrent = lvl.id === id;
+        el.disabled = isCurrent;
+        el.className = isCurrent
+            ? 'doom-btn px-2.5 py-1.5 rounded text-emerald-200 bg-emerald-900/90 border border-emerald-400 text-xs sm:text-sm font-bold flex items-center gap-1 cursor-default shadow-inner'
+            : 'doom-btn px-2.5 py-1.5 rounded text-sky-300 hover:text-white text-xs sm:text-sm font-bold flex items-center gap-1';
+    });
 
     const bossOverlay = document.getElementById('bossBlueOverlay');
     if (bossOverlay) {
         bossOverlay.className = lvl.bossAuraType === 'bell'
             ? 'absolute inset-0 pointer-events-none z-10 bell-overload-vignette opacity-0 transition-opacity duration-150'
-            : 'absolute inset-0 pointer-events-none z-10 boss-blue-vignette opacity-0 transition-opacity duration-150';
+            : (lvl.bossAuraType === 'gym'
+                ? 'absolute inset-0 pointer-events-none z-10 gym-overload-vignette opacity-0 transition-opacity duration-150'
+                : 'absolute inset-0 pointer-events-none z-10 boss-blue-vignette opacity-0 transition-opacity duration-150');
     }
 
     const doubtContainer = document.getElementById('selfDoubtOverlay');
@@ -677,7 +723,7 @@ function syncLevelDOM() {
         lvl.bossAuraThoughts.forEach((item) => {
             const span = document.createElement('span');
             span.dataset.minProx = String(item.minProx);
-            span.className = `doubt-tag opacity-0 scale-90 absolute ${item.posClass} ${item.borderClass} rounded-full ${item.sizeClass}`;
+            span.className = `doubt-tag opacity-0 scale-90 absolute ${item.posClass} ${item.textClass || ''} ${item.sizeClass}`;
             span.textContent = item.text;
             doubtContainer.appendChild(span);
         });
@@ -685,46 +731,56 @@ function syncLevelDOM() {
 }
 
 window.selectLevelInGuide = function(levelId) {
-    const targetId = levelId === 2 ? 2 : 1;
+    const targetId = levelId === 3 ? 3 : (levelId === 2 ? 2 : 1);
     window._selectedGuideLevel = targetId;
 
     const tab1 = document.getElementById('btnSelectGuideL1');
     const tab2 = document.getElementById('btnSelectGuideL2');
+    const tab3 = document.getElementById('btnSelectGuideL3');
     const content1 = document.getElementById('guideContentLevel1');
     const content2 = document.getElementById('guideContentLevel2');
+    const content3 = document.getElementById('guideContentLevel3');
     const titleEl = document.getElementById('helpModalTitle');
     const emojiEl = document.getElementById('helpModalEmoji');
     const badgeEl = document.getElementById('helpModalBadge');
 
-    if (tab1 && tab2) {
-        tab1.className = targetId === 1
-            ? 'level-tab-active flex-1 py-2 px-3 rounded-lg font-pixel text-[10px] sm:text-xs transition'
-            : 'level-tab-inactive flex-1 py-2 px-3 rounded-lg font-pixel text-[10px] sm:text-xs transition';
-        tab2.className = targetId === 2
-            ? 'level-tab-active flex-1 py-2 px-3 rounded-lg font-pixel text-[10px] sm:text-xs transition'
-            : 'level-tab-inactive flex-1 py-2 px-3 rounded-lg font-pixel text-[10px] sm:text-xs transition';
-    }
+    [
+        { el: tab1, id: 1 },
+        { el: tab2, id: 2 },
+        { el: tab3, id: 3 }
+    ].forEach(({ el, id }) => {
+        if (!el) return;
+        el.className = targetId === id
+            ? 'level-tab-active flex-1 py-1.5 px-2 rounded-lg font-pixel text-[9px] sm:text-[10px] transition'
+            : 'level-tab-inactive flex-1 py-1.5 px-2 rounded-lg font-pixel text-[9px] sm:text-[10px] transition';
+    });
 
     if (content1) content1.classList.toggle('hidden', targetId !== 1);
     if (content2) content2.classList.toggle('hidden', targetId !== 2);
+    if (content3) content3.classList.toggle('hidden', targetId !== 3);
 
-    if (targetId === 2) {
-        if (badgeEl) badgeEl.textContent = 'NIVEAU 2 · MOYENS INTERNES';
-        if (titleEl) titleEl.textContent = 'HYDRO-DOOM : LA COUR DE RÉCRÉ';
+    if (targetId === 3) {
+        if (badgeEl) badgeEl.textContent = 'NIVEAU 3';
+        if (titleEl) titleEl.textContent = 'LA COUR DE RÉCRÉ';
         if (emojiEl) emojiEl.textContent = '🌳🪁🔔';
+    } else if (targetId === 2) {
+        if (badgeEl) badgeEl.textContent = 'NIVEAU 2';
+        if (titleEl) titleEl.textContent = 'LE GYMNASE';
+        if (emojiEl) emojiEl.textContent = '🏀🦎🧸';
     } else {
-        if (badgeEl) badgeEl.textContent = 'FEU = FÂCHÉ';
-        if (titleEl) titleEl.textContent = 'HYDRO-DOOM : MA SALLE DE CLASSE';
+        if (badgeEl) badgeEl.textContent = 'NIVEAU 1';
+        if (titleEl) titleEl.textContent = 'MA SALLE DE CLASSE';
         if (emojiEl) emojiEl.textContent = '🔫💧🏫';
     }
 };
 
 window.switchLevel = function(levelId, opts = {}) {
-    const targetId = levelId === 2 ? 2 : 1;
+    const targetId = levelId === 3 ? 3 : (levelId === 2 ? 2 : 1);
     gameState.activeLevelId = targetId;
     window._selectedGuideLevel = targetId;
-    if (targetId === 2 && !opts.skipIntro) {
-        gameState.level2IntroCompleted = false;
+    gameState.preventionAskedByLevel[targetId] = false;
+    if (LEVELS[targetId].requiresIntroModal && !opts.skipIntro) {
+        gameState.level3IntroCompleted = false;
     }
 
     LEVELS[targetId].buildTextures();
@@ -740,15 +796,112 @@ window.switchLevel = function(levelId, opts = {}) {
     startRound(1);
     updateHUD();
 
-    if (targetId === 2 && !gameState.level2IntroCompleted) {
-        openLevel2IntroModal();
+    if (LEVELS[targetId].requiresIntroModal && !gameState.level3IntroCompleted) {
+        openLevel3IntroModal();
     } else {
         showArenaToast(getActiveRoundsConfig()[1].startToast);
         resumeGameplayAndCapture();
     }
 };
 
+const WORKSHOP_PROFILE_KEY = 'hydrodoom_workshop_profile_v1';
+
+function loadWorkshopProfile() {
+    const fallback = {
+        completedLevels: [],
+        preferredByLevel: {},
+        totalInternalUsed: 0,
+        totalExternalUsed: 0
+    };
+    try {
+        const raw = localStorage.getItem(WORKSHOP_PROFILE_KEY);
+        if (!raw) return fallback;
+        const parsed = JSON.parse(raw);
+        return {
+            completedLevels: Array.isArray(parsed.completedLevels) ? parsed.completedLevels : [],
+            preferredByLevel: parsed.preferredByLevel && typeof parsed.preferredByLevel === 'object' ? parsed.preferredByLevel : {},
+            totalInternalUsed: Number(parsed.totalInternalUsed) || 0,
+            totalExternalUsed: Number(parsed.totalExternalUsed) || 0
+        };
+    } catch (_) {
+        return fallback;
+    }
+}
+
+function saveWorkshopProfile(profile) {
+    try {
+        localStorage.setItem(WORKSHOP_PROFILE_KEY, JSON.stringify(profile));
+    } catch (_) {}
+}
+
+window.recordWorkshopPreference = function(levelId, toolLabel) {
+    const profile = loadWorkshopProfile();
+    profile.preferredByLevel[String(levelId)] = toolLabel;
+    saveWorkshopProfile(profile);
+    renderHelpToolboxSummary();
+};
+
+function recordWorkshopVictory(levelId, internalCount, externalCount) {
+    const profile = loadWorkshopProfile();
+    if (!profile.completedLevels.includes(levelId)) {
+        profile.completedLevels.push(levelId);
+        profile.completedLevels.sort((a, b) => a - b);
+    }
+    profile.totalInternalUsed += internalCount || 0;
+    profile.totalExternalUsed += externalCount || 0;
+    saveWorkshopProfile(profile);
+    renderHelpToolboxSummary();
+    return profile;
+}
+
+window.resetWorkshopProfile = function() {
+    try {
+        localStorage.removeItem(WORKSHOP_PROFILE_KEY);
+    } catch (_) {}
+    renderHelpToolboxSummary();
+    showArenaToast('🔄 Coffre à outils réinitialisé pour le prochain élève.');
+};
+
+function renderWorkshopToolboxHTML(profile) {
+    const p = profile || loadWorkshopProfile();
+    const badges = [1, 2, 3].map((id) => {
+        const done = p.completedLevels.includes(id);
+        const icon = id === 1 ? '🏫 N1' : (id === 2 ? '🏀 N2' : '🌳 N3');
+        return `<span class="px-2 py-0.5 rounded text-xs font-bold ${done ? 'bg-emerald-800 text-emerald-100 border border-emerald-400' : 'bg-stone-800 text-stone-400 border border-stone-700'}">${icon} ${done ? '✓' : '○'}</span>`;
+    }).join(' ');
+
+    const prefs = [
+        { id: '1', place: '🏫 Classe' },
+        { id: '2', place: '🏀 Gymnase' },
+        { id: '3', place: '🌳 Cour' }
+    ].map(({ id, place }) => {
+        const chosen = p.preferredByLevel[id];
+        return `<div class="text-xs sm:text-sm text-stone-200"><strong>${place} :</strong> <span class="${chosen ? 'text-amber-300 font-bold' : 'text-stone-500 italic'}">${chosen || 'À découvrir'}</span></div>`;
+    }).join('');
+
+    return `
+        <div class="doom-inset p-3 rounded-lg border border-cyan-500/40 text-left space-y-2">
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+                <span class="font-pixel text-[10px] text-cyan-300">🧰 MON COFFRE À OUTILS</span>
+                <div class="flex gap-1">${badges}</div>
+            </div>
+            <div class="space-y-0.5">${prefs}</div>
+            <div class="text-xs text-cyan-200 pt-1 border-t border-stone-700/70 flex justify-between">
+                <span>🧠 Internes : <strong>${p.totalInternalUsed}</strong></span>
+                <span>🛠️ Externes : <strong>${p.totalExternalUsed}</strong></span>
+            </div>
+        </div>
+    `;
+}
+
+function renderHelpToolboxSummary() {
+    const el = document.getElementById('helpToolboxSummary');
+    if (!el) return;
+    el.innerHTML = renderWorkshopToolboxHTML(loadWorkshopProfile());
+}
+
 function triggerVictory() {
+    if (typeof stopBossIntro === 'function') stopBossIntro();
     pauseForModal();
     gameState.bossProximity = 0;
     gameState.bossDistance = Infinity;
@@ -757,31 +910,47 @@ function triggerVictory() {
     sfx.playVictoryFanfare();
 
     const lvl = getActiveLevel();
+    const profile = recordWorkshopVictory(lvl.id, gameState.cardsUsedCount, gameState.toolsUsedCount);
     const statsEl = document.getElementById('victoryStats');
     if (statsEl) {
-        const enemiesLabel = lvl.id === 2
-            ? '😰 <strong>Inquiétudes apaisées :</strong>'
-            : '👾 <strong>Total Bugs dissous :</strong>';
-        const knockdownRow = lvl.id === 2
-            ? `<div>💫 <strong>Chutes surmontées :</strong> ${gameState.knockdownsSurvived}</div>`
+        const enemiesLabel = lvl.id === 3
+            ? '😰 <strong>Apaisées :</strong>'
+            : (lvl.id === 2
+                ? '🏀 <strong>Défis :</strong>'
+                : '👾 <strong>Bugs :</strong>');
+        const knockdownRow = lvl.hasKnockdownStats
+            ? `<div>💫 <strong>Chutes :</strong> ${gameState.knockdownsSurvived}</div>`
             : '';
         statsEl.innerHTML = `
-            <div>🏁 <strong>Rounds terminés :</strong> ${gameState.totalRounds} / ${gameState.totalRounds}</div>
-            <div>${enemiesLabel} ${gameState.totalBugsDefeatedAllRounds}</div>
-            ${lvl.bossVictoryLine}
-            <div>🧠 <strong>Moyens internes utilisés :</strong> ${gameState.cardsUsedCount}</div>
-            <div>${lvl.toolsVictoryLabel} ${gameState.toolsUsedCount}</div>
-            ${knockdownRow}
-            <div>🌡️ <strong>Température finale :</strong> ${Math.round(20 + gameState.overheat * 0.8)}°C</div>
+            <div class="grid grid-cols-2 gap-1.5 text-sm sm:text-base text-left mb-3">
+                <div>🏁 <strong>Rounds :</strong> ${gameState.totalRounds}/${gameState.totalRounds}</div>
+                <div>${enemiesLabel} ${gameState.totalBugsDefeatedAllRounds}</div>
+                ${lvl.bossVictoryLine}
+                <div>🧠 <strong>Internes :</strong> ${gameState.cardsUsedCount}</div>
+                <div>${lvl.toolsVictoryLabel} ${gameState.toolsUsedCount}</div>
+                ${knockdownRow}
+                <div>🌡️ <strong>Fin :</strong> ${Math.round(20 + gameState.overheat * 0.8)}°C</div>
+            </div>
+            ${renderWorkshopToolboxHTML(profile)}
         `;
     }
 
-    const btnGoL2 = document.getElementById('btnGoLevel2');
+    const btnGoNext = document.getElementById('btnGoNextLevel');
     const btnBackL1 = document.getElementById('btnBackLevel1');
     const btnReplay = document.getElementById('btnReplayVictory');
-    if (btnGoL2) btnGoL2.classList.toggle('hidden', lvl.id === 2);
-    if (btnBackL1) btnBackL1.classList.toggle('hidden', lvl.id !== 2);
-    if (btnReplay) btnReplay.classList.toggle('hidden', lvl.id === 1);
+    if (btnGoNext) {
+        if (lvl.id === 1) {
+            btnGoNext.textContent = '🏀 NIVEAU 2';
+            btnGoNext.classList.remove('hidden');
+        } else if (lvl.id === 2) {
+            btnGoNext.textContent = '🌳 NIVEAU 3';
+            btnGoNext.classList.remove('hidden');
+        } else {
+            btnGoNext.classList.add('hidden');
+        }
+    }
+    if (btnBackL1) btnBackL1.classList.toggle('hidden', lvl.id !== 3);
+    if (btnReplay) btnReplay.classList.remove('hidden');
 
     const victoryModal = document.getElementById('victoryModal');
     if (victoryModal) {
@@ -790,14 +959,17 @@ function triggerVictory() {
 }
 
 function resetPlayerAndStationsState() {
+    if (typeof stopBossIntro === 'function') stopBossIntro();
     document.getElementById('victoryModal').classList.add('hidden');
     document.getElementById('gameOverModal').classList.add('hidden');
     document.getElementById('roundTransitionModal').classList.add('hidden');
     document.getElementById('overheatLockBanner').classList.add('hidden');
     document.getElementById('cryoExerciseModal').classList.add('hidden');
+    const prevModal = document.getElementById('angerPreventionModal');
+    if (prevModal) prevModal.classList.add('hidden');
     document.getElementById('angerAwarenessModal').classList.add('hidden');
-    const l2Intro = document.getElementById('level2IntroModal');
-    if (l2Intro) l2Intro.classList.add('hidden');
+    const l3Intro = document.getElementById('level3IntroModal');
+    if (l3Intro) l3Intro.classList.add('hidden');
     document.getElementById('bugCardModal').classList.add('hidden');
     document.getElementById('internalWheelModal').classList.add('hidden');
     document.getElementById('pointerLockOverlay').classList.add('hidden');
@@ -820,10 +992,12 @@ function resetPlayerAndStationsState() {
     gameState.knockdownTimer = 0;
     gameState.knockdownDuration = 0;
     gameState.knockdownImmunity = 0;
+    gameState.invincibilityTimer = 0;
     gameState.bossProximity = 0;
     gameState.bossDistance = Infinity;
     gameState.waterParticles = [];
     gameState.bossProjectiles = [];
+    gameState.bellWaves = [];
     gameState.internalCooldowns = { breath: 0, pressure: 0, thought: 0, countdown: 0 };
     gameState.internalVariantIndex = { thought: 0 };
 
@@ -841,6 +1015,9 @@ function resetPlayerAndStationsState() {
     gameState.player.shootAnim = 0;
     gameState.player.knockbackX = 0;
     gameState.player.knockbackY = 0;
+    gameState.player.jumpZ = 0;
+    gameState.player.jumpVz = 0;
+    gameState.player.jumpBuffer = 0;
     clearInputKeys();
 }
 
@@ -851,17 +1028,16 @@ window.retryCurrentRound = function() {
     gameState.totalBugsDefeatedAllRounds = gameState.bugsDefeatedBeforeCurrentRound;
     resetPlayerAndStationsState();
     startRound(roundToRetry);
-    if (roundToRetry === 3) {
-        if (lvl.id === 2) sfx.playSchoolBellToll();
-        else sfx.playBossEntrance();
+    if (roundToRetry !== 3) {
+        showArenaToast(roundsCfg[roundToRetry].startToast);
     }
-    showArenaToast(roundsCfg[roundToRetry].startToast);
     resumeGameplayAndCapture();
 };
 
 window.resetGame = function() {
     const lvl = getActiveLevel();
     const roundsCfg = getActiveRoundsConfig();
+    gameState.preventionAskedByLevel[gameState.activeLevelId] = false;
     gameState.totalBugsDefeatedAllRounds = 0;
     gameState.bugsDefeatedBeforeCurrentRound = 0;
     gameState.cardsUsedCount = 0;
@@ -881,8 +1057,8 @@ window.closeHelpModal = function() {
         switchLevel(chosenId);
         return;
     }
-    if (gameState.activeLevelId === 2 && !gameState.level2IntroCompleted) {
-        openLevel2IntroModal();
+    if (getActiveLevel().requiresIntroModal && !gameState.level3IntroCompleted) {
+        openLevel3IntroModal();
         return;
     }
     if (gameState.currentRound === 1 && gameState.bugsDefeated === 0 && gameState.overheat === 0) {

@@ -13,7 +13,7 @@ function drawWaterGunHUD(w, h) {
     const bobY = Math.abs(Math.sin(p.walkBob)) * 6 + (p.shootAnim * 13) + (isBoiling ? (Math.random() - 0.5) * 5.5 : 0);
 
     const gunCenterX = w * 0.5 + bobX;
-    const gunBottomY = h + bobY + 8;
+    const gunBottomY = h + bobY + 8 + (p.jumpZ || 0) * 28;
 
     // Palette dynamique selon la température
     let waterTop = '#67e8f9';
@@ -466,10 +466,10 @@ function drawWaterGunHUD(w, h) {
     if (isBoiling) {
         const blink = Math.floor(nowMs / 180) % 2 === 0;
         ctx.fillStyle = blink ? '#fef08a' : '#ef4444';
-        ctx.fillText('🔥 100°C BOUT!', gunCenterX, lcdY + 11.5);
+        ctx.fillText('🔥 100°C', gunCenterX, lcdY + 11.5);
     } else {
         ctx.fillStyle = accentColor;
-        ctx.fillText(`HYDRO ${tempC}°C`, gunCenterX, lcdY + 11.5);
+        ctx.fillText(`${tempC}°C`, gunCenterX, lcdY + 11.5);
     }
 
     // Barre de chauffe à 8 segments LED
@@ -484,6 +484,26 @@ function drawWaterGunHUD(w, h) {
         const sy = lcdY + 16;
         ctx.fillStyle = s < litSegs ? segColors[s] : 'rgba(51, 65, 85, 0.55)';
         ctx.fillRect(sx, sy, segW, 5.5);
+    }
+
+    // 10. HITMARKER CYAN AU CENTRE DU RÉTICULE LORS D'UN IMPACT
+    if (gameState.hitmarkerTimer > 0) {
+        const alpha = Math.min(1, gameState.hitmarkerTimer / 0.14);
+        const cx = canvas.width * 0.5;
+        const cy = canvas.height * 0.5;
+        const inner = 6;
+        const outer = 13;
+        ctx.save();
+        ctx.strokeStyle = `rgba(34, 211, 238, ${alpha.toFixed(2)})`;
+        ctx.lineWidth = 2.6;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(cx - outer, cy - outer); ctx.lineTo(cx - inner, cy - inner);
+        ctx.moveTo(cx + outer, cy - outer); ctx.lineTo(cx + inner, cy - inner);
+        ctx.moveTo(cx - outer, cy + outer); ctx.lineTo(cx - inner, cy + inner);
+        ctx.moveTo(cx + outer, cy + outer); ctx.lineTo(cx + inner, cy + inner);
+        ctx.stroke();
+        ctx.restore();
     }
 
     ctx.restore();

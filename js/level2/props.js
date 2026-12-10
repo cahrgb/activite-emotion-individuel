@@ -1,317 +1,128 @@
 /***********************************************************************
- * DÉCORS 3D, SOL GRAVIER/ASPHALTE & BALANÇOIRES DE LA COUR (NIVEAU 2)
+ * DÉCORS 3D, PARQUET, PANIER DE BALLONS & OUTILS DU GYMNASE (NIVEAU 2)
  ***********************************************************************/
 
-function drawCourtyardProp(ctx, propId, phase, ent = null) {
+function drawGymProp(ctx, propId, phase, ent = null) {
+    if (propId === 'water_bottles' || propId === 'sensory_bin' || propId === 'weighted_lizard') {
+        drawClassroomProp(ctx, propId, phase, ent);
+        return;
+    }
+
     ctx.save();
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
 
-    if (propId === 'courtyard_swings') {
-        const sw = gameState.swingState;
-        const kPhase = sw.kidsPhase || phase;
+    if (propId === 'basketball_rack') {
+        const count = (ent && ent.isPreview) ? 3 : (gameState.gymState ? gameState.gymState.rackCount : 3);
 
-        // Ombre portée sur le gravier
+        // Ombre portée
         ctx.fillStyle = 'rgba(15, 23, 42, 0.28)';
         ctx.beginPath();
-        ctx.ellipse(0, 44, 46, 7, 0, 0, Math.PI * 2);
+        ctx.ellipse(0, 46, 38, 6, 0, 0, Math.PI * 2);
         ctx.fill();
 
-        // 3 pieds en A gris métallisé (gauche, milieu, droite) comme sur la photo
-        const aFrames = [-38, 0, 38];
-        aFrames.forEach((ax) => {
-            ctx.strokeStyle = '#64748b';
-            ctx.lineWidth = 4.6;
+        // Roulettes noires
+        [-24, 24].forEach((wx) => {
+            ctx.fillStyle = '#0f172a';
             ctx.beginPath();
-            ctx.moveTo(ax - 9, 43);
-            ctx.lineTo(ax, -32);
-            ctx.lineTo(ax + 9, 43);
-            ctx.stroke();
-
-            ctx.strokeStyle = '#cbd5e1';
-            ctx.lineWidth = 2.0;
-            ctx.beginPath();
-            ctx.moveTo(ax - 8, 43);
-            ctx.lineTo(ax, -32);
-            ctx.lineTo(ax + 8, 43);
-            ctx.stroke();
+            ctx.arc(wx, 43, 5, 0, Math.PI * 2);
+            ctx.fill();
         });
 
-        // Barre transversale rouge et raccords rouges des A-frames
-        ctx.strokeStyle = '#991b1b';
-        ctx.lineWidth = 7;
-        ctx.beginPath();
-        ctx.moveTo(-42, -32);
-        ctx.lineTo(42, -32);
-        ctx.stroke();
-
-        ctx.strokeStyle = '#ef4444';
-        ctx.lineWidth = 4;
-        ctx.beginPath();
-        ctx.moveTo(-42, -32);
-        ctx.lineTo(42, -32);
-        ctx.stroke();
-
-        aFrames.forEach((ax) => {
-            ctx.fillStyle = '#dc2626';
-            ctx.strokeStyle = '#7f1d1d';
-            ctx.lineWidth = 1.4;
+        // Ballons disponibles à l'intérieur du chariot
+        const ballOffsets = [-16, 0, 16];
+        for (let i = 0; i < Math.min(3, count); i++) {
+            const bx = ballOffsets[i];
+            const by = i === 1 ? -6 : -2;
+            ctx.fillStyle = '#f97316';
+            ctx.strokeStyle = '#0f172a';
+            ctx.lineWidth = 2.2;
             ctx.beginPath();
-            ctx.arc(ax, -32, 4.2, 0, Math.PI * 2);
+            ctx.arc(bx, by, 13, 0, Math.PI * 2);
             ctx.fill();
             ctx.stroke();
-        });
 
-        // 4 balançoires (2 par travée) : occupées la majorité du temps par des enfants animés
-        const seats = [
-            { x: -27, shirt: '#3b82f6', hair: '#451a03', hasKid: true },
-            { x: -12, shirt: '#22c55e', hair: '#92400e', hasKid: true },
-            { x: 12,  shirt: '#f59e0b', hair: '#1e293b', hasKid: sw.occupied },
-            { x: 27,  shirt: '#ec4899', hair: '#78350f', hasKid: true }
-        ];
-
-        seats.forEach((seat, idx) => {
-            const swingOffset = seat.hasKid
-                ? Math.sin(kPhase + idx * 1.45) * 9.5
-                : Math.sin(phase * 0.8 + idx) * 1.2;
-            const seatY = 18 - Math.abs(swingOffset) * 0.35;
-            const seatX = seat.x + swingOffset * 0.42;
-
-            // Halo cyan pulsant si cette place est libre !
-            if (!seat.hasKid) {
-                const pulse = 0.5 + 0.5 * Math.sin(phase * 3.5);
-                ctx.fillStyle = `rgba(34, 211, 238, ${(0.22 + pulse * 0.25).toFixed(2)})`;
-                ctx.beginPath();
-                ctx.ellipse(seatX, seatY, 12, 16, 0, 0, Math.PI * 2);
-                ctx.fill();
-            }
-
-            // Chaînes argentées
-            ctx.strokeStyle = '#cbd5e1';
-            ctx.lineWidth = 1.6;
+            // Nervures noires du ballon
+            ctx.strokeStyle = '#7c2d12';
+            ctx.lineWidth = 1.4;
             ctx.beginPath();
-            ctx.moveTo(seat.x - 3.5, -31);
-            ctx.lineTo(seatX - 3.5, seatY);
-            ctx.moveTo(seat.x + 3.5, -31);
-            ctx.lineTo(seatX + 3.5, seatY);
+            ctx.moveTo(bx - 12, by);
+            ctx.lineTo(bx + 12, by);
+            ctx.moveTo(bx, by - 12);
+            ctx.lineTo(bx, by + 12);
             ctx.stroke();
+        }
 
-            // Siège noir
-            ctx.fillStyle = seat.hasKid ? '#0f172a' : '#22d3ee';
-            ctx.strokeStyle = '#0f172a';
-            ctx.lineWidth = 1.2;
-            ctx.fillRect(seatX - 5.5, seatY, 11, 3.2);
-            ctx.strokeRect(seatX - 5.5, seatY, 11, 3.2);
+        // Cage métallique orange/grise du panier roulant
+        ctx.strokeStyle = '#1e293b';
+        ctx.lineWidth = 3.2;
+        ctx.strokeRect(-30, -4, 60, 42);
 
-            // Enfant animé qui se balance
-            if (seat.hasKid) {
-                // Jambes tendues/pliées
-                ctx.strokeStyle = '#1e3a8a';
-                ctx.lineWidth = 2.8;
-                ctx.beginPath();
-                ctx.moveTo(seatX - 2, seatY + 2);
-                ctx.lineTo(seatX - 2 + swingOffset * 0.4, seatY + 12);
-                ctx.moveTo(seatX + 2, seatY + 2);
-                ctx.lineTo(seatX + 2 + swingOffset * 0.4, seatY + 12);
-                ctx.stroke();
-
-                // Chandail coloré
-                ctx.fillStyle = seat.shirt;
-                ctx.strokeStyle = '#0f172a';
-                ctx.lineWidth = 1.3;
-                ctx.beginPath();
-                ctx.roundRect(seatX - 4.5, seatY - 12, 9, 12, 3);
-                ctx.fill();
-                ctx.stroke();
-
-                // Tête + cheveux/casquette
-                ctx.fillStyle = '#fdba74';
-                ctx.beginPath();
-                ctx.arc(seatX, seatY - 16.5, 4.3, 0, Math.PI * 2);
-                ctx.fill();
-                ctx.stroke();
-
-                ctx.fillStyle = seat.hair;
-                ctx.beginPath();
-                ctx.arc(seatX, seatY - 18, 4.2, Math.PI, Math.PI * 2);
-                ctx.fill();
-            }
-        });
-
-        // Étiquette d'état au-dessus du portique
-        ctx.fillStyle = sw.occupied ? 'rgba(127, 29, 29, 0.88)' : 'rgba(8, 51, 68, 0.92)';
-        ctx.strokeStyle = sw.occupied ? '#fca5a5' : '#22d3ee';
-        ctx.lineWidth = 1.5;
+        ctx.strokeStyle = '#94a3b8';
+        ctx.lineWidth = 2.0;
+        for (let gx = -20; gx <= 20; gx += 10) {
+            ctx.beginPath();
+            ctx.moveTo(gx, -4);
+            ctx.lineTo(gx, 38);
+            ctx.stroke();
+        }
         ctx.beginPath();
-        ctx.roundRect(-24, -47, 48, 12, 4);
-        ctx.fill();
-        ctx.stroke();
-        ctx.fillStyle = sw.occupied ? '#fecaca' : '#67e8f9';
-        ctx.font = 'bold 7px monospace';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(sw.occupied ? 'OCCUPÉ' : '✨ LIBRE !', 0, -41);
-    } else if (propId === 'play_canopy') {
-        // Toit bleu et barreau d'arche du module de jeux (comme à gauche sur la photo)
-        ctx.fillStyle = '#1d4ed8';
-        ctx.strokeStyle = '#0f172a';
-        ctx.lineWidth = 2.4;
-        ctx.beginPath();
-        ctx.moveTo(-36, 40);
-        ctx.lineTo(-24, 6);
-        ctx.lineTo(24, 6);
-        ctx.lineTo(36, 40);
-        ctx.closePath();
-        ctx.fill();
+        ctx.moveTo(-30, 14);
+        ctx.lineTo(30, 14);
         ctx.stroke();
 
-        // Toit jaune/bleu
+        // Barre de dessus bleue
         ctx.fillStyle = '#2563eb';
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 2;
+        ctx.fillRect(-33, -7, 66, 6);
+        ctx.strokeRect(-33, -7, 66, 6);
+    } else if (propId === 'gym_cone') {
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.24)';
         ctx.beginPath();
-        ctx.moveTo(-40, 12);
-        ctx.lineTo(0, -26);
-        ctx.lineTo(40, 12);
+        ctx.ellipse(0, 46, 22, 4.5, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#f97316';
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.moveTo(-6, -18);
+        ctx.lineTo(6, -18);
+        ctx.lineTo(18, 40);
+        ctx.lineTo(-18, 40);
         ctx.closePath();
         ctx.fill();
         ctx.stroke();
 
-        ctx.fillStyle = '#facc15';
-        ctx.fillRect(-16, 16, 32, 8);
-        ctx.strokeRect(-16, 16, 32, 8);
-    } else if (propId === 'flagpole_mast') {
-        // Grand mât métallique au-dessus de l'angle gauche de l'école
-        ctx.fillStyle = 'rgba(15, 23, 42, 0.25)';
-        ctx.beginPath();
-        ctx.ellipse(0, 44, 8, 3, 0, 0, Math.PI * 2);
-        ctx.fill();
-
-        ctx.strokeStyle = '#e2e8f0';
-        ctx.lineWidth = 3.5;
-        ctx.beginPath();
-        ctx.moveTo(0, 44);
-        ctx.lineTo(0, -46);
-        ctx.stroke();
-
-        // Traverse d'antenne en croix comme sur la photo
-        ctx.lineWidth = 2.5;
-        ctx.beginPath();
-        ctx.moveTo(-10, -34);
-        ctx.lineTo(10, -34);
-        ctx.stroke();
-    } else if (propId === 'courtyard_tree') {
-        ctx.fillStyle = 'rgba(15, 23, 42, 0.30)';
-        ctx.beginPath();
-        ctx.ellipse(0, 44, 24, 6, 0, 0, Math.PI * 2);
-        ctx.fill();
-
-        // Tronc
-        ctx.fillStyle = '#5c4033';
-        ctx.strokeStyle = '#1c1917';
-        ctx.lineWidth = 2;
-        ctx.fillRect(-6, 4, 12, 40);
-        ctx.strokeRect(-6, 4, 12, 40);
-
-        // Feuillage vert touffu
-        ctx.fillStyle = '#14532d';
-        ctx.beginPath();
-        ctx.arc(0, -10, 26, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = '#166534';
-        ctx.beginPath();
-        ctx.arc(-14, -4, 18, 0, Math.PI * 2);
-        ctx.arc(14, -4, 18, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = '#22c55e';
-        ctx.beginPath();
-        ctx.arc(-4, -18, 16, 0, Math.PI * 2);
-        ctx.fill();
-    } else if (propId === 'yard_bin') {
-        ctx.fillStyle = '#475569';
-        ctx.strokeStyle = '#0f172a';
-        ctx.lineWidth = 2.4;
-        ctx.beginPath();
-        ctx.roundRect(-16, -6, 32, 48, 5);
-        ctx.fill();
-        ctx.stroke();
-        ctx.fillStyle = '#1e293b';
-        ctx.fillRect(-18, -10, 36, 8);
-        ctx.strokeRect(-18, -10, 36, 8);
+        ctx.fillStyle = '#f8fafc';
+        ctx.fillRect(-10, 6, 20, 10);
+        ctx.fillStyle = '#ea580c';
+        ctx.fillRect(-22, 38, 44, 8);
+        ctx.strokeRect(-22, 38, 44, 8);
     }
 
     ctx.restore();
 }
 
-function renderCourtyardBackdrop(c, w, h, horizonY, heatTint, bossProx) {
-    const p = gameState.player;
-
-    // 1. Ciel bleu lumineux (vire à l'orange si colère élevée, à l'ambre/rouge si Cloche proche)
-    let skyTop = heatTint > 0 ? lerpHexColor('#0284c7', '#7f1d1d', heatTint) : '#0284c7';
-    let skyMid = heatTint > 0 ? lerpHexColor('#38bdf8', '#b91c1c', heatTint) : '#38bdf8';
-    let skyBot = heatTint > 0 ? lerpHexColor('#bae6fd', '#fca5a5', heatTint) : '#bae6fd';
+function renderGymBackdrop(c, w, h, horizonY, heatTint, bossProx) {
+    let ceilTop = heatTint > 0 ? lerpHexColor('#cbd5e1', '#7f1d1d', heatTint) : '#cbd5e1';
+    let ceilBot = heatTint > 0 ? lerpHexColor('#94a3b8', '#451a14', heatTint) : '#94a3b8';
     if (bossProx > 0) {
-        skyTop = lerpHexColor(skyTop, '#78350f', bossProx * 0.75);
-        skyMid = lerpHexColor(skyMid, '#d97706', bossProx * 0.65);
-        skyBot = lerpHexColor(skyBot, '#fef08a', bossProx * 0.45);
+        ceilTop = lerpHexColor(ceilTop, '#7c2d12', bossProx * 0.65);
+        ceilBot = lerpHexColor(ceilBot, '#9a3412', bossProx * 0.55);
     }
-
-    const skyGrad = c.createLinearGradient(0, 0, 0, Math.max(1, horizonY));
-    skyGrad.addColorStop(0, skyTop);
-    skyGrad.addColorStop(0.6, skyMid);
-    skyGrad.addColorStop(1, skyBot);
-    c.fillStyle = skyGrad;
+    const ceilGrad = c.createLinearGradient(0, 0, 0, Math.max(1, horizonY));
+    ceilGrad.addColorStop(0, ceilTop);
+    ceilGrad.addColorStop(1, ceilBot);
+    c.fillStyle = ceilGrad;
     c.fillRect(0, 0, w, Math.max(0, Math.ceil(horizonY)));
 
-    // Soleil & nuages panoramiques tournant avec la caméra
-    const camAngle = Math.atan2(p.dirY, p.dirX); // [-PI, PI]
-    const normPan = (targetAngle) => {
-        let d = targetAngle - camAngle;
-        while (d < -Math.PI) d += Math.PI * 2;
-        while (d > Math.PI) d -= Math.PI * 2;
-        return w * 0.5 - (d / (Math.PI * 0.36)) * (w * 0.5);
-    };
-
-    // Soleil au Sud-Ouest
-    const sunX = normPan(2.2);
-    if (sunX > -60 && sunX < w + 60) {
-        const sunY = Math.max(24, horizonY * 0.34);
-        c.fillStyle = 'rgba(254, 240, 138, 0.35)';
-        c.beginPath();
-        c.arc(sunX, sunY, 34, 0, Math.PI * 2);
-        c.fill();
-        c.fillStyle = '#fef08a';
-        c.beginPath();
-        c.arc(sunX, sunY, 17, 0, Math.PI * 2);
-        c.fill();
-    }
-
-    // Nuages blancs doux (comme sur la photo)
-    const clouds = [
-        { ang: -2.8, yFrac: 0.28, s: 1.0 },
-        { ang: -1.9, yFrac: 0.36, s: 1.2 },
-        { ang: -0.9, yFrac: 0.24, s: 0.9 },
-        { ang: 0.1,  yFrac: 0.38, s: 1.1 },
-        { ang: 1.1,  yFrac: 0.26, s: 1.0 },
-        { ang: 2.7,  yFrac: 0.42, s: 0.85 }
-    ];
-    c.fillStyle = 'rgba(248, 250, 252, 0.82)';
-    clouds.forEach((cl) => {
-        const cx = normPan(cl.ang);
-        if (cx < -90 || cx > w + 90) return;
-        const cy = horizonY * cl.yFrac;
-        const sc = cl.s;
-        c.beginPath();
-        c.arc(cx, cy, 16 * sc, 0, Math.PI * 2);
-        c.arc(cx - 18 * sc, cy + 5 * sc, 12 * sc, 0, Math.PI * 2);
-        c.arc(cx + 18 * sc, cy + 4 * sc, 13 * sc, 0, Math.PI * 2);
-        c.fill();
-    });
-
-    // 2. Sol de base : Asphalte gris foncé
-    let floorTop = heatTint > 0 ? lerpHexColor('#334155', '#451a14', heatTint) : '#334155';
-    let floorBot = heatTint > 0 ? lerpHexColor('#475569', '#7c2d12', heatTint) : '#475569';
+    let floorTop = heatTint > 0 ? lerpHexColor('#b8823c', '#5c2614', heatTint) : '#b8823c';
+    let floorBot = heatTint > 0 ? lerpHexColor('#d4a259', '#7c2d12', heatTint) : '#d4a259';
     if (bossProx > 0) {
-        floorTop = lerpHexColor(floorTop, '#451a03', bossProx * 0.55);
-        floorBot = lerpHexColor(floorBot, '#78350f', bossProx * 0.45);
+        floorTop = lerpHexColor(floorTop, '#78350f', bossProx * 0.45);
+        floorBot = lerpHexColor(floorBot, '#92400e', bossProx * 0.35);
     }
     const floorGrad = c.createLinearGradient(0, horizonY, 0, h);
     floorGrad.addColorStop(0, floorTop);
@@ -320,248 +131,171 @@ function renderCourtyardBackdrop(c, w, h, horizonY, heatTint, bossProx) {
     c.fillRect(0, Math.max(0, Math.floor(horizonY)), w, h - Math.max(0, Math.floor(horizonY)));
 }
 
-function renderCourtyardFloorDecals(c, horizonY, heatTint, bossProx) {
-    // Grande bordure en béton gris clair entourant l'aire de jeux (fidèle à la photo)
-    drawWorldQuad(3.0, 1.8, 11.2, 12.2, 0.0, '#cbd5e1', '#64748b', 2);
-
-    // Grand carré de gravier beige/gris au centre
-    drawWorldQuad(3.35, 2.15, 10.85, 11.85, 0.0, '#b7aea2', '#948a7e', 1.2);
-
-    // Subtil quadrillage/texture du gravier
-    for (let r = 4.5; r <= 10.0; r += 1.5) {
-        drawWorldSegment(r, 2.3, r, 11.7, 0.0, 'rgba(87, 83, 78, 0.14)', 1);
+function renderGymFloorDecals(c, horizonY, heatTint, bossProx) {
+    // Lattes du parquet en perspective
+    for (let r = 2; r <= 14; r += 2) {
+        drawWorldSegment(r, 1, r, 15, 0.0, 'rgba(120, 53, 15, 0.14)', 1);
     }
-    for (let col = 3.5; col <= 11.0; col += 1.8) {
-        drawWorldSegment(3.5, col, 10.7, col, 0.0, 'rgba(87, 83, 78, 0.14)', 1);
+    for (let col = 2; col <= 14; col += 2) {
+        drawWorldSegment(1, col, 15, col, 0.0, 'rgba(120, 53, 15, 0.12)', 1);
     }
 
-    // Lignes blanches de jeux de cour peintes sur l'asphalte (à l'est près du bâtiment et au sud)
-    drawWorldQuad(6.5, 12.6, 8.9, 14.6, 0.0, null, 'rgba(248, 250, 252, 0.55)', 1.5);
-    drawWorldSegment(7.7, 12.6, 7.7, 14.6, 0.0, 'rgba(248, 250, 252, 0.55)', 1.5);
-    drawWorldSegment(6.5, 13.6, 8.9, 13.6, 0.0, 'rgba(248, 250, 252, 0.55)', 1.5);
+    // Grand terrain de basketball tracé en blanc & bleu
+    drawWorldQuad(1.6, 2.2, 14.4, 13.8, 0.0, null, 'rgba(248, 250, 252, 0.72)', 2.0);
+    // Ligne médiane
+    drawWorldSegment(8.0, 2.2, 8.0, 13.8, 0.0, 'rgba(248, 250, 252, 0.78)', 2.0);
 
-    // Marelle blanche sur l'asphalte au sud-ouest
-    drawWorldQuad(12.2, 3.2, 13.8, 4.2, 0.0, null, 'rgba(248, 250, 252, 0.45)', 1.4);
-    drawWorldSegment(12.7, 3.2, 12.7, 4.2, 0.0, 'rgba(248, 250, 252, 0.45)', 1.2);
-    drawWorldSegment(13.2, 3.2, 13.2, 4.2, 0.0, 'rgba(248, 250, 252, 0.45)', 1.2);
+    // Cercle central du gymnase
+    const centerSteps = 20;
+    for (let i = 0; i < centerSteps; i++) {
+        const a1 = (i * Math.PI * 2) / centerSteps;
+        const a2 = ((i + 1) * Math.PI * 2) / centerSteps;
+        drawWorldSegment(
+            8.0 + Math.cos(a1) * 1.6, 8.0 + Math.sin(a1) * 1.6,
+            8.0 + Math.cos(a2) * 1.6, 8.0 + Math.sin(a2) * 1.6,
+            0.0, 'rgba(37, 99, 235, 0.65)', 2.0
+        );
+    }
+
+    // Raquettes avant et arrière
+    drawWorldQuad(1.6, 6.2, 4.4, 9.8, 0.0, 'rgba(37, 99, 235, 0.14)', 'rgba(248, 250, 252, 0.70)', 1.8);
+    drawWorldQuad(11.6, 6.2, 14.4, 9.8, 0.0, 'rgba(37, 99, 235, 0.14)', 'rgba(248, 250, 252, 0.70)', 1.8);
+
+    // Tapis de la zone sensorielle / lézard (côté droit)
+    drawWorldQuad(9.6, 13.2, 12.6, 14.8, 0.0, '#38bdf8', '#0284c7', 1.8);
+
+    // Poutrelles & néons au plafond
+    const lightRows = [[2.5, 3.8], [7.2, 8.5], [11.8, 13.1]];
+    const lightCols = [[3.2, 5.4], [10.6, 12.8]];
+    const neonFill = bossProx > 0.35 ? lerpHexColor('#fffbeb', '#fdba74', bossProx) : '#fffbeb';
+    lightRows.forEach(([x1, x2]) => {
+        lightCols.forEach(([y1, y2]) => {
+            drawWorldQuad(x1, y1, x2, y2, 1.0, neonFill, '#64748b', 1.4);
+        });
+    });
 }
 
-function getCourtyardNearestStation() {
+function drawHeldBasketballHUD(w, h) {
     const p = gameState.player;
-    const sw = gameState.swingState;
-    if (sw.onSwing) return null;
-    const swings = COURTYARD_STATIONS[0];
-    if (!swings) return null;
-    const dist = Math.hypot(swings.x - p.x, swings.y - p.y);
-    return dist <= swings.interactDist ? swings : null;
-}
-
-function getCourtyardStationPromptLabel(station) {
-    if (!station) return '';
-    const sw = gameState.swingState;
-    if (sw.occupied) {
-        return `👧👦 Balançoires occupées (Clic droit : moyen interne)`;
-    }
-    return `[E] 🪁 Se balancer (${Math.ceil(sw.cycleTimer)}s libre)`;
-}
-
-function exitCourtyardSwing(silent = false) {
-    const sw = gameState.swingState;
-    if (!sw.onSwing) return;
-    sw.onSwing = false;
-    sw.swingTimer = 0;
-    sw.occupied = true;
-    sw.cycleTimer = 14.0 + Math.random() * 5.0;
-
-    if (canWalkTo(7.2, 8.2)) {
-        gameState.player.x = 7.2;
-        gameState.player.y = 8.2;
-    }
-    if (!silent) {
-        sfx.playSwingCreak();
-        showArenaToast('🪁 Descente de la balançoire (un ami reprend la place)');
-    }
-    updateHUD();
-}
-
-function handleCourtyardInteract() {
-    if (gameState.paused || gameState.knockdownTimer > 0) return;
-    const sw = gameState.swingState;
-
-    if (sw.onSwing) {
-        exitCourtyardSwing(false);
-        return;
-    }
-
-    const nearest = getCourtyardNearestStation();
-    if (!nearest) return;
-
-    if (sw.occupied) {
-        sfx.playDenied();
-        showArenaToast('👧👦 Balançoires occupées ! Utilise un moyen interne (Clic droit)');
-        return;
-    }
-
-    sw.onSwing = true;
-    sw.swingTimer = 5.0;
-    sw.swingPhase = 0;
-    gameState.toolsUsedCount++;
-    gameState.keys.shoot = false;
-    if (canWalkTo(5.8, 8.2)) {
-        gameState.player.x = 5.8;
-        gameState.player.y = 8.2;
-    }
-    setPlayerFacing(0.96, 0.28);
-    sfx.playSwingCreak();
-    showArenaToast('🪁 Tu te balances ! (-16%/s · [E] pour descendre)');
-    updateHUD();
-}
-
-function updateCourtyardStations(dt) {
-    const sw = gameState.swingState;
-    sw.kidsPhase += dt * 3.2;
-
-    if (sw.onSwing) {
-        sw.swingPhase += dt * 3.0;
-        sw.swingTimer -= dt;
-        applyContinuousCooling(16.0 * dt);
-        if (sw.swingTimer <= 0) {
-            exitCourtyardSwing(false);
-        }
-    } else {
-        sw.cycleTimer -= dt;
-        if (sw.occupied && sw.cycleTimer <= 0) {
-            sw.occupied = false;
-            sw.cycleTimer = 5.5 + Math.random() * 1.0;
-            sfx.playSwingFreeChime();
-            showArenaToast('🪁 Une balançoire est libre ! Dépêche-toi [E]');
-        } else if (!sw.occupied && sw.cycleTimer <= 0) {
-            sw.occupied = true;
-            sw.cycleTimer = 14.0 + Math.random() * 5.0;
-            showArenaToast('👧👦 Un ami a pris la balançoire !');
-        }
-    }
-}
-
-function resetCourtyardStations() {
-    gameState.swingState = {
-        occupied: true,
-        cycleTimer: 15.0,
-        onSwing: false,
-        swingTimer: 0,
-        swingPhase: 0,
-        freeNoticeTimer: 0,
-        kidsPhase: 0
-    };
-}
-
-function drawSwingingHUD(w, h) {
-    const sw = gameState.swingState;
-    const sway = Math.sin(sw.swingPhase) * 14;
-    const bob = Math.cos(sw.swingPhase * 2) * 8;
+    const gs = gameState.gymState;
+    const bobX = Math.cos(p.walkBob * 0.5) * 6;
+    const bobY = Math.abs(Math.sin(p.walkBob)) * 6 + (p.jumpZ || 0) * 24;
+    const cx = w * 0.5 + bobX;
+    const cy = h - 74 + bobY;
 
     ctx.save();
-    // Légère bande lumineuse bleue apaisante
-    ctx.fillStyle = 'rgba(56, 189, 248, 0.14)';
-    ctx.fillRect(0, 0, w, h);
-
-    // Barre supérieure rouge du portique
-    ctx.fillStyle = '#dc2626';
-    ctx.strokeStyle = '#7f1d1d';
-    ctx.lineWidth = 3;
-    ctx.fillRect(0, 8 + bob * 0.4, w, 12);
-    ctx.strokeRect(0, 8 + bob * 0.4, w, 12);
-
-    // Deux chaînes argentées tenues à gauche et à droite
-    [w * 0.24, w * 0.76].forEach((bx, idx) => {
-        const handX = bx + sway * 0.6 + (idx === 0 ? 18 : -18);
-        const handY = h * 0.72 + bob;
-        ctx.strokeStyle = '#cbd5e1';
-        ctx.lineWidth = 5;
+    // Mains tenant le ballon de basketball
+    ctx.fillStyle = '#fdba74';
+    ctx.strokeStyle = '#0f172a';
+    ctx.lineWidth = 2.6;
+    [-1, 1].forEach((side) => {
         ctx.beginPath();
-        ctx.moveTo(bx, 18 + bob * 0.4);
-        ctx.lineTo(handX, handY);
-        ctx.lineTo(handX + (idx === 0 ? 12 : -12), h + 10);
-        ctx.stroke();
-
-        // Maillons
-        ctx.strokeStyle = '#475569';
-        ctx.lineWidth = 2;
-        ctx.setLineDash([6, 6]);
-        ctx.beginPath();
-        ctx.moveTo(bx, 18 + bob * 0.4);
-        ctx.lineTo(handX, handY);
-        ctx.stroke();
-        ctx.setLineDash([]);
-
-        // Main tenant la chaîne
-        ctx.fillStyle = '#fdba74';
-        ctx.strokeStyle = '#0f172a';
-        ctx.lineWidth = 2.5;
-        ctx.beginPath();
-        ctx.arc(handX, handY, 13, 0, Math.PI * 2);
+        ctx.roundRect(cx + side * 46 - 14, cy - 10, 28, 42, 10);
         ctx.fill();
         ctx.stroke();
     });
 
-    // Compteur apaisant en bas
-    ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
-    ctx.strokeStyle = '#22d3ee';
-    ctx.lineWidth = 2;
+    // Ballon orange nervuré
+    const ballGrad = ctx.createRadialGradient(cx - 14, cy - 16, 6, cx, cy, 46);
+    ballGrad.addColorStop(0, '#fb923c');
+    ballGrad.addColorStop(0.55, '#ea580c');
+    ballGrad.addColorStop(1, '#9a3412');
+    ctx.fillStyle = ballGrad;
+    ctx.strokeStyle = '#0f172a';
+    ctx.lineWidth = 3;
     ctx.beginPath();
-    ctx.roundRect(w * 0.5 - 105, h * 0.77, 210, 28, 8);
+    ctx.arc(cx, cy, 44, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
 
-    ctx.fillStyle = '#67e8f9';
-    ctx.font = 'bold 12px monospace';
+    // Lignes caractéristiques du ballon de basket
+    ctx.strokeStyle = '#431407';
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.moveTo(cx - 42, cy);
+    ctx.lineTo(cx + 42, cy);
+    ctx.moveTo(cx, cy - 42);
+    ctx.lineTo(cx, cy + 42);
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.arc(cx - 28, cy, 28, -0.95, 0.95);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(cx + 28, cy, 28, Math.PI - 0.95, Math.PI + 0.95);
+    ctx.stroke();
+
+    // Petit badge d'indication discret
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.86)';
+    ctx.strokeStyle = '#fb923c';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.roundRect(cx - 46, cy - 62, 92, 18, 6);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#fed7aa';
+    ctx.font = 'bold 10px monospace';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(`🪁 BALANÇOIRE (-16%/s) · ${sw.swingTimer.toFixed(1)}s`, w * 0.5, h * 0.77 + 14);
+    ctx.fillText('🏀 CLIC G : LANCER', cx, cy - 53);
 
     ctx.restore();
 }
 
-function renderCourtyardForegroundHUD(w, h) {
-    if (gameState.swingState.onSwing) {
-        drawSwingingHUD(w, h);
+function renderGymForegroundHUD(w, h) {
+    const st = gameState.stationState;
+    const gs = gameState.gymState;
+
+    if (st.sensoryTimer > 0) {
+        drawSensoryObjectHUD(w, h);
+    } else if (st.drinkingTimer > 0) {
+        drawDrinkingBottleHUD(w, h);
+    } else if (gs.holdingBall) {
+        drawHeldBasketballHUD(w, h);
     } else {
         drawWaterGunHUD(w, h);
     }
+
+    if (st.lizardEquipped || st.lizardFallAnim > 0) {
+        drawEquippedLizardHUD(w, h);
+    }
 }
 
-function renderCourtyardMiniMapBase(mCtx, mw, mh, tile) {
-    // Sol asphalte gris foncé
-    mCtx.fillStyle = '#334155';
+function renderGymMiniMapBase(mCtx, mw, mh, tile) {
+    // Parquet clair
+    mCtx.fillStyle = '#d4a259';
     mCtx.fillRect(0, 0, mw, mh);
 
-    // Bordure béton + carré gravier au centre
-    mCtx.fillStyle = '#cbd5e1';
-    mCtx.fillRect(1.8 * tile, 3.0 * tile, 10.4 * tile, 8.2 * tile);
-    mCtx.fillStyle = '#b7aea2';
-    mCtx.fillRect(2.15 * tile, 3.35 * tile, 9.7 * tile, 7.5 * tile);
+    // Lignes blanches du terrain
+    mCtx.strokeStyle = 'rgba(248, 250, 252, 0.55)';
+    mCtx.lineWidth = 0.8;
+    mCtx.strokeRect(2.2 * tile, 1.6 * tile, 11.6 * tile, 12.8 * tile);
+    mCtx.beginPath();
+    mCtx.moveTo(2.2 * tile, 8.0 * tile);
+    mCtx.lineTo(13.8 * tile, 8.0 * tile);
+    mCtx.stroke();
+    mCtx.beginPath();
+    mCtx.arc(8.0 * tile, 8.0 * tile, 1.6 * tile, 0, Math.PI * 2);
+    mCtx.stroke();
 
     const wallColors = {
-        1: '#4e342b',
-        2: '#5d4035',
-        3: '#38bdf8',
-        4: '#d97706',
-        5: '#b8683a',
-        6: '#1e293b',
-        7: '#166534',
-        8: '#64748b',
-        9: '#14532d'
+        1: '#475569',
+        2: '#f97316',
+        3: '#0f172a',
+        4: '#92400e',
+        5: '#38bdf8',
+        6: '#b91c1c',
+        7: '#b45309'
     };
-
     const propColors = {
         20: '#2563eb',
-        21: '#f97316',
-        22: '#a16207'
+        21: '#92400e',
+        22: '#9a3412'
     };
 
     for (let r = 0; r < 16; r++) {
         for (let c = 0; c < 16; c++) {
-            const cell = COURTYARD_MAP[r][c];
+            const cell = GYM_MAP[r][c];
             if (cell > 0 && cell < 20) {
                 mCtx.fillStyle = wallColors[cell] || '#475569';
                 mCtx.fillRect(c * tile, r * tile, tile, tile);
@@ -575,26 +309,400 @@ function renderCourtyardMiniMapBase(mCtx, mw, mh, tile) {
         }
     }
 
-    // Marqueur unique des Balançoires
-    const sw = gameState.swingState;
-    const swings = COURTYARD_STATIONS[0];
-    if (swings && !sw.onSwing) {
-        const sx = swings.y * tile;
-        const sy = swings.x * tile;
+    // Marqueurs des stations du gym
+    GYM_STATIONS.forEach((stObj) => {
+        if (stObj.id === 'weighted_lizard' && gameState.stationState.lizardEquipped) return;
+        const sx = stObj.y * tile;
+        const sy = stObj.x * tile;
         mCtx.save();
-        if (!sw.occupied) {
-            const pulseR = 5.5 + Math.sin(performance.now() * 0.01) * 1.8;
-            mCtx.strokeStyle = 'rgba(34, 211, 238, 0.95)';
-            mCtx.lineWidth = 1.6;
-            mCtx.beginPath();
-            mCtx.arc(sx, sy, pulseR, 0, Math.PI * 2);
-            mCtx.stroke();
-        }
-        mCtx.fillStyle = sw.occupied ? '#ef4444' : '#22d3ee';
+        mCtx.fillStyle = stObj.mapColor;
+        mCtx.strokeStyle = stObj.id === 'water_bottles' ? '#ffffff' : '#0f172a';
+        mCtx.lineWidth = 0.9;
+        mCtx.beginPath();
+        mCtx.arc(sx, sy, 3.2, 0, Math.PI * 2);
+        mCtx.fill();
+        mCtx.stroke();
+        mCtx.restore();
+    });
+
+    // Ballons de basketball tombés au sol (points orange cerclés)
+    (gameState.gymState.groundBalls || []).forEach((gb) => {
+        const bx = gb.y * tile;
+        const by = gb.x * tile;
+        mCtx.save();
+        mCtx.fillStyle = '#f97316';
         mCtx.strokeStyle = '#ffffff';
         mCtx.lineWidth = 1.0;
-        mCtx.fillRect(sx - 4.5, sy - 2.5, 9, 5);
-        mCtx.strokeRect(sx - 4.5, sy - 2.5, 9, 5);
+        mCtx.beginPath();
+        mCtx.arc(bx, by, 2.7, 0, Math.PI * 2);
+        mCtx.fill();
+        mCtx.stroke();
         mCtx.restore();
+    });
+}
+
+function getGymNearestStation() {
+    const p = gameState.player;
+    const st = gameState.stationState;
+    const gs = gameState.gymState;
+    let best = null;
+    let bestDist = 999;
+
+    GYM_STATIONS.forEach((stObj) => {
+        if (stObj.id === 'weighted_lizard' && (st.lizardEquipped || st.lizardPickupCooldown > 0)) {
+            return;
+        }
+        const dist = Math.hypot(stObj.x - p.x, stObj.y - p.y);
+        if (dist <= stObj.interactDist && dist < bestDist) {
+            bestDist = dist;
+            best = stObj;
+        }
+    });
+
+    if (!gs.holdingBall && Array.isArray(gs.groundBalls)) {
+        gs.groundBalls.forEach((gb, idx) => {
+            const dist = Math.hypot(gb.x - p.x, gb.y - p.y);
+            if (dist <= 1.65 && dist < bestDist) {
+                bestDist = dist;
+                best = { id: 'ground_basketball', ballIndex: idx, emoji: '🏀', shortName: 'Ballon' };
+            }
+        });
     }
+
+    return best;
+}
+
+function getGymStationPromptLabel(station) {
+    if (!station) return '';
+    const st = gameState.stationState;
+    const gs = gameState.gymState;
+
+    if (station.id === 'ground_basketball') {
+        return '[E] 🏀 Ramasser';
+    }
+    if (station.id === 'water_bottles') {
+        return st.waterCooldown > 0
+            ? `⏳ 💧 (${Math.ceil(st.waterCooldown)}s)`
+            : '[E] 💧 Boire';
+    }
+    if (station.id === 'basketball_rack') {
+        if (gs.holdingBall) return '🏀 Ballon en main';
+        if (gs.rackCount > 0) return `[E] 🏀 Prendre (${gs.rackCount}/${gs.maxRackCount})`;
+        return '🏀 Panier vide';
+    }
+    if (station.id === 'sensory_bin') {
+        const rem = Math.max(st.sensoryTimer, st.sensoryCooldown);
+        return rem > 0 ? `⏳ 🧸 (${Math.ceil(rem)}s)` : '[E] 🧸 Sensoriel';
+    }
+    if (station.id === 'weighted_lizard') {
+        return '[E] 🦎 Lézard';
+    }
+    return `[E] ${station.emoji} ${station.shortName}`;
+}
+
+function handleGymInteract() {
+    if (gameState.paused || gameState.knockdownTimer > 0) return;
+    const st = gameState.stationState;
+    const gs = gameState.gymState;
+    const nearest = getGymNearestStation();
+    if (!nearest) return;
+
+    if (nearest.id === 'ground_basketball') {
+        if (gs.holdingBall) {
+            sfx.playDenied();
+            showArenaToast('🏀 Déjà un ballon en main');
+            return;
+        }
+        gs.groundBalls.splice(nearest.ballIndex, 1);
+        gs.holdingBall = true;
+        sfx.playBallBounce();
+        showArenaToast('🏀 Ballon ramassé !');
+        updateHUD();
+    } else if (nearest.id === 'water_bottles') {
+        if (st.waterCooldown > 0) {
+            sfx.playDenied();
+            showArenaToast(`⏳ Eau ${Math.ceil(st.waterCooldown)}s`);
+            return;
+        }
+        st.waterCooldown = 8.0;
+        st.drinkingTimer = 1.4;
+        gameState.toolsUsedCount++;
+        sfx.playDrinkWater();
+        coolDownWater(18, '💧 -18%');
+    } else if (nearest.id === 'basketball_rack') {
+        if (gs.holdingBall) {
+            sfx.playDenied();
+            showArenaToast('🏀 Ballon en main (Clic G)');
+            return;
+        }
+        if (gs.rackCount <= 0) {
+            sfx.playDenied();
+            showArenaToast('🏀 Ramasse un ballon au sol !');
+            return;
+        }
+        gs.rackCount--;
+        gs.holdingBall = true;
+        gameState.toolsUsedCount++;
+        sfx.playBallBounce();
+        showArenaToast('🏀 Ballon prêt ! (Clic G)');
+        updateHUD();
+    } else if (nearest.id === 'sensory_bin') {
+        if (st.sensoryTimer > 0 || st.sensoryCooldown > 0) {
+            sfx.playDenied();
+            showArenaToast(`⏳ Sensoriel ${Math.ceil(Math.max(st.sensoryTimer, st.sensoryCooldown))}s`);
+            return;
+        }
+        st.sensoryTimer = 4.0;
+        st.sensoryCooldown = 9.0;
+        gameState.keys.shoot = false;
+        gameState.toolsUsedCount++;
+        sfx.playSensoryPop();
+        showArenaToast('🧸 Sensoriel (4s)');
+        updateHUD();
+    } else if (nearest.id === 'weighted_lizard') {
+        if (st.lizardPickupCooldown > 0) return;
+        if (!st.lizardEquipped) {
+            st.lizardEquipped = true;
+            st.lizardTimer = LIZARD_DURATION;
+            st.lizardFallAnim = 0;
+            gameState.toolsUsedCount++;
+            sfx.playLizardEquip();
+            showArenaToast('🦎 Lézard (5s)');
+            updateHUD();
+        }
+    }
+}
+
+function dropGymBallToGround(x, y, vx, vy, z, vz) {
+    let safePos = canWalkTo(x, y, 0.18) ? { x, y } : null;
+    if (!safePos) {
+        safePos = typeof getSafeMapPosition === 'function'
+            ? getSafeMapPosition(x, y, 0.0, 0.2)
+            : { x: 8.0, y: 7.5 };
+    }
+    gameState.gymState.groundBalls.push({
+        type: 'ground_basketball',
+        x: safePos.x,
+        y: safePos.y,
+        vx: (vx || 0) * 0.25,
+        vy: (vy || 0) * 0.25,
+        z: Math.max(0.14, z || 0.24),
+        vz: Math.max(1.1, Math.abs(vz || 0) * 0.45),
+        angle: Math.random() * Math.PI * 2,
+        scale: 0.32
+    });
+}
+
+function throwPlayerBasketball() {
+    const p = gameState.player;
+    const gs = gameState.gymState;
+    if (!gs.holdingBall) return;
+
+    gs.holdingBall = false;
+    gs.throwAnim = 1.0;
+    gameState.lastShotTime = performance.now() + 150;
+    gameState.keys.shoot = false;
+    gameState.toolsUsedCount++;
+
+    sfx.playBasketballThrow();
+    addHeat(12, 'Lancer 🏀 +12%');
+
+    const startX = p.x + p.dirX * 0.42;
+    const startY = p.y + p.dirY * 0.42;
+    const safeStart = !isFullWallAt(startX, startY, 0.14)
+        ? { x: startX, y: startY }
+        : { x: p.x, y: p.y };
+
+    gs.thrownBalls.push({
+        type: 'thrown_basketball',
+        x: safeStart.x,
+        y: safeStart.y,
+        lastWalkX: p.x,
+        lastWalkY: p.y,
+        vx: p.dirX * 9.2,
+        vy: p.dirY * 9.2,
+        z: 0.45 + (p.jumpZ || 0),
+        vz: 0.85,
+        angle: 0,
+        spin: 12.0,
+        scale: 0.34,
+        life: 2.2
+    });
+    updateHUD();
+}
+
+function updateGymStations(dt) {
+    const st = gameState.stationState;
+    const gs = gameState.gymState;
+
+    if (st.waterCooldown > 0) st.waterCooldown = Math.max(0, st.waterCooldown - dt);
+    if (st.drinkingTimer > 0) st.drinkingTimer = Math.max(0, st.drinkingTimer - dt);
+    if (st.sensoryCooldown > 0) st.sensoryCooldown = Math.max(0, st.sensoryCooldown - dt);
+    if (st.lizardPickupCooldown > 0) st.lizardPickupCooldown = Math.max(0, st.lizardPickupCooldown - dt);
+    if (st.lizardFallAnim > 0) st.lizardFallAnim = Math.max(0, st.lizardFallAnim - dt);
+    if (st.lockedMoveHintCooldown > 0) st.lockedMoveHintCooldown = Math.max(0, st.lockedMoveHintCooldown - dt);
+    if (gs.throwAnim > 0) gs.throwAnim = Math.max(0, gs.throwAnim - dt * 4);
+
+    if (st.sensoryTimer > 0) {
+        st.sensoryTimer = Math.max(0, st.sensoryTimer - dt);
+        applyContinuousCooling(6.0 * dt);
+    }
+
+    if (st.lizardEquipped) {
+        applyContinuousCooling(3.5 * dt);
+        st.lizardTimer -= dt;
+        if (st.lizardTimer <= 0) {
+            dropWeightedLizard(true);
+        }
+    }
+
+    // Ballons de basketball lancés par le joueur
+    for (let i = gs.thrownBalls.length - 1; i >= 0; i--) {
+        const b = gs.thrownBalls[i];
+        if (canWalkTo(b.x, b.y, 0.18)) {
+            b.lastWalkX = b.x;
+            b.lastWalkY = b.y;
+        }
+        b.x += b.vx * dt;
+        b.y += b.vy * dt;
+        b.z += b.vz * dt;
+        b.vz -= 5.8 * dt;
+        b.angle += b.spin * dt;
+        b.life -= dt;
+
+        if (canWalkTo(b.x, b.y, 0.18)) {
+            b.lastWalkX = b.x;
+            b.lastWalkY = b.y;
+        }
+
+        // Collision avec un ennemi ou le Boss
+        let hitEnt = null;
+        for (let eIdx = 0; eIdx < gameState.entities.length; eIdx++) {
+            const ent = gameState.entities[eIdx];
+            if (ent.hp <= 0 || (ent.type !== 'bug' && ent.type !== 'boss')) continue;
+            const hitR = ent.type === 'boss' ? 0.72 : 0.55;
+            if (Math.hypot(b.x - ent.x, b.y - ent.y) <= hitR) {
+                hitEnt = ent;
+                break;
+            }
+        }
+
+        if (hitEnt) {
+            hitEnt.hitFlash = 0.25;
+            hitEnt.alerted = true;
+            hitEnt.provokedTimer = 4.5;
+            hitEnt.wanderTargetX = null;
+            hitEnt.wanderTargetY = null;
+            sfx.playBasketballHit();
+
+            if (hitEnt.type === 'bug') {
+                hitEnt.hp -= 40;
+                if (hitEnt.hp <= 0) {
+                    onBugDefeated(hitEnt);
+                } else {
+                    showArenaToast('🏀 -40 PV !');
+                }
+            } else if (hitEnt.type === 'boss') {
+                damageBoss(20);
+                showArenaToast('🏀 Boss -20 PV !');
+            }
+
+            dropGymBallToGround(b.lastWalkX, b.lastWalkY, -b.vx * 0.25, -b.vy * 0.25, Math.max(0.24, b.z), b.vz);
+            gs.thrownBalls.splice(i, 1);
+            updateHUD();
+            continue;
+        }
+
+        const hitWall = isFullWallAt(b.x, b.y, 0.14);
+        if (hitWall || b.z <= 0.14 || b.life <= 0) {
+            sfx.playBallBounce();
+            const bounceVx = hitWall ? -b.vx * 0.35 : b.vx * 0.45;
+            const bounceVy = hitWall ? -b.vy * 0.35 : b.vy * 0.45;
+            dropGymBallToGround(b.lastWalkX, b.lastWalkY, bounceVx, bounceVy, Math.max(0.16, b.z), b.vz);
+            gs.thrownBalls.splice(i, 1);
+        }
+    }
+
+    // Petits rebonds des ballons restés au sol (réutilisables)
+    for (let i = 0; i < gs.groundBalls.length; i++) {
+        const gb = gs.groundBalls[i];
+        if (Math.abs(gb.vx) > 0.02 || Math.abs(gb.vy) > 0.02) {
+            const nx = gb.x + gb.vx * dt;
+            const ny = gb.y + gb.vy * dt;
+            if (canWalkTo(nx, gb.y, 0.18)) gb.x = nx;
+            else gb.vx = -gb.vx * 0.5;
+            if (canWalkTo(gb.x, ny, 0.18)) gb.y = ny;
+            else gb.vy = -gb.vy * 0.5;
+
+            const damp = Math.exp(-5.5 * dt);
+            gb.vx *= damp;
+            gb.vy *= damp;
+            gb.angle += Math.hypot(gb.vx, gb.vy) * dt * 2.5;
+            if (Math.hypot(gb.vx, gb.vy) < 0.05) {
+                gb.vx = 0;
+                gb.vy = 0;
+            }
+        }
+        if (gb.z > 0.14 || gb.vz !== 0) {
+            gb.z += gb.vz * dt;
+            gb.vz -= 6.5 * dt;
+            if (gb.z <= 0.14) {
+                gb.z = 0.14;
+                if (Math.abs(gb.vz) > 0.55) {
+                    gb.vz = Math.abs(gb.vz) * 0.45;
+                } else {
+                    gb.vz = 0;
+                }
+            }
+        }
+    }
+}
+
+function resetGymBetweenRounds() {
+    const st = gameState.stationState;
+    st.drinkingTimer = 0;
+    st.waterCooldown = 0;
+    st.sensoryTimer = 0;
+    st.sensoryCooldown = 0;
+    gameState.gymState = {
+        rackCount: 3,
+        maxRackCount: 3,
+        holdingBall: false,
+        throwAnim: 0,
+        thrownBalls: [],
+        groundBalls: []
+    };
+}
+
+function resetGymStations() {
+    gameState.stationState = {
+        waterCooldown: 0,
+        drinkingTimer: 0,
+        inTent: false,
+        tentTimer: 0,
+        tentCooldown: 0,
+        onBike: false,
+        bikePedalPhase: 0,
+        sensoryTimer: 0,
+        sensoryCooldown: 0,
+        lizardEquipped: false,
+        lizardTimer: 0,
+        lizardFallAnim: 0,
+        lizardFallTotal: LIZARD_FALL_ANIM_DURATION,
+        lizardPickupCooldown: 0,
+        lockedMoveHintCooldown: 0
+    };
+    const lizardStation = GYM_STATIONS.find(s => s.id === 'weighted_lizard');
+    if (lizardStation) {
+        lizardStation.x = GYM_LIZARD_HOME_POS.x;
+        lizardStation.y = GYM_LIZARD_HOME_POS.y;
+    }
+    gameState.gymState = {
+        rackCount: 3,
+        maxRackCount: 3,
+        holdingBall: false,
+        throwAnim: 0,
+        thrownBalls: [],
+        groundBalls: []
+    };
 }

@@ -109,8 +109,8 @@ const WORLD_MAP = [
     [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1], // Row 1: Allée avant
     [5, 0, 0, 0, 0, 0, 0,21,21, 0, 0, 0, 0, 0, 0, 1], // Row 2: Bureau du prof (7..8) + Fenêtre (0)
     [5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 7], // Row 3: Allée avant + Babillard (15)
-    [1, 0, 0,20,20, 0, 0, 0, 0, 0,20,20, 0, 0, 0, 7], // Row 4: Rangée 1 de pupitres
-    [5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1], // Row 5: Allée + Bouteilles d'eau (col 14)
+    [1, 0, 0,20,20, 0, 0, 0, 0, 0,20,20, 0, 0, 0, 7], // Row 4: Rangée 1 de pupitres + Bouteilles d'eau (col 4)
+    [5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1], // Row 5: Allée
     [5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 7], // Row 6: Allée
     [1, 0, 0,20,20, 0, 0, 0, 0, 0,20,20, 0, 0, 0, 8], // Row 7: Rangée 2 de pupitres + Coin Calme (Bac sensoriel)
     [5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 8], // Row 8: Vélo rouge (col 1) + Allée centrale + Tente Coin Calme (col 14)
@@ -135,7 +135,7 @@ const TENT_AVOID_RADIUS = 3.2;
 // --- Configuration des 3 Rounds (Round 1 Facile, Round 2 Difficile, Round 3 Boss) ---
 const ROUNDS_CONFIG = {
     1: {
-        badgeText: 'R1/3 · FACILE',
+        badgeText: 'R1/3',
         badgeClass: 'bg-emerald-800 text-emerald-100 border border-emerald-400 px-2 py-0.5 rounded font-pixel text-[9px] sm:text-[10px] tracking-wider shadow whitespace-nowrap',
         barClass: 'h-full bg-gradient-to-r from-cyan-500 to-emerald-400 transition-all duration-300',
         shortName: 'Facile',
@@ -146,7 +146,7 @@ const ROUNDS_CONFIG = {
             { x: 1.5, y: 11.5 },
             { x: 5.5, y: 6.5 },
             { x: 5.5, y: 9.5 },
-            { x: 8.5, y: 7.5 }
+            { x: 3.5, y: 7.5 }
         ],
         bugHp: 30,
         bugSpeed: 0.75,
@@ -156,10 +156,10 @@ const ROUNDS_CONFIG = {
         bugAggroRange: 3.6,
         bugDeaggroRange: 5.2,
         bugScale: 0.86,
-        startToast: '🟢 ROUND 1/3 · FACILE — 5 Bugs à arroser !'
+        startToast: '🟢 Round 1 · 5 Bugs'
     },
     2: {
-        badgeText: 'R2/3 · DIFFICILE',
+        badgeText: 'R2/3',
         badgeClass: 'bg-amber-800 text-amber-100 border border-amber-400 px-2 py-0.5 rounded font-pixel text-[9px] sm:text-[10px] tracking-wider shadow whitespace-nowrap',
         barClass: 'h-full bg-gradient-to-r from-amber-500 via-orange-500 to-red-600 transition-all duration-300',
         shortName: 'Difficile',
@@ -172,8 +172,8 @@ const ROUNDS_CONFIG = {
             { x: 3.5, y: 13.2 },
             { x: 5.5, y: 6.5 },
             { x: 5.5, y: 9.5 },
-            { x: 8.5, y: 5.5 },
-            { x: 8.5, y: 10.5 }
+            { x: 6.5, y: 2.0 },
+            { x: 6.5, y: 12.5 }
         ],
         bugHp: 45,
         bugSpeed: 1.28,
@@ -183,10 +183,10 @@ const ROUNDS_CONFIG = {
         bugAggroRange: 4.0,
         bugDeaggroRange: 5.6,
         bugScale: 0.94,
-        startToast: '🔥 ROUND 2/3 · DIFFICILE — 8 gros Bugs rapides !'
+        startToast: '🔥 Round 2 · 8 Bugs'
     },
     3: {
-        badgeText: 'R3/3 · EXAMEN FINAL',
+        badgeText: 'R3/3 · BOSS',
         badgeClass: 'bg-blue-950 text-sky-200 border border-blue-400 px-2 py-0.5 rounded font-pixel text-[9px] sm:text-[10px] tracking-wider shadow whitespace-nowrap animate-pulse',
         barClass: 'h-full bg-gradient-to-r from-blue-700 via-indigo-500 to-sky-400 transition-all duration-300',
         shortName: "L'Examen de fin d'année",
@@ -200,8 +200,14 @@ const ROUNDS_CONFIG = {
         bossAggroRange: 5.8,
         bossDeaggroRange: 7.6,
         bossScale: 2.05,
-        bossPosition: { x: 5.5, y: 7.5 },
-        startToast: "📝 ROUND 3/3 — AFFRONTE L'EXAMEN DE FIN D'ANNÉE !"
+        bossPosition: { x: 1.5, y: 7.5 },
+        bossFarPositions: [
+            { x: 1.5, y: 7.5 },
+            { x: 1.5, y: 5.5 },
+            { x: 1.5, y: 9.5 },
+            { x: 14.2, y: 7.5 }
+        ],
+        startToast: '📝 Boss : Examen !'
     }
 };
 // --- Accessoires décoratifs 3D statiques de la salle de classe ---
@@ -216,7 +222,7 @@ const CLASSROOM_PROPS = [
 
 // --- Les 5 moyens externes de la vraie classe (interactifs via E) ---
 const CLASSROOM_STATIONS = [
-    { id: 'water_bottles', type: 'prop', propId: 'water_bottles', x: 5.3, y: 14.25, onDesk: false, scale: 0.56, interactDist: 1.6, mapColor: '#38bdf8', emoji: '💧', shortName: 'Eau' },
+    { id: 'water_bottles', type: 'prop', propId: 'water_bottles', x: 4.5, y: 4.5, onDesk: true, deskX: 4, deskY: 4, deskTile: 20, deskHeight: 0.32, scale: 0.38, interactDist: 1.7, mapColor: '#38bdf8', emoji: '💧', shortName: 'Eau' },
     { id: 'calm_tent', type: 'prop', propId: 'calm_tent', x: 8.6, y: 14.15, onDesk: false, scale: 0.94, interactDist: 1.75, mapColor: '#06b6d4', emoji: '⛺', shortName: 'Tente' },
     { id: 'sensory_bin', type: 'prop', propId: 'sensory_bin', x: 7.35, y: 13.35, onDesk: false, scale: 0.44, interactDist: 1.5, mapColor: '#facc15', emoji: '🧸', shortName: 'Sensoriel' },
     { id: 'weighted_lizard', type: 'prop', propId: 'weighted_lizard', x: LIZARD_HOME_POS.x, y: LIZARD_HOME_POS.y, onDesk: false, scale: 0.48, interactDist: 1.5, mapColor: '#22c55e', emoji: '🦎', shortName: 'Lézard' },
@@ -227,7 +233,7 @@ const CLASSROOM_STATIONS = [
 LEVELS[1] = {
     id: 1,
     name: 'Salle de classe',
-    shortBadge: '🏫 NIVEAU 1',
+    shortBadge: '🏫 N1',
     headerTitle: 'HYDRO-DOOM : Salle de Classe — Atelier 1 (FEU = FÂCHÉ)',
     enemyNounPlural: 'BUGS',
     enemyNounSingular: 'Bug',
@@ -236,18 +242,34 @@ LEVELS[1] = {
     cardButtonLabel: '🃏 Carte Bug',
     cardModalBadge: '🃏 CARTE BUG IRRITANT',
     bossName: "L'Examen de fin d'année",
-    bossBarLabel: '📝 EXAMEN FINAL',
-    bossEnragedBarLabel: '⚡📝 EXAMEN ENRAGÉ',
-    bossVictoryLine: "<div>📝 <strong>Examen de fin d'année :</strong> Vaincu !</div>",
-    bossEnemyLabel: "📝 EXAMEN DE FIN D'ANNÉE",
-    bossEnragedEnemyLabel: "⚡📝 EXAMEN FINAL ENRAGÉ !",
+    bossIntro: {
+        subtitle: 'TERREUR DE LA CLASSE',
+        title: "L'EXAMEN DE FIN D'ANNÉE",
+        accent: '#60a5fa',
+        glow: 'rgba(59, 130, 246, 0.80)'
+    },
+    bossBarLabel: '📝 EXAMEN',
+    bossEnragedBarLabel: '⚡📝 EXAMEN',
+    bossVictoryLine: "<div>📝 <strong>Examen :</strong> Vaincu !</div>",
+    bossEnemyLabel: '📝 EXAMEN',
+    bossEnragedEnemyLabel: '⚡📝 EXAMEN',
     bossThought: "« Je ne vais jamais y arriver... »",
     bossColor: '#2563eb',
-    bossProjectileLabel: "📄 FEUILLE D'EXAMEN",
-    bossInternalDamage: 10,
+    bossProjectileLabel: '📄 FEUILLE',
+    bossInternalDamage: 18,
     bossAuraType: 'blue',
-    toolsVictoryLabel: '🏫 <strong>Outils de classe utilisés :</strong>',
-    gameOverTip: "💡 Utilise la tente ⛺, l'eau 💧, le vélo 🚲 ou tes moyens internes (Clic droit) avant 100°C !",
+    hasLizard: true,
+    hasSensory: true,
+    hasBasketballs: false,
+    lizardHomePos: LIZARD_HOME_POS,
+    bossAttackMode: 'sheets',
+    bossSoundType: 'horn',
+    bossShortName: 'Examen',
+    enrageSpawnsMinions: true,
+    hasKnockdownStats: false,
+    requiresIntroModal: false,
+    toolsVictoryLabel: '🏫 <strong>Outils utilisés :</strong>',
+    gameOverTip: '💡 Outils [E] ou Clic droit avant 100°C !',
     map: WORLD_MAP,
     scenarios: BUG_SCENARIOS,
     roundsConfig: ROUNDS_CONFIG,
@@ -296,34 +318,26 @@ LEVELS[1] = {
     isPlayerSafeInStation: () => gameState.stationState.inTent,
     canShoot: () => !(gameState.stationState.inTent || gameState.stationState.onBike || gameState.stationState.drinkingTimer > 0),
     getLockedMoveHint: () => gameState.stationState.inTent
-        ? '⛺ Immobile dans la tente — Appuie sur [E] pour sortir'
-        : '🚲 Immobile sur le vélo — Appuie sur [E] pour descendre',
+        ? '⛺ [E] pour sortir'
+        : '🚲 [E] pour descendre',
     round2Modal: {
         emoji: '⚡🔥👾',
-        title: 'ROUND 2 / 3 · DIFFICILE',
-        desc: '8 gros Bugs plus rapides et plus tenaces arrivent dans la classe !',
-        tip: '❄️ Bonus : ton fusil refroidit de -35% avant la manche. Utilise les outils [E] et tes moyens internes (Clic droit) !',
-        btnText: '🔥 LANCER LE ROUND 2'
+        title: 'ROUND 2 / 3',
+        desc: '8 Bugs plus rapides arrivent !',
+        tip: '❄️ Chaleur -35% · Utilise [E] et Clic droit.',
+        btnText: '🔥 ROUND 2'
     },
     round3Modal: {
         emoji: '📝📄❄️',
-        title: "ROUND 3 / 3 · L'EXAMEN DE FIN D'ANNÉE",
-        desc: "Une pile géante de feuilles d'examen (maths, français et notes en fractions) envahit la classe ! Quand il s'approche, tout devient bleu et le doute t'envahit...",
-        tip: "🧠 Astuce Boss : tes moyens internes (Clic droit) refroidissent ton fusil, chassent le doute ET enlèvent 10 PV à l'Examen ! (Bonus -35% de chaleur)",
-        btnText: "📝 AFFRONTER L'EXAMEN"
+        title: "BOSS · L'EXAMEN",
+        desc: "L'Examen apparaît au bout de la classe !",
+        tip: '🧠 Clic droit : -chaleur et -18 PV au Boss.',
+        btnText: '📝 COMBATTRE'
     },
     bossAuraThoughts: [
-        { minProx: 0.15, posClass: 'top-[17%] left-[4%]', sizeClass: 'text-sm sm:text-base font-bold', borderClass: 'bg-blue-950/90 border border-sky-400/85 text-sky-100 px-2.5 py-0.5', text: '💭 « Je ne suis pas assez bon... »' },
-        { minProx: 0.18, posClass: 'top-[60%] left-[4%]', sizeClass: 'text-sm sm:text-base font-bold', borderClass: 'bg-blue-950/90 border border-sky-400/85 text-sky-100 px-2.5 py-0.5', text: '📉 « Je vais sûrement échouer... »' },
-        { minProx: 0.22, posClass: 'top-[46%] right-[4%]', sizeClass: 'text-sm sm:text-base font-bold', borderClass: 'bg-blue-950/90 border border-sky-400/85 text-sky-100 px-2.5 py-0.5', text: '❓ « J\'ai tout oublié... »' },
-        { minProx: 0.33, posClass: 'top-[32%] left-[5%]', sizeClass: 'text-sm sm:text-base font-bold', borderClass: 'bg-blue-950/90 border border-sky-400/85 text-sky-100 px-3 py-0.5', text: '😟 « Les autres sont meilleurs que moi... »' },
-        { minProx: 0.38, posClass: 'top-[62%] right-[4%]', sizeClass: 'text-sm sm:text-base font-bold', borderClass: 'bg-blue-950/90 border border-sky-400/85 text-sky-100 px-3 py-0.5', text: '📝 « Je ne comprends rien aux fractions... »' },
-        { minProx: 0.44, posClass: 'top-[16%] left-[36%]', sizeClass: 'text-base sm:text-lg font-bold shadow-lg', borderClass: 'bg-blue-950/95 border-2 border-sky-300 text-sky-100 px-3 py-1', text: '😰 « Je ne vais jamais y arriver ! »' },
-        { minProx: 0.54, posClass: 'top-[44%] left-[5%]', sizeClass: 'text-base sm:text-lg font-bold shadow-lg', borderClass: 'bg-blue-950/95 border-2 border-sky-300 text-sky-100 px-3 py-1', text: '💔 « Je ne suis pas capable... »' },
-        { minProx: 0.58, posClass: 'top-[30%] right-[21%]', sizeClass: 'text-base sm:text-lg font-bold shadow-lg', borderClass: 'bg-blue-950/95 border-2 border-sky-300 text-sky-100 px-3 py-1', text: '🌀 « C\'est trop difficile pour moi ! »' },
-        { minProx: 0.65, posClass: 'top-[72%] left-[5%]', sizeClass: 'text-base sm:text-lg font-extrabold shadow-[0_0_16px_rgba(59,130,246,0.75)]', borderClass: 'bg-indigo-950/95 border-2 border-blue-300 text-blue-100 px-3.5 py-1', text: '😞 « Je suis nul en maths et en français... »' },
-        { minProx: 0.72, posClass: 'top-[76%] right-[5%]', sizeClass: 'text-base sm:text-lg font-extrabold shadow-[0_0_16px_rgba(59,130,246,0.75)]', borderClass: 'bg-indigo-950/95 border-2 border-blue-300 text-blue-100 px-3.5 py-1', text: '❄️ « Je vais avoir une mauvaise note ! »' },
-        { minProx: 0.80, posClass: 'top-[22%] left-[25%]', sizeClass: 'text-lg sm:text-xl font-extrabold shadow-[0_0_16px_rgba(59,130,246,0.75)]', borderClass: 'bg-indigo-950/95 border-2 border-blue-300 text-blue-100 px-3.5 py-1', text: '💧 « Pourquoi j\'essaie encore ? »' },
-        { minProx: 0.86, posClass: 'top-[83%] left-[18%]', sizeClass: 'text-lg sm:text-xl font-extrabold shadow-[0_0_16px_rgba(59,130,246,0.75)]', borderClass: 'bg-indigo-950/95 border-2 border-blue-300 text-blue-100 px-3.5 py-1', text: '😨 « Tout le monde va voir mes fautes ! »' }
+        { minProx: 0.20, posClass: 'top-[12%] left-[4%]', sizeClass: 'text-2xl sm:text-3xl md:text-4xl font-extrabold', textClass: 'text-sky-200', text: '💭 Pas capable...' },
+        { minProx: 0.40, posClass: 'bottom-[16%] left-[4%]', sizeClass: 'text-2xl sm:text-3xl md:text-4xl font-extrabold', textClass: 'text-sky-300', text: '📉 Je vais rater...' },
+        { minProx: 0.60, posClass: 'top-[40%] right-[4%]', sizeClass: 'text-3xl sm:text-4xl md:text-5xl font-extrabold', textClass: 'text-blue-200', text: "❓ J'ai tout oublié..." },
+        { minProx: 0.78, posClass: 'bottom-[16%] right-[4%]', sizeClass: 'text-3xl sm:text-4xl md:text-5xl font-extrabold', textClass: 'text-cyan-200', text: '😰 Trop dur !' }
     ]
 };

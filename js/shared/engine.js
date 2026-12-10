@@ -22,19 +22,39 @@ function clipNearSegment(ax, ay, atx, aty, bx, by, btx, bty, nearZ) {
     return [p1x, p1y, p2x, p2y];
 }
 
+function getRenderCamera() {
+    if (gameState.bossIntro && gameState.bossIntro.active) {
+        return gameState.bossIntro.cam;
+    }
+    return gameState.player;
+}
+
+function getPlayerEyeZ() {
+    if (gameState.bossIntro && gameState.bossIntro.active) {
+        return gameState.bossIntro.cam.eyeZ ?? 0.5;
+    }
+    return 0.5 + (gameState.player.jumpZ || 0);
+}
+
 function getCurrentPitchOffset() {
+    if (gameState.bossIntro && gameState.bossIntro.active) {
+        return gameState.bossIntro.cam.pitchOffset || 0;
+    }
     const p = gameState.player;
     const h = canvas.height;
     const isKnocked = gameState.knockdownTimer > 0;
     const dropT = isKnocked ? Math.min(1, gameState.knockdownTimer / 0.28) : 0;
     const swingBob = gameState.swingState.onSwing ? Math.sin(gameState.swingState.swingPhase) * 16 : 0;
-    return Math.sin(p.walkBob) * 5 + swingBob - dropT * (h * 0.14);
+    const walkBobY = (p.jumpZ || 0) > 0.001 ? 0 : Math.sin(p.walkBob) * 5;
+    const jumpLiftY = (p.jumpZ || 0) * 34;
+    return walkBobY + swingBob + jumpLiftY - dropT * (h * 0.14);
 }
 
 function drawWorldSegment(x1, y1, x2, y2, z, strokeStyle, lineWidth = 1) {
     const w = canvas.width;
     const h = canvas.height;
-    const p = gameState.player;
+    const p = getRenderCamera();
+    const eyeZ = getPlayerEyeZ();
     const invDet = 1.0 / (p.planeX * p.dirY - p.dirX * p.planeY);
     const horizonY = h * 0.5 + getCurrentPitchOffset();
 
@@ -50,9 +70,9 @@ function drawWorldSegment(x1, y1, x2, y2, z, strokeStyle, lineWidth = 1) {
 
     const [cx1, cy1, cx2, cy2] = clipped;
     const sx1 = (w * 0.5) * (1 + cx1 / cy1);
-    const sy1 = horizonY + (0.5 - z) * (h / cy1);
+    const sy1 = horizonY + (eyeZ - z) * (h / cy1);
     const sx2 = (w * 0.5) * (1 + cx2 / cy2);
-    const sy2 = horizonY + (0.5 - z) * (h / cy2);
+    const sy2 = horizonY + (eyeZ - z) * (h / cy2);
 
     ctx.save();
     ctx.strokeStyle = strokeStyle;
@@ -67,7 +87,8 @@ function drawWorldSegment(x1, y1, x2, y2, z, strokeStyle, lineWidth = 1) {
 function drawWorldQuad(x1, y1, x2, y2, z, fillStyle, strokeStyle = null, lineWidth = 1.5) {
     const w = canvas.width;
     const h = canvas.height;
-    const p = gameState.player;
+    const p = getRenderCamera();
+    const eyeZ = getPlayerEyeZ();
     const invDet = 1.0 / (p.planeX * p.dirY - p.dirX * p.planeY);
     const horizonY = h * 0.5 + getCurrentPitchOffset();
     const nearZ = 0.12;
@@ -112,7 +133,7 @@ function drawWorldQuad(x1, y1, x2, y2, z, fillStyle, strokeStyle = null, lineWid
     ctx.beginPath();
     poly.forEach((pt, idx) => {
         const sx = (w * 0.5) * (1 + pt.tx / pt.ty);
-        const sy = horizonY + (0.5 - z) * (h / pt.ty);
+        const sy = horizonY + (eyeZ - z) * (h / pt.ty);
         if (idx === 0) ctx.moveTo(sx, sy);
         else ctx.lineTo(sx, sy);
     });
@@ -134,10 +155,11 @@ function drawDeskSlice(x, slice, w, h, pitchOffset, stripWidth) {
     const cfg = deskCfg[slice.tile];
     if (!cfg) return;
 
+    const eyeZ = getPlayerEyeZ();
     const horizon = h * 0.5 + pitchOffset;
-    const topBackY = horizon + (0.5 - cfg.height) * (h / slice.dExit);
-    const topFrontY = horizon + (0.5 - cfg.height) * (h / slice.dEntry);
-    const floorY = horizon + 0.5 * (h / slice.dEntry);
+    const topBackY = horizon + (eyeZ - cfg.height) * (h / slice.dExit);
+    const topFrontY = horizon + (eyeZ - cfg.height) * (h / slice.dEntry);
+    const floorY = horizon + eyeZ * (h / slice.dEntry);
     const shade = Math.max(0.35, Math.min(1, 1.25 / (1 + slice.dEntry * 0.14)));
 
     // 1. Surface supérieure du bureau / pupitre
@@ -186,7 +208,6 @@ function drawDeskSlice(x, slice, w, h, pitchOffset, stripWidth) {
  ***********************************************************************/
 function drawKnockdownStarsOverlay(w, h) {
     const t = performance.now() * 0.004;
-    const rem = Math.max(0, gameState.knockdownTimer);
     ctx.save();
     for (let i = 0; i < 5; i++) {
         const angle = t * 2.2 + (i * Math.PI * 2) / 5;
@@ -211,34 +232,149 @@ function drawKnockdownStarsOverlay(w, h) {
         ctx.stroke();
         ctx.restore();
     }
-    ctx.fillStyle = 'rgba(127, 29, 29, 0.78)';
-    ctx.strokeStyle = '#fbbf24';
-    ctx.lineWidth = 2;
+    ctx.restore();
+}
+
+function drawBellWaveSegment3D(ctx, seg, w, h, horizonY, eyeZ, zBuffer, stripWidth, invDet, nowTime) {
+    const p = getRenderCamera();
+    const wave = seg.wave;
+
+    const dx1 = seg.x1 - p.x, dy1 = seg.y1 - p.y;
+    const dx2 = seg.x2 - p.x, dy2 = seg.y2 - p.y;
+    const tx1 = invDet * (p.dirY * dx1 - p.dirX * dy1);
+    const ty1 = invDet * (-p.planeY * dx1 + p.planeX * dy1);
+    const tx2 = invDet * (p.dirY * dx2 - p.dirX * dy2);
+    const ty2 = invDet * (-p.planeY * dx2 + p.planeX * dy2);
+
+    const nearZ = 0.14;
+    const clipped = clipNearSegment(seg.x1, seg.y1, tx1, ty1, seg.x2, seg.y2, tx2, ty2, nearZ);
+    if (!clipped) return;
+
+    const [cx1, cy1, cx2, cy2] = clipped;
+    const sx1 = (w * 0.5) * (1 + cx1 / cy1);
+    const sx2 = (w * 0.5) * (1 + cx2 / cy2);
+
+    const minSx = Math.min(sx1, sx2);
+    const maxSx = Math.max(sx1, sx2);
+    if (maxSx < 0 || minSx > w) return;
+
+    const zTop1 = wave.height * (0.88 + 0.12 * Math.sin(seg.a1 * 6 + nowTime * 10));
+    const zTop2 = wave.height * (0.88 + 0.12 * Math.sin(seg.a2 * 6 + nowTime * 10));
+
+    const botY1 = horizonY + eyeZ * (h / cy1);
+    const botY2 = horizonY + eyeZ * (h / cy2);
+    const topY1 = horizonY + (eyeZ - zTop1) * (h / cy1);
+    const topY2 = horizonY + (eyeZ - zTop2) * (h / cy2);
+
+    const startCol = Math.max(0, Math.floor(minSx / stripWidth) * stripWidth);
+    const endCol = Math.min(w, Math.ceil(maxSx / stripWidth) * stripWidth);
+
+    ctx.save();
     ctx.beginPath();
-    ctx.roundRect(w * 0.5 - 140, h * 0.25, 280, 26, 8);
+    let runStart = -1;
+    let hasVisibleStrip = false;
+    const spanX = sx2 - sx1;
+    for (let sx = startCol; sx < endCol; sx += stripWidth) {
+        const t = Math.abs(spanX) > 0.5 ? Math.max(0, Math.min(1, (sx + stripWidth * 0.5 - sx1) / spanX)) : 0.5;
+        const invDepth = (1 / cy1) * (1 - t) + (1 / cy2) * t;
+        const depthAtX = 1 / Math.max(1e-4, invDepth);
+        if (depthAtX < zBuffer[sx]) {
+            if (runStart < 0) runStart = sx;
+            hasVisibleStrip = true;
+        } else if (runStart >= 0) {
+            ctx.rect(runStart, 0, sx - runStart, h);
+            runStart = -1;
+        }
+    }
+    if (runStart >= 0) {
+        ctx.rect(runStart, 0, endCol - runStart, h);
+    }
+    if (!hasVisibleStrip) {
+        ctx.restore();
+        return;
+    }
+
+    ctx.clip();
+
+    // Sillage lumineux au sol derrière la crête
+    const trailR = Math.max(0.2, wave.radius - 0.35);
+    const rx1 = wave.originX + Math.cos(seg.a1) * trailR - p.x;
+    const ry1 = wave.originY + Math.sin(seg.a1) * trailR - p.y;
+    const rx2 = wave.originX + Math.cos(seg.a2) * trailR - p.x;
+    const ry2 = wave.originY + Math.sin(seg.a2) * trailR - p.y;
+    const rtx1 = invDet * (p.dirY * rx1 - p.dirX * ry1);
+    const rty1 = invDet * (-p.planeY * rx1 + p.planeX * ry1);
+    const rtx2 = invDet * (p.dirY * rx2 - p.dirX * ry2);
+    const rty2 = invDet * (-p.planeY * rx2 + p.planeX * ry2);
+    const rClipped = clipNearSegment(0, 0, rtx1, rty1, 0, 0, rtx2, rty2, nearZ);
+
+    if (rClipped) {
+        const [rcx1, rcy1, rcx2, rcy2] = rClipped;
+        const rsx1 = (w * 0.5) * (1 + rcx1 / rcy1);
+        const rsx2 = (w * 0.5) * (1 + rcx2 / rcy2);
+        const rsy1 = horizonY + (eyeZ - 0.01) * (h / rcy1);
+        const rsy2 = horizonY + (eyeZ - 0.01) * (h / rcy2);
+
+        ctx.fillStyle = wave.isHeavy ? 'rgba(239, 68, 68, 0.24)' : 'rgba(251, 191, 36, 0.22)';
+        ctx.beginPath();
+        ctx.moveTo(sx1, botY1);
+        ctx.lineTo(sx2, botY2);
+        ctx.lineTo(rsx2, rsy2);
+        ctx.lineTo(rsx1, rsy1);
+        ctx.closePath();
+        ctx.fill();
+    }
+
+    // Ruban translucide de la vague
+    const minTopY = Math.min(topY1, topY2);
+    const maxBotY = Math.max(botY1, botY2);
+    const grad = ctx.createLinearGradient(0, minTopY, 0, Math.max(minTopY + 1, maxBotY));
+    if (wave.isHeavy) {
+        grad.addColorStop(0, 'rgba(254, 240, 138, 0.92)');
+        grad.addColorStop(0.35, 'rgba(239, 68, 68, 0.72)');
+        grad.addColorStop(1, 'rgba(180, 83, 9, 0.28)');
+    } else {
+        grad.addColorStop(0, 'rgba(254, 249, 195, 0.88)');
+        grad.addColorStop(0.4, 'rgba(245, 158, 11, 0.65)');
+        grad.addColorStop(1, 'rgba(217, 119, 6, 0.22)');
+    }
+
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.moveTo(sx1, topY1);
+    ctx.lineTo(sx2, topY2);
+    ctx.lineTo(sx2, botY2);
+    ctx.lineTo(sx1, botY1);
+    ctx.closePath();
     ctx.fill();
+
+    // Crête lumineuse
+    ctx.strokeStyle = wave.isHeavy ? '#fde047' : '#fef9c3';
+    ctx.lineWidth = wave.isHeavy ? 3.2 : 2.6;
+    ctx.beginPath();
+    ctx.moveTo(sx1, topY1);
+    ctx.lineTo(sx2, topY2);
     ctx.stroke();
-    ctx.fillStyle = '#fef08a';
-    ctx.font = 'bold 12px monospace';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(`💫 À TERRE ! (${rem.toFixed(1)}s) · Clic droit : Se relever`, w * 0.5, h * 0.25 + 13);
+
     ctx.restore();
 }
 
 function renderDoomScene() {
     const w = canvas.width;
     const h = canvas.height;
-    const p = gameState.player;
+    const introActive = Boolean(gameState.bossIntro && gameState.bossIntro.active);
+    const p = getRenderCamera();
     const lvl = getActiveLevel();
     const worldMap = getActiveMap();
     const wallTextures = getActiveWallTextures();
     ctx.imageSmoothingEnabled = false;
 
-    const isKnocked = gameState.knockdownTimer > 0;
+    const isKnocked = !introActive && gameState.knockdownTimer > 0;
     const dropT = isKnocked ? Math.min(1, gameState.knockdownTimer / 0.28) : 0;
     const pitchOffset = getCurrentPitchOffset();
     const horizonY = h * 0.5 + pitchOffset;
+    const eyeZ = getPlayerEyeZ();
+    const nowTime = performance.now() * 0.001;
 
     const heatRatio = gameState.overheat / 100;
     const heatTint = heatRatio > 0.65 ? Math.min(1, (heatRatio - 0.65) / 0.35) : 0;
@@ -250,6 +386,10 @@ function renderDoomScene() {
         ctx.translate(w * 0.5, h * 0.5);
         ctx.rotate(tilt);
         ctx.scale(1.22, 1.22);
+        ctx.translate(-w * 0.5, -h * 0.5);
+    } else if (introActive && gameState.bossIntro.shakeTimer > 0) {
+        ctx.translate(w * 0.5 + (p.shakeX || 0), h * 0.5 + (p.shakeY || 0));
+        ctx.scale(1.03, 1.03);
         ctx.translate(-w * 0.5, -h * 0.5);
     }
 
@@ -356,8 +496,8 @@ function renderDoomScene() {
 
         if (hit > 0) {
             const lineHeight = h / perpWallDist;
-            const rawStart = -lineHeight * 0.5 + horizonY;
-            const rawEnd = lineHeight * 0.5 + horizonY;
+            const rawStart = horizonY - (1.0 - eyeZ) * lineHeight;
+            const rawEnd = horizonY + eyeZ * lineHeight;
             const drawStart = Math.max(0, Math.floor(rawStart));
             const drawEnd = Math.min(h, Math.ceil(rawEnd));
 
@@ -388,12 +528,35 @@ function renderDoomScene() {
         }
     }
 
-    // 4. Rendu des Sprites 3D, Accessoires & Stations du niveau actif
+    // 4. Rendu des Sprites 3D, Vagues au sol, Accessoires & Stations du niveau actif
     const visibleStations = getActiveStations().filter(stObj => lvl.isStationVisible(stObj));
+    const bellWaveSegments = [];
+    const WAVE_SEGS = 48;
+    (gameState.bellWaves || []).forEach((wave) => {
+        for (let i = 0; i < WAVE_SEGS; i++) {
+            const a1 = (i * Math.PI * 2) / WAVE_SEGS;
+            const a2 = ((i + 1) * Math.PI * 2) / WAVE_SEGS;
+            const midA = (a1 + a2) * 0.5;
+            bellWaveSegments.push({
+                type: 'bell_wave_seg',
+                x: wave.originX + Math.cos(midA) * wave.radius,
+                y: wave.originY + Math.sin(midA) * wave.radius,
+                x1: wave.originX + Math.cos(a1) * wave.radius,
+                y1: wave.originY + Math.sin(a1) * wave.radius,
+                x2: wave.originX + Math.cos(a2) * wave.radius,
+                y2: wave.originY + Math.sin(a2) * wave.radius,
+                a1,
+                a2,
+                wave
+            });
+        }
+    });
 
     const renderables = [
         ...gameState.entities.filter(e => e.hp > 0),
         ...gameState.bossProjectiles,
+        ...(lvl.getExtraRenderables ? lvl.getExtraRenderables() : []),
+        ...bellWaveSegments,
         ...getActiveProps(),
         ...visibleStations
     ]
@@ -403,6 +566,11 @@ function renderDoomScene() {
     const invDet = 1.0 / (p.planeX * p.dirY - p.dirX * p.planeY);
 
     renderables.forEach(({ ent }) => {
+        if (ent.type === 'bell_wave_seg') {
+            drawBellWaveSegment3D(ctx, ent, w, h, horizonY, eyeZ, zBuffer, stripWidth, invDet, nowTime);
+            return;
+        }
+
         const spriteX = ent.x - p.x;
         const spriteY = ent.y - p.y;
 
@@ -417,15 +585,17 @@ function renderDoomScene() {
 
         let drawStartY;
         if (ent.type === 'boss') {
-            const groundY = horizonY + 0.5 * (h / transformY);
+            const groundY = horizonY + eyeZ * (h / transformY);
             drawStartY = Math.floor(groundY - spriteHeight * 0.94);
         } else if (ent.type === 'prop') {
             const groundY = ent.onDesk
-                ? horizonY + (0.5 - ent.deskHeight) * (h / transformY)
-                : horizonY + 0.5 * (h / transformY);
+                ? horizonY + (eyeZ - ent.deskHeight) * (h / transformY)
+                : horizonY + eyeZ * (h / transformY);
             drawStartY = Math.floor(groundY - spriteHeight);
         } else {
-            drawStartY = Math.floor(-spriteHeight / 2 + horizonY);
+            const entZ = typeof ent.z === 'number' ? ent.z : 0.5;
+            const centerY = horizonY + (eyeZ - entZ) * (h / transformY);
+            drawStartY = Math.floor(centerY - spriteHeight / 2);
         }
         const drawStartX = Math.floor(-spriteWidth / 2 + spriteScreenX);
 
@@ -458,6 +628,17 @@ function renderDoomScene() {
         }
 
         ctx.clip();
+        if (ent.type !== 'prop' && ent.type !== 'boss' && typeof ent.z === 'number' && ent.z > 0.16) {
+            const groundY = horizonY + eyeZ * (h / transformY);
+            const shadowW = Math.max(4, spriteWidth * 0.36 * Math.max(0.4, 1 - ent.z * 0.45));
+            const shadowH = Math.max(2, shadowW * 0.32);
+            ctx.save();
+            ctx.fillStyle = `rgba(15, 23, 42, ${Math.max(0.18, 0.42 - ent.z * 0.2).toFixed(2)})`;
+            ctx.beginPath();
+            ctx.ellipse(drawStartX + spriteWidth * 0.5, groundY, shadowW, shadowH, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+        }
         if (ent.type === 'prop') {
             ctx.save();
             ctx.translate(drawStartX + spriteWidth * 0.5, drawStartY + spriteHeight * 0.5);
@@ -477,7 +658,10 @@ function renderDoomScene() {
             for (let i = slices.length - 1; i >= 0; i--) {
                 const sl = slices[i];
                 if (sl.dEntry < transformY) {
-                    if (ent.onDesk && (sl.tile === ent.deskTile || (sl.mx === ent.deskX && sl.my === ent.deskY))) {
+                    if (ent.onDesk && (
+                        (sl.mx === ent.deskX && sl.my === ent.deskY) ||
+                        (sl.tile === ent.deskTile && Math.abs(sl.mx - ent.deskX) <= 1 && Math.abs(sl.my - ent.deskY) <= 1)
+                    )) {
                         continue;
                     }
                     drawDeskSlice(sx, sl, w, h, pitchOffset, stripWidth);
@@ -486,21 +670,46 @@ function renderDoomScene() {
         }
 
         // Étiquettes & barres de vie non rognées horizontalement par la largeur du sprite
-        const centerZCol = Math.max(0, Math.min(w - 1, spriteScreenX));
-        if (transformY < zBuffer[centerZCol]) {
-            if (ent.emoji && ent.interactDist && transformY < 5.0) {
-                drawStationLabel3D(ctx, ent, drawStartX, drawStartY, spriteWidth, spriteHeight);
-            } else if (ent.type !== 'prop') {
-                drawEntityLabel3D(ctx, ent, drawStartX, drawStartY, spriteWidth, spriteHeight, transformY);
+        if (!introActive) {
+            const centerZCol = Math.max(0, Math.min(w - 1, spriteScreenX));
+            if (transformY < zBuffer[centerZCol]) {
+                if (ent.emoji && ent.interactDist && transformY < 5.0) {
+                    drawStationLabel3D(ctx, ent, drawStartX, drawStartY, spriteWidth, spriteHeight);
+                } else if (ent.type !== 'prop') {
+                    drawEntityLabel3D(ctx, ent, drawStartX, drawStartY, spriteWidth, spriteHeight, transformY);
+                }
             }
         }
     });
+
+    // Anneau de télégraphe au sol autour de La Cloche avant l'émission d'une vague
+    if (lvl.bossAttackMode === 'bell_waves') {
+        const activeBell = gameState.entities.find(e => e.type === 'boss' && e.hp > 0 && (e.waveTelegraph || 0) > 0);
+        if (activeBell) {
+            const pulseR = 0.85 + Math.sin(nowTime * 22) * 0.14;
+            const ringColor = activeBell.pendingWaveHeavy ? 'rgba(239, 68, 68, 0.92)' : 'rgba(250, 204, 21, 0.85)';
+            const ringSteps = 24;
+            for (let i = 0; i < ringSteps; i++) {
+                const a1 = (i * Math.PI * 2) / ringSteps;
+                const a2 = ((i + 1) * Math.PI * 2) / ringSteps;
+                drawWorldSegment(
+                    activeBell.x + Math.cos(a1) * pulseR,
+                    activeBell.y + Math.sin(a1) * pulseR,
+                    activeBell.x + Math.cos(a2) * pulseR,
+                    activeBell.y + Math.sin(a2) * pulseR,
+                    0.02,
+                    ringColor,
+                    activeBell.pendingWaveHeavy ? 3.2 : 2.2
+                );
+            }
+        }
+    }
 
     // Fin du repère caméra (chute / inclinaison en cas de mise à terre)
     ctx.restore();
 
     // 5 & 6. Premier plan : Outil externe actif ou Fusil à eau
-    if (!isKnocked) {
+    if (!isKnocked && !introActive) {
         lvl.renderForegroundHUD(w, h);
     }
 
@@ -524,6 +733,25 @@ function renderDoomScene() {
             );
             vigGrad.addColorStop(0, 'rgba(180, 83, 9, 0)');
             vigGrad.addColorStop(1, `rgba(127, 29, 29, ${(blueProx * 0.68).toFixed(3)})`);
+            ctx.fillStyle = vigGrad;
+            ctx.fillRect(0, 0, w, h);
+        } else if (lvl.bossAuraType === 'gym') {
+            ctx.globalCompositeOperation = 'multiply';
+            const mg = Math.round(255 - 115 * blueProx);
+            const mb = Math.round(255 - 190 * blueProx);
+            ctx.fillStyle = `rgb(255, ${mg}, ${mb})`;
+            ctx.fillRect(0, 0, w, h);
+
+            ctx.globalCompositeOperation = 'source-over';
+            ctx.fillStyle = `rgba(234, 88, 12, ${(blueProx * 0.22).toFixed(3)})`;
+            ctx.fillRect(0, 0, w, h);
+
+            const vigGrad = ctx.createRadialGradient(
+                w * 0.5, h * 0.5, Math.min(w, h) * 0.18,
+                w * 0.5, h * 0.5, Math.max(w, h) * 0.72
+            );
+            vigGrad.addColorStop(0, 'rgba(194, 65, 12, 0)');
+            vigGrad.addColorStop(1, `rgba(124, 45, 18, ${(blueProx * 0.68).toFixed(3)})`);
             ctx.fillStyle = vigGrad;
             ctx.fillRect(0, 0, w, h);
         } else {
@@ -553,7 +781,30 @@ function renderDoomScene() {
         drawKnockdownStarsOverlay(w, h);
     }
 
-    if (!lvl.isPlayerLockedInStation() && !isKnocked) {
+    if (!introActive && gameState.invincibilityTimer > 0) {
+        const invPulse = 0.45 + 0.35 * Math.sin(performance.now() * 0.015);
+        ctx.save();
+        ctx.strokeStyle = `rgba(34, 211, 238, ${invPulse.toFixed(2)})`;
+        ctx.lineWidth = 6;
+        ctx.strokeRect(3, 3, w - 6, h - 6);
+
+        ctx.fillStyle = 'rgba(8, 51, 68, 0.85)';
+        ctx.strokeStyle = '#fbbf24';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.roundRect(10, 10, 62, 22, 6);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#fef08a';
+        ctx.font = 'bold 11px monospace';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(`🛡️ ${gameState.invincibilityTimer.toFixed(1)}s`, 41, 21);
+        ctx.restore();
+    }
+
+    if (!introActive && !lvl.isPlayerLockedInStation() && !isKnocked) {
         drawCrosshair(w, h, !lvl.canShoot());
     }
 
@@ -570,6 +821,20 @@ function drawMiniMap() {
     const isBellAura = lvl.bossAuraType === 'bell';
 
     lvl.renderMiniMapBase(miniMapCtx, mw, mh, tile);
+
+    // Vagues sonores en expansion sur la mini-carte
+    (gameState.bellWaves || []).forEach((wave) => {
+        const wx = wave.originY * tile;
+        const wy = wave.originX * tile;
+        const wr = wave.radius * tile;
+        miniMapCtx.save();
+        miniMapCtx.strokeStyle = wave.isHeavy ? 'rgba(239, 68, 68, 0.90)' : 'rgba(250, 204, 21, 0.85)';
+        miniMapCtx.lineWidth = wave.isHeavy ? 2.0 : 1.4;
+        miniMapCtx.beginPath();
+        miniMapCtx.arc(wx, wy, wr, 0, Math.PI * 2);
+        miniMapCtx.stroke();
+        miniMapCtx.restore();
+    });
 
     // Entités (Ennemis, Boss) + Zone de détection
     gameState.entities.forEach(ent => {
@@ -687,8 +952,34 @@ function drawEntitySprite3D(ctx, ent, x, y, w, h, depth) {
         ctx.save();
         ctx.translate(centerX + hitJitterX + bossDreadX, centerY + bobY + hitJitterY);
         ctx.scale(w / 100, h / 100);
+        const lvl = getActiveLevel();
+        const introPulse = isBoss && gameState.bossIntro && gameState.bossIntro.active
+            ? (gameState.bossIntro.revealPulse || 0)
+            : 0;
+        if (introPulse > 0) {
+            const accentCol = (lvl && lvl.bossIntro && lvl.bossIntro.accent) || (lvl && lvl.bossColor) || '#fbbf24';
+            const glowCol = (lvl && lvl.bossIntro && lvl.bossIntro.glow) || 'rgba(245, 158, 11, 0.55)';
+            const ringR = 26 + (1 - introPulse) * 22;
+            const ringGrad = ctx.createRadialGradient(0, -4, 6, 0, -4, 48);
+            ringGrad.addColorStop(0, glowCol);
+            ringGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+            ctx.save();
+            ctx.globalAlpha = Math.min(1, introPulse * 0.85);
+            ctx.fillStyle = ringGrad;
+            ctx.beginPath();
+            ctx.arc(0, -4, 48, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = accentCol;
+            ctx.lineWidth = 2.6;
+            ctx.beginPath();
+            ctx.arc(0, -4, ringR, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.restore();
+            const scaleBoost = 1 + Math.sin(introPulse * Math.PI) * 0.06;
+            ctx.scale(scaleBoost, scaleBoost);
+        }
         const drawers = getActiveSpriteDrawers();
-        const fallbackKey = isBoss ? (getActiveLevel().id === 2 ? 'school_bell' : 'boss') : 'erased_drawing';
+        const fallbackKey = isBoss ? (lvl.id === 3 ? 'school_bell' : (lvl.id === 2 ? 'gym_teacher' : 'boss')) : 'erased_drawing';
         const drawer = drawers[ent.spriteId] || drawers[fallbackKey];
         if (drawer) {
             drawer(ctx, phase, isHit, w);
@@ -731,8 +1022,10 @@ function drawEntitySprite3D(ctx, ent, x, y, w, h, depth) {
         ctx.moveTo(14, -10);
         ctx.lineTo(-4, 10);
         ctx.stroke();
-    } else if ((ent.type === 'worry_gaze' || ent.type === 'worry_rumor' || ent.type === 'bell_wave') && typeof drawLevel2Projectile === 'function') {
-        drawLevel2Projectile(ctx, ent, centerX, centerY, w, h);
+    } else if ((ent.type === 'gym_bounce_ball' || ent.type === 'gym_dodgeball' || ent.type === 'thrown_basketball' || ent.type === 'ground_basketball') && typeof drawGymProjectile === 'function') {
+        drawGymProjectile(ctx, ent, centerX, centerY, w, h);
+    } else if ((ent.type === 'worry_gaze' || ent.type === 'worry_rumor' || ent.type === 'bell_wave') && typeof drawCourtyardProjectile === 'function') {
+        drawCourtyardProjectile(ctx, ent, centerX, centerY, w, h);
     }
 
     ctx.restore();
@@ -769,8 +1062,13 @@ function drawEntityLabel3D(ctx, ent, x, y, w, h, depth) {
 
     if (ent.type === 'bug' || ent.type === 'boss') {
         const isBoss = ent.type === 'boss';
-        const isBell = getActiveLevel().bossAuraType === 'bell';
+        const auraType = getActiveLevel().bossAuraType;
+        const isBell = auraType === 'bell';
+        const isGym = auraType === 'gym';
         const isTelegraph = (ent.telegraphTimer || 0) > 0 || (ent.bellSlamTelegraph || 0) > 0;
+        const isAimed = typeof findAimedEntity === 'function' && findAimedEntity() === ent;
+        const showText = isBoss ? depth < 9.5 : (depth < 5.5 || isAimed);
+
         if (depth < 10.5) {
             const fontSize = Math.max(10, Math.min(18, Math.floor(w * 0.145)));
             ctx.font = `bold ${fontSize}px monospace`;
@@ -778,45 +1076,49 @@ function drawEntityLabel3D(ctx, ent, x, y, w, h, depth) {
 
             const prefix = isTelegraph ? '⚡💥 ' : (ent.alerted ? '❗ ' : '');
             const displayLabel = `${prefix}${ent.label}`;
-            const textWidth = ctx.measureText(displayLabel).width + 10;
+            const textWidth = showText ? (ctx.measureText(displayLabel).width + 10) : Math.max(28, w * 0.48);
             const labelTopY = Math.max(4, Math.floor(centerY - h * 0.50 - fontSize - 10));
 
-            ctx.fillStyle = isTelegraph
-                ? 'rgba(153, 27, 27, 0.96)'
-                : (isBoss
-                    ? (isBell ? 'rgba(69, 26, 3, 0.92)' : 'rgba(15, 23, 62, 0.92)')
-                    : (ent.alerted ? 'rgba(127, 29, 29, 0.90)' : 'rgba(15, 23, 42, 0.85)'));
-            ctx.fillRect(centerX - textWidth / 2, labelTopY, textWidth, fontSize + 6);
-            if (isTelegraph) {
-                ctx.strokeStyle = '#fde047';
-                ctx.lineWidth = 2.0;
-                ctx.strokeRect(centerX - textWidth / 2, labelTopY, textWidth, fontSize + 6);
-            } else if (isBoss) {
-                ctx.strokeStyle = gameState.bossEnraged ? '#f87171' : (isBell ? '#fbbf24' : '#60a5fa');
-                ctx.lineWidth = 1.8;
-                ctx.strokeRect(centerX - textWidth / 2, labelTopY, textWidth, fontSize + 6);
-            } else if (ent.alerted) {
-                ctx.strokeStyle = '#f87171';
-                ctx.lineWidth = 1.5;
-                ctx.strokeRect(centerX - textWidth / 2, labelTopY, textWidth, fontSize + 6);
-            }
+            if (showText) {
+                ctx.fillStyle = isTelegraph
+                    ? 'rgba(153, 27, 27, 0.96)'
+                    : (isBoss
+                        ? (isBell ? 'rgba(69, 26, 3, 0.92)' : (isGym ? 'rgba(67, 20, 7, 0.92)' : 'rgba(15, 23, 62, 0.92)'))
+                        : (ent.alerted ? 'rgba(127, 29, 29, 0.90)' : 'rgba(15, 23, 42, 0.85)'));
+                ctx.fillRect(centerX - textWidth / 2, labelTopY, textWidth, fontSize + 6);
+                if (isTelegraph) {
+                    ctx.strokeStyle = '#fde047';
+                    ctx.lineWidth = 2.0;
+                    ctx.strokeRect(centerX - textWidth / 2, labelTopY, textWidth, fontSize + 6);
+                } else if (isBoss) {
+                    ctx.strokeStyle = gameState.bossEnraged ? '#f87171' : (isBell ? '#fbbf24' : (isGym ? '#fb923c' : '#60a5fa'));
+                    ctx.lineWidth = 1.8;
+                    ctx.strokeRect(centerX - textWidth / 2, labelTopY, textWidth, fontSize + 6);
+                } else if (ent.alerted) {
+                    ctx.strokeStyle = '#f87171';
+                    ctx.lineWidth = 1.5;
+                    ctx.strokeRect(centerX - textWidth / 2, labelTopY, textWidth, fontSize + 6);
+                }
 
-            ctx.fillStyle = isTelegraph
-                ? '#fef08a'
-                : (isBoss
-                    ? (gameState.bossEnraged ? '#fde047' : (isBell ? '#fde68a' : '#bae6fd'))
-                    : (ent.alerted ? '#fecaca' : '#fca5a5'));
-            ctx.fillText(displayLabel, centerX, labelTopY + fontSize + 1);
+                ctx.fillStyle = isTelegraph
+                    ? '#fef08a'
+                    : (isBoss
+                        ? (gameState.bossEnraged ? '#fde047' : (isBell ? '#fde68a' : (isGym ? '#fed7aa' : '#bae6fd')))
+                        : (ent.alerted ? '#fecaca' : '#fca5a5'));
+                ctx.fillText(displayLabel, centerX, labelTopY + fontSize + 1);
+            }
 
             if (ent.hp < ent.maxHp) {
                 const barW = Math.min(textWidth, Math.max(28, w * 0.48));
                 const barX = centerX - barW / 2;
-                const barY = labelTopY + fontSize + 8;
+                const barY = showText
+                    ? (labelTopY + fontSize + 8)
+                    : Math.max(6, Math.floor(centerY - h * 0.50 - 8));
                 const hpRatio = Math.max(0, ent.hp / ent.maxHp);
 
                 ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
                 ctx.fillRect(barX, barY, barW, 4);
-                ctx.fillStyle = isBoss ? (gameState.bossEnraged ? '#ef4444' : (isBell ? '#f59e0b' : '#3b82f6')) : '#38bdf8';
+                ctx.fillStyle = isBoss ? (gameState.bossEnraged ? '#ef4444' : (isBell ? '#f59e0b' : (isGym ? '#f97316' : '#3b82f6'))) : '#38bdf8';
                 ctx.fillRect(barX, barY, barW * hpRatio, 4);
             }
         }
@@ -869,18 +1171,20 @@ function drawCrosshair(w, h, disabled = false) {
     traceCross();
     ctx.stroke();
 
+    const lvl = getActiveLevel();
+    const hasBasketball = Boolean(lvl.hasBasketballs && gameState.gymState && gameState.gymState.holdingBall);
     const pulseAlpha = isBoiling ? 0.65 + Math.sin(performance.now() * 0.015) * 0.35 : 1;
     ctx.strokeStyle = disabled
         ? '#94a3b8'
         : (isBoiling
             ? `rgba(239, 68, 68, ${pulseAlpha.toFixed(2)})`
-            : (hasTargetLock ? '#4ade80' : '#22d3ee'));
-    ctx.lineWidth = hasTargetLock ? 2.4 : 2;
+            : (hasBasketball ? '#fb923c' : (hasTargetLock ? '#4ade80' : '#22d3ee')));
+    ctx.lineWidth = hasTargetLock || hasBasketball ? 2.4 : 2;
     traceCross();
     ctx.stroke();
 
     if (!disabled && !isBoiling) {
-        ctx.fillStyle = hasTargetLock ? '#bef264' : '#e0f2fe';
+        ctx.fillStyle = hasBasketball ? '#fed7aa' : (hasTargetLock ? '#bef264' : '#e0f2fe');
         ctx.beginPath();
         ctx.arc(cx, cy, 1.8, 0, Math.PI * 2);
         ctx.fill();

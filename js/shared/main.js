@@ -34,14 +34,15 @@ window.addEventListener('keydown', (e) => {
     const key = e.key.toLowerCase();
 
     // Empêcher le défilement de la page avec les flèches ou espace
-    if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) {
+    if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code) || e.key === ' ') {
         if (!gameState.paused) e.preventDefault();
     }
 
     if (e.code === 'Escape') {
-        const l2IntroOpen = !document.getElementById('level2IntroModal')?.classList.contains('hidden');
+        const l3IntroOpen = !document.getElementById('level3IntroModal')?.classList.contains('hidden');
+        const preventionOpen = !document.getElementById('angerPreventionModal')?.classList.contains('hidden');
         const awarenessOpen = !document.getElementById('angerAwarenessModal')?.classList.contains('hidden');
-        if (l2IntroOpen || awarenessOpen) return;
+        if (l3IntroOpen || preventionOpen || awarenessOpen) return;
 
         if (currentQuizContext) {
             closeInternalCardModal();
@@ -56,6 +57,14 @@ window.addEventListener('keydown', (e) => {
             if (gameState.stationState.inTent) exitCalmTent();
             else if (gameState.stationState.onBike) exitStationaryBike();
             else if (gameState.swingState.onSwing && typeof exitCourtyardSwing === 'function') exitCourtyardSwing();
+        }
+        return;
+    }
+
+    if (typeof isBossIntroActive === 'function' && isBossIntroActive()) {
+        if ((e.code === 'Space' || e.key === ' ' || e.code === 'Enter') && !e.repeat) {
+            e.preventDefault();
+            skipBossIntro();
         }
         return;
     }
@@ -84,7 +93,12 @@ window.addEventListener('keydown', (e) => {
         gameState.keys.right = true;
     }
 
-    if (e.code === 'Space') {
+    if (e.code === 'Space' || e.key === ' ') {
+        if (!gameState.paused && !e.repeat) {
+            gameState.player.jumpBuffer = 0.14;
+        }
+    }
+    if (e.code === 'KeyF' || key === 'f') {
         if (!gameState.paused) {
             gameState.keys.shoot = true;
         }
@@ -99,7 +113,7 @@ window.addEventListener('keydown', (e) => {
             if (e.key === '4') triggerInternalCard('countdown', true);
         } else if (!gameState.paused) {
             if (e.code === 'KeyE' || key === 'e') handleInteractAction();
-            if ((e.code === 'KeyR' || key === 'r') && gameState.activeLevelId === 1) dropWeightedLizard();
+            if ((e.code === 'KeyR' || key === 'r') && getActiveLevel().hasLizard) dropWeightedLizard();
             if (e.key === '1') triggerInternalCard('breath', false);
             if (e.key === '2') triggerInternalCard('pressure', false);
             if (e.key === '3') triggerInternalCard('thought', false);
@@ -129,7 +143,9 @@ window.addEventListener('keyup', (e) => {
     if (e.code === 'KeyL' || key === 'l') {
         gameState.keys.right = false;
     }
-    if (e.code === 'Space') gameState.keys.shoot = false;
+    if (e.code === 'KeyF' || key === 'f') {
+        gameState.keys.shoot = false;
+    }
 });
 
 // Clic droit global : met en pause / ouvre la roue des moyens internes et libère le curseur
@@ -137,7 +153,7 @@ window.addEventListener('mousedown', (e) => {
     if (e.button === 2) {
         e.preventDefault();
         sfx.init();
-        if (hasAnyBlockingModalOpen()) return;
+        if (hasAnyBlockingModalOpen() || (typeof isBossIntroActive === 'function' && isBossIntroActive())) return;
         if (gameState.wheelOpen) {
             closeInternalWheel(true);
         } else {
@@ -152,6 +168,14 @@ canvas.addEventListener('mousedown', (e) => {
     if (gameState.paused || gameState.wheelOpen || hasAnyBlockingModalOpen()) return;
     sfx.init();
     canvas.focus();
+    if (typeof isBossIntroActive === 'function' && isBossIntroActive()) {
+        if (document.pointerLockElement !== canvas && !gameState.pointerLockUnavailable) {
+            capturePointer();
+        } else {
+            skipBossIntro();
+        }
+        return;
+    }
     if (document.pointerLockElement === canvas || gameState.pointerLockUnavailable) {
         shootWaterGun();
         gameState.keys.shoot = true;
@@ -175,18 +199,18 @@ window.addEventListener('mouseup', (e) => {
 });
 
 window.addEventListener('mousemove', (e) => {
-    if (gameState.paused || gameState.knockdownTimer > 0 || getActiveLevel().isPlayerLockedInStation()) return;
+    if (gameState.paused || gameState.knockdownTimer > 0 || (typeof isBossIntroActive === 'function' && isBossIntroActive()) || getActiveLevel().isPlayerLockedInStation()) return;
 
     if (document.pointerLockElement === canvas) {
         const dx = Math.max(-120, Math.min(120, e.movementX || 0));
         if (dx !== 0) {
-            rotatePlayer(-dx * 0.0028);
+            rotatePlayer(-dx * 0.0028 * (gameState.mouseSensitivity || 1.0));
         }
     } else if (gameState.pointerLockUnavailable && e.target === canvas) {
         if (lastFallbackMouseX !== null) {
             const dx = Math.max(-60, Math.min(60, e.clientX - lastFallbackMouseX));
             if (dx !== 0) {
-                rotatePlayer(-dx * 0.0045);
+                rotatePlayer(-dx * 0.0045 * (gameState.mouseSensitivity || 1.0));
             }
         }
         lastFallbackMouseX = e.clientX;
@@ -237,6 +261,56 @@ if (btnOpenWheelFromPauseEl) {
     });
 }
 
+const SENSITIVITY_PRESETS = [
+    { value: 0.65, label: '🎚️ Lent' },
+    { value: 1.0, label: '🎚️ Normal' },
+    { value: 1.45, label: '🎚️ Rapide' }
+];
+
+function syncPauseControlsUI() {
+    const soundBtn = document.getElementById('btnPauseSound');
+    if (soundBtn) soundBtn.textContent = sfx.enabled ? '🔊 Son' : '🔇 Muet';
+    const sensBtn = document.getElementById('btnPauseSensitivity');
+    if (sensBtn) {
+        const cur = SENSITIVITY_PRESETS.reduce((best, p) =>
+            Math.abs(p.value - gameState.mouseSensitivity) < Math.abs(best.value - gameState.mouseSensitivity) ? p : best
+        , SENSITIVITY_PRESETS[1]);
+        sensBtn.textContent = cur.label;
+    }
+}
+
+const btnPauseSoundEl = document.getElementById('btnPauseSound');
+if (btnPauseSoundEl) {
+    btnPauseSoundEl.addEventListener('click', (e) => {
+        e.stopPropagation();
+        sfx.enabled = !sfx.enabled;
+        syncPauseControlsUI();
+    });
+}
+
+const btnPauseSensitivityEl = document.getElementById('btnPauseSensitivity');
+if (btnPauseSensitivityEl) {
+    btnPauseSensitivityEl.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const idx = SENSITIVITY_PRESETS.findIndex(p => Math.abs(p.value - gameState.mouseSensitivity) < 0.1);
+        const next = SENSITIVITY_PRESETS[(idx + 1) % SENSITIVITY_PRESETS.length];
+        gameState.mouseSensitivity = next.value;
+        try { localStorage.setItem('hydrodoom_sens', String(next.value)); } catch (_) {}
+        syncPauseControlsUI();
+    });
+}
+
+const btnPauseHelpEl = document.getElementById('btnPauseHelp');
+if (btnPauseHelpEl) {
+    btnPauseHelpEl.addEventListener('click', (e) => {
+        e.stopPropagation();
+        pauseForModal();
+        selectLevelInGuide(gameState.activeLevelId);
+        document.getElementById('helpModal').classList.remove('hidden');
+    });
+}
+syncPauseControlsUI();
+
 let pauseTargetClicks = 0;
 const pauseTargetSecretEl = document.getElementById('pauseTargetSecret');
 if (pauseTargetSecretEl) {
@@ -246,7 +320,7 @@ if (pauseTargetSecretEl) {
         pauseTargetClicks++;
         if (pauseTargetClicks >= 5) {
             pauseTargetClicks = 0;
-            switchLevel(2);
+            switchLevel((gameState.activeLevelId % 3) + 1);
         }
     });
 }
@@ -271,23 +345,30 @@ document.getElementById('btnToggleSound').addEventListener('click', (e) => {
     e.currentTarget.textContent = sfx.enabled ? '🔊 Son' : '🔇 Muet';
 });
 
-const btnSwitchLevelWheelEl = document.getElementById('btnSwitchLevelWheel');
-if (btnSwitchLevelWheelEl) {
-    btnSwitchLevelWheelEl.addEventListener('click', (e) => {
-        e.stopPropagation();
-        sfx.init();
-        const nextLevel = gameState.activeLevelId === 2 ? 1 : 2;
-        switchLevel(nextLevel);
-    });
-}
+[
+    { id: 'btnSwitchLevel1', levelId: 1 },
+    { id: 'btnSwitchLevel2', levelId: 2 },
+    { id: 'btnSwitchLevel3', levelId: 3 }
+].forEach(({ id, levelId }) => {
+    const btn = document.getElementById(id);
+    if (btn) {
+        btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            sfx.init();
+            switchLevel(levelId);
+        });
+    }
+});
 
 // Démarrage au chargement de la fenêtre
 window.onload = function() {
     LEVELS[1].buildTextures();
     LEVELS[2].buildTextures();
+    LEVELS[3].buildTextures();
     buildInternalWheel();
     window._selectedGuideLevel = 1;
     selectLevelInGuide(1);
+    if (typeof renderHelpToolboxSummary === 'function') renderHelpToolboxSummary();
     syncLevelDOM();
     startRound(1);
     updateHUD();

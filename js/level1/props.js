@@ -47,28 +47,25 @@ function getClassroomStationPromptLabel(station) {
     if (!station) return '';
     if (station.id === 'water_bottles') {
         return st.waterCooldown > 0
-            ? `⏳ 💧 Eau (${Math.ceil(st.waterCooldown)}s)`
-            : '[E] 💧 Boire une gorgée';
+            ? `⏳ 💧 (${Math.ceil(st.waterCooldown)}s)`
+            : '[E] 💧 Boire';
     }
     if (station.id === 'calm_tent') {
         return st.tentCooldown > 0
-            ? `⏳ ⛺ Tente (${Math.ceil(st.tentCooldown)}s)`
-            : '[E] ⛺ Entrer dans la tente';
+            ? `⏳ ⛺ (${Math.ceil(st.tentCooldown)}s)`
+            : '[E] ⛺ Tente';
     }
     if (station.id === 'stationary_bike') {
-        return '[E] 🚲 Pédaler (vélo rouge)';
+        return '[E] 🚲 Vélo';
     }
     if (station.id === 'sensory_bin') {
         const rem = Math.max(st.sensoryTimer, st.sensoryCooldown);
         return rem > 0
-            ? `⏳ 🧸 Sensoriel (${Math.ceil(rem)}s)`
-            : '[E] 🧸 Prendre objet sensoriel';
+            ? `⏳ 🧸 (${Math.ceil(rem)}s)`
+            : '[E] 🧸 Sensoriel';
     }
     if (station.id === 'weighted_lizard') {
-        const isAtHome = Math.hypot(station.x - LIZARD_HOME_POS.x, station.y - LIZARD_HOME_POS.y) < 0.35;
-        return isAtHome
-            ? '[E] 🦎 Prendre lézard lourd'
-            : '[E] 🦎 Ramasser lézard lourd';
+        return '[E] 🦎 Lézard';
     }
     return `[E] ${station.emoji} ${station.shortName}`;
 }
@@ -83,7 +80,7 @@ function exitCalmTent() {
         gameState.player.x = 8.6;
         gameState.player.y = 13.25;
     }
-    showArenaToast('⛺ Sortie de la tente');
+    showArenaToast('⛺ Sortie');
     updateHUD();
 }
 
@@ -96,7 +93,7 @@ function exitStationaryBike() {
         gameState.player.y = 2.2;
     }
     sfx.playBikeMount();
-    showArenaToast('🚲 Descente du vélo');
+    showArenaToast('🚲 Descente');
     updateHUD();
 }
 
@@ -104,7 +101,7 @@ window.dropWeightedLizard = function(autoFell = false) {
     const st = gameState.stationState;
     if (!st.lizardEquipped) return;
     const dropPos = findLizardDropPosition();
-    const lizardStation = CLASSROOM_STATIONS.find(s => s.id === 'weighted_lizard');
+    const lizardStation = getActiveStations().find(s => s.id === 'weighted_lizard');
     if (lizardStation) {
         lizardStation.x = dropPos.x;
         lizardStation.y = dropPos.y;
@@ -116,12 +113,12 @@ window.dropWeightedLizard = function(autoFell = false) {
         st.lizardFallTotal = LIZARD_FALL_ANIM_DURATION;
         st.lizardFallAnim = LIZARD_FALL_ANIM_DURATION;
         sfx.playLizardFall();
-        showArenaToast('🦎 Plouf ! Le lézard a glissé par terre');
+        showArenaToast('🦎 Lézard tombé');
     } else {
         st.lizardFallTotal = 0.35;
         st.lizardFallAnim = 0.35;
         sfx.playLizardEquip();
-        showArenaToast('🦎 Lézard posé par terre');
+        showArenaToast('🦎 Lézard posé');
     }
     updateHUD();
 };
@@ -145,23 +142,26 @@ function handleClassroomInteract() {
     if (nearest.id === 'water_bottles') {
         if (st.waterCooldown > 0) {
             sfx.playDenied();
-            showArenaToast(`⏳ Eau prête dans ${Math.ceil(st.waterCooldown)}s`);
+            showArenaToast(`⏳ Eau ${Math.ceil(st.waterCooldown)}s`);
             return;
         }
         st.waterCooldown = 8.0;
         st.drinkingTimer = 1.4;
         gameState.toolsUsedCount++;
         sfx.playDrinkWater();
-        coolDownWater(18, '💧 Eau fraîche -18%');
+        coolDownWater(18, '💧 -18%');
     } else if (nearest.id === 'calm_tent') {
         if (st.tentCooldown > 0) {
             sfx.playDenied();
-            showArenaToast(`⏳ Tente prête dans ${Math.ceil(st.tentCooldown)}s`);
+            showArenaToast(`⏳ Tente ${Math.ceil(st.tentCooldown)}s`);
             return;
         }
         st.inTent = true;
         st.tentTimer = 6.0;
         st.sensoryTimer = 0;
+        gameState.player.jumpZ = 0;
+        gameState.player.jumpVz = 0;
+        gameState.player.jumpBuffer = 0;
         if (canWalkTo(8.6, 13.8)) {
             gameState.player.x = 8.6;
             gameState.player.y = 13.8;
@@ -186,11 +186,14 @@ function handleClassroomInteract() {
             }
         });
         sfx.playTentCalm();
-        showArenaToast('⛺ Réfugié dans la tente (immobile)');
+        showArenaToast('⛺ Tente calme');
         updateHUD();
     } else if (nearest.id === 'stationary_bike') {
         st.onBike = true;
         st.sensoryTimer = 0;
+        gameState.player.jumpZ = 0;
+        gameState.player.jumpVz = 0;
+        gameState.player.jumpBuffer = 0;
         if (canWalkTo(8.5, 1.65)) {
             gameState.player.x = 8.5;
             gameState.player.y = 1.65;
@@ -200,12 +203,12 @@ function handleClassroomInteract() {
         gameState.keys.shoot = false;
         gameState.toolsUsedCount++;
         sfx.playBikeMount();
-        showArenaToast('🚲 Tu pédales ! Immobile — surveille les monstres');
+        showArenaToast('🚲 Tu pédales !');
         updateHUD();
     } else if (nearest.id === 'sensory_bin') {
         if (st.sensoryTimer > 0 || st.sensoryCooldown > 0) {
             sfx.playDenied();
-            showArenaToast(`⏳ Objet sensoriel dans ${Math.ceil(Math.max(st.sensoryTimer, st.sensoryCooldown))}s`);
+            showArenaToast(`⏳ Sensoriel ${Math.ceil(Math.max(st.sensoryTimer, st.sensoryCooldown))}s`);
             return;
         }
         st.sensoryTimer = 4.0;
@@ -213,7 +216,7 @@ function handleClassroomInteract() {
         gameState.keys.shoot = false;
         gameState.toolsUsedCount++;
         sfx.playSensoryPop();
-        showArenaToast('🧸 Objet sensoriel (fusil bloqué 4s)');
+        showArenaToast('🧸 Sensoriel (4s)');
         updateHUD();
     } else if (nearest.id === 'weighted_lizard') {
         if (st.lizardPickupCooldown > 0) return;
@@ -223,7 +226,7 @@ function handleClassroomInteract() {
             st.lizardFallAnim = 0;
             gameState.toolsUsedCount++;
             sfx.playLizardEquip();
-            showArenaToast('🦎 Lézard sur tes épaules (5s)');
+            showArenaToast('🦎 Lézard (5s)');
             updateHUD();
         }
     }
@@ -337,6 +340,58 @@ function drawGeckoCrests(ctx, crests) {
         ctx.fill();
         ctx.restore();
     });
+}
+
+// Vraie bouteille d'eau en plastique transparent (corps, épaules, goulot, bouchon coloré, étiquette)
+function drawRealWaterBottle(ctx, bx, baseY, w, h, col) {
+    const hw = w / 2;
+    const nw = w * 0.2;
+    const bodyTop = baseY - h * 0.68;
+    const neckTop = baseY - h * 0.88;
+    ctx.save();
+    ctx.strokeStyle = '#0f172a';
+    ctx.lineWidth = 1.8;
+    ctx.lineJoin = 'round';
+    const path = () => {
+        ctx.beginPath();
+        ctx.moveTo(bx - hw + 1.5, baseY);
+        ctx.lineTo(bx - hw, baseY - 2);
+        ctx.lineTo(bx - hw, bodyTop + 3);
+        ctx.quadraticCurveTo(bx - hw, bodyTop - 1, bx - nw, neckTop + 2);
+        ctx.lineTo(bx - nw, neckTop);
+        ctx.lineTo(bx + nw, neckTop);
+        ctx.lineTo(bx + nw, neckTop + 2);
+        ctx.quadraticCurveTo(bx + hw, bodyTop - 1, bx + hw, bodyTop + 3);
+        ctx.lineTo(bx + hw, baseY - 2);
+        ctx.lineTo(bx + hw - 1.5, baseY);
+        ctx.closePath();
+    };
+    // Plastique transparent
+    ctx.fillStyle = 'rgba(224, 242, 254, 0.85)';
+    path();
+    ctx.fill();
+    // Eau (environ 85 %)
+    ctx.save();
+    path();
+    ctx.clip();
+    ctx.fillStyle = '#38bdf8';
+    ctx.fillRect(bx - hw, bodyTop - h * 0.04, w, h);
+    ctx.fillStyle = '#7dd3fc';
+    ctx.fillRect(bx - hw, bodyTop - h * 0.04, w, 2);
+    // Étiquette colorée
+    ctx.fillStyle = col;
+    ctx.fillRect(bx - hw, baseY - h * 0.5, w, h * 0.22);
+    // Reflet
+    ctx.fillStyle = 'rgba(255,255,255,0.55)';
+    ctx.fillRect(bx - hw + 1.5, bodyTop + 2, 1.8, h * 0.55);
+    ctx.restore();
+    path();
+    ctx.stroke();
+    // Anneau + bouchon
+    ctx.fillStyle = col;
+    ctx.fillRect(bx - nw - 1, neckTop - h * 0.1, nw * 2 + 2, h * 0.1);
+    ctx.strokeRect(bx - nw - 1, neckTop - h * 0.1, nw * 2 + 2, h * 0.1);
+    ctx.restore();
 }
 
 function drawClassroomProp(ctx, propId, phase, ent = null) {
@@ -483,55 +538,82 @@ function drawClassroomProp(ctx, propId, phase, ent = null) {
         ctx.arc(0, 18, 9, 0, Math.PI * 2);
         ctx.fill();
     } else if (propId === 'water_bottles') {
-        // Meuble des bouteilles d'eau des élèves
-        ctx.fillStyle = 'rgba(0,0,0,0.22)';
-        ctx.beginPath();
-        ctx.ellipse(0, 47, 36, 5, 0, 0, Math.PI * 2);
-        ctx.fill();
-
-        ctx.strokeStyle = '#0f172a';
-        ctx.lineWidth = 2.5;
-        // Étagère bois clair
-        ctx.fillStyle = '#d4a36a';
-        ctx.fillRect(-38, 10, 76, 8);
-        ctx.strokeRect(-38, 10, 76, 8);
-        ctx.fillStyle = '#926232';
-        ctx.fillRect(-34, 18, 8, 29);
-        ctx.strokeRect(-34, 18, 8, 29);
-        ctx.fillRect(26, 18, 8, 29);
-        ctx.strokeRect(26, 18, 8, 29);
-        ctx.fillStyle = '#b47b44';
-        ctx.fillRect(-26, 18, 52, 18);
-        ctx.strokeRect(-26, 18, 52, 18);
-
-        // Petite goutte d'eau sur la face avant
-        ctx.fillStyle = '#38bdf8';
-        ctx.beginPath();
-        ctx.arc(0, 28, 5, 0, Math.PI * 2);
-        ctx.fill();
-
-        // 5 gourdes colorées posées sur le dessus
-        const bottles = [
-            { bx: -27, col: '#38bdf8', h: 25 },
-            { bx: -14, col: '#f472b6', h: 23 },
-            { bx: -1, col: '#4ade80', h: 26 },
-            { bx: 12, col: '#facc15', h: 24 },
-            { bx: 25, col: '#a78bfa', h: 25 }
-        ];
-        bottles.forEach(({ bx, col, h }) => {
-            ctx.fillStyle = col;
+        if (ent && ent.onDesk) {
+            // Bouteilles d'eau posées dans un petit bac directement sur un pupitre d'élève (bas à y=47)
+            ctx.fillStyle = 'rgba(0,0,0,0.22)';
             ctx.beginPath();
-            ctx.roundRect(bx - 5, 10 - h, 10, h, 3);
+            ctx.ellipse(0, 46.5, 42, 4.5, 0, 0, Math.PI * 2);
             ctx.fill();
-            ctx.stroke();
-            ctx.fillStyle = '#0f172a';
-            ctx.fillRect(bx - 3, 10 - h - 4, 6, 4);
-            ctx.fillStyle = 'rgba(255,255,255,0.45)';
-            ctx.fillRect(bx - 2, 10 - h + 4, 2, h - 8);
-        });
+
+            ctx.strokeStyle = '#0f172a';
+            ctx.lineWidth = 2.4;
+
+            // 5 gourdes colorées posées dans le bac
+            const deskBottles = [
+                { bx: -30, col: '#38bdf8', h: 40 },
+                { bx: -15, col: '#f472b6', h: 36 },
+                { bx: 0, col: '#4ade80', h: 44 },
+                { bx: 15, col: '#facc15', h: 38 },
+                { bx: 30, col: '#a78bfa', h: 41 }
+            ];
+            deskBottles.forEach(({ bx, col, h }) => {
+                drawRealWaterBottle(ctx, bx, 43, 13, h + 8, col);
+            });
+
+            // Rebord avant du petit bac bleu-cyan posé sur le bureau
+            ctx.fillStyle = '#0284c7';
+            ctx.strokeStyle = '#0f172a';
+            ctx.fillRect(-40, 34, 80, 13);
+            ctx.strokeRect(-40, 34, 80, 13);
+
+            // Pastille goutte d'eau centrée sur la face avant du bac
+            ctx.fillStyle = '#38bdf8';
+            ctx.beginPath();
+            ctx.arc(0, 41, 4, 0, Math.PI * 2);
+            ctx.fill();
+        } else {
+            // Meuble des bouteilles d'eau des élèves
+            ctx.fillStyle = 'rgba(0,0,0,0.22)';
+            ctx.beginPath();
+            ctx.ellipse(0, 47, 36, 5, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.strokeStyle = '#0f172a';
+            ctx.lineWidth = 2.5;
+            // Étagère bois clair
+            ctx.fillStyle = '#d4a36a';
+            ctx.fillRect(-38, 10, 76, 8);
+            ctx.strokeRect(-38, 10, 76, 8);
+            ctx.fillStyle = '#926232';
+            ctx.fillRect(-34, 18, 8, 29);
+            ctx.strokeRect(-34, 18, 8, 29);
+            ctx.fillRect(26, 18, 8, 29);
+            ctx.strokeRect(26, 18, 8, 29);
+            ctx.fillStyle = '#b47b44';
+            ctx.fillRect(-26, 18, 52, 18);
+            ctx.strokeRect(-26, 18, 52, 18);
+
+            // Petite goutte d'eau sur la face avant
+            ctx.fillStyle = '#38bdf8';
+            ctx.beginPath();
+            ctx.arc(0, 28, 5, 0, Math.PI * 2);
+            ctx.fill();
+
+            // 5 gourdes colorées posées sur le dessus
+            const bottles = [
+                { bx: -27, col: '#38bdf8', h: 25 },
+                { bx: -14, col: '#f472b6', h: 23 },
+                { bx: -1, col: '#4ade80', h: 26 },
+                { bx: 12, col: '#facc15', h: 24 },
+                { bx: 25, col: '#a78bfa', h: 25 }
+            ];
+            bottles.forEach(({ bx, col, h }) => {
+                drawRealWaterBottle(ctx, bx, 10, 11, h + 8, col);
+            });
+        }
     } else if (propId === 'calm_tent') {
         // Tente du Coin Calme (se reconstruit progressivement pendant les 15s de cooldown)
-        const cd = gameState.stationState.tentCooldown || 0;
+        const cd = (ent && ent.isPreview) ? 0 : (gameState.stationState.tentCooldown || 0);
         if (cd > 0) {
             const rebuild = Math.max(0, Math.min(1, 1 - cd / 15.0));
             const apexY = 44 - rebuild * 84;
@@ -719,40 +801,63 @@ function drawClassroomProp(ctx, propId, phase, ent = null) {
         ctx.fillRect(-10, 28, 12, 5);
         ctx.strokeRect(-10, 28, 12, 5);
     } else if (propId === 'sensory_bin') {
-        // Bac d'objets sensoriels
+        // Bac d'outils sensoriels : tube à bulles, balle texturée, pâte à modeler (terra putty)
         ctx.fillStyle = 'rgba(0,0,0,0.22)';
         ctx.beginPath();
         ctx.ellipse(0, 47, 30, 5, 0, 0, Math.PI * 2);
         ctx.fill();
 
         ctx.strokeStyle = '#0f172a';
-        ctx.lineWidth = 2.4;
+        ctx.lineWidth = 2.2;
 
-        // Objets sensoriels qui dépassent du bac
-        ctx.fillStyle = '#ef4444'; // Balle anti-stress
+        // Tube d'eau avec bulles et paillettes (liquid timer)
+        ctx.fillStyle = '#7dd3fc';
         ctx.beginPath();
-        ctx.arc(-15, 6, 11, 0, Math.PI * 2);
+        ctx.roundRect(-4, -20, 16, 38, 6);
         ctx.fill();
         ctx.stroke();
+        ctx.fillStyle = '#0ea5e9';
+        ctx.fillRect(-2, -4, 12, 20);
+        ctx.fillStyle = 'rgba(255,255,255,0.9)';
+        [[2, 10, 2.2], [7, 4, 1.6], [3, -1, 1.3], [6, -12, 1.8]].forEach(([bx, by, br]) => {
+            ctx.beginPath();
+            ctx.arc(bx, by, br, 0, Math.PI * 2);
+            ctx.fill();
+        });
+        ctx.fillStyle = '#f472b6';
+        ctx.fillRect(-5, -23, 18, 5);
+        ctx.strokeRect(-5, -23, 18, 5);
 
-        ctx.fillStyle = '#a855f7'; // Pop-it / fidget
+        // Balle texturée à picots (hérisson sensoriel)
+        ctx.fillStyle = '#f97316';
         ctx.beginPath();
-        ctx.roundRect(-2, -6, 18, 22, 5);
+        ctx.arc(-16, 4, 11, 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
-        ctx.fillStyle = '#facc15';
+        ctx.fillStyle = '#fed7aa';
+        for (let a = 0; a < 8; a++) {
+            const ang = a * Math.PI / 4;
+            ctx.beginPath();
+            ctx.arc(-16 + Math.cos(ang) * 7, 4 + Math.sin(ang) * 7, 1.9, 0, Math.PI * 2);
+            ctx.fill();
+        }
         ctx.beginPath();
-        ctx.arc(7, 2, 3, 0, Math.PI * 2);
+        ctx.arc(-16, 4, 2, 0, Math.PI * 2);
         ctx.fill();
 
-        ctx.fillStyle = '#22c55e'; // Anneau sensoriel
+        // Pâte à modeler / terra putty dans un pot
+        ctx.fillStyle = '#16a34a';
         ctx.beginPath();
-        ctx.arc(19, 8, 9, 0, Math.PI * 2);
+        ctx.ellipse(21, 8, 10, 7, 0.1, Math.PI, 0);
         ctx.fill();
         ctx.stroke();
+        ctx.fillStyle = '#86efac';
+        ctx.beginPath();
+        ctx.ellipse(18, 3, 3.5, 1.8, -0.3, 0, Math.PI * 2);
+        ctx.fill();
 
-        // Bac bleu à bord jaune
-        ctx.fillStyle = '#2563eb';
+        // Bac transparent bleu avec bord blanc
+        ctx.fillStyle = 'rgba(96, 165, 250, 0.82)';
         ctx.beginPath();
         ctx.moveTo(-28, 12);
         ctx.lineTo(28, 12);
@@ -762,12 +867,33 @@ function drawClassroomProp(ctx, propId, phase, ent = null) {
         ctx.fill();
         ctx.stroke();
 
+        // Objets visibles à travers le bac
+        ctx.fillStyle = '#a855f7';
+        ctx.beginPath();
+        ctx.roundRect(-14, 26, 14, 14, 4);
+        ctx.fill();
         ctx.fillStyle = '#facc15';
+        [[-11, 29], [-5, 29], [-11, 35], [-5, 35]].forEach(([px, py]) => {
+            ctx.beginPath();
+            ctx.arc(px, py, 2, 0, Math.PI * 2);
+            ctx.fill();
+        });
+        ctx.strokeStyle = '#fb7185';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(6, 32);
+        ctx.bezierCurveTo(10, 24, 14, 40, 18, 30);
+        ctx.stroke();
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 2.2;
+
+        ctx.fillStyle = '#f8fafc';
         ctx.fillRect(-31, 8, 62, 7);
         ctx.strokeRect(-31, 8, 62, 7);
     } else if (propId === 'weighted_lizard') {
         // Lézard lourd en peluche lestée (sur coussin bleu au Coin Calme, ou à même le sol s'il est tombé)
-        const isAtHome = !ent || Math.hypot(ent.x - LIZARD_HOME_POS.x, ent.y - LIZARD_HOME_POS.y) < 0.35;
+        const lizardHome = getActiveLevel().lizardHomePos || LIZARD_HOME_POS;
+        const isAtHome = !ent || ent.isPreview || Math.hypot(ent.x - lizardHome.x, ent.y - lizardHome.y) < 0.35;
         const ly = isAtHome ? 0 : 12;
 
         // Ombre portée au sol
@@ -1061,7 +1187,7 @@ function drawTentInteriorOverlay(w, h) {
     ctx.font = 'bold 12px monospace';
     ctx.textAlign = 'center';
     ctx.fillStyle = '#e0f2fe';
-    ctx.fillText(`⛺ COIN CALME — ${st.tentTimer.toFixed(1)}s`, w * 0.5, h * 0.76 + 4);
+    ctx.fillText(`⛺ ${st.tentTimer.toFixed(1)}s`, w * 0.5, h * 0.76 + 4);
 
     ctx.restore();
 }
@@ -1126,46 +1252,94 @@ function drawStationaryBikeHUD(w, h) {
     ctx.restore();
 }
 
+let sensoryHudItem = 0;
+let sensoryHudLast = 0;
 function drawSensoryObjectHUD(w, h) {
     const st = gameState.stationState;
-    const t = performance.now() * 0.008;
-    const squishX = 1 + Math.sin(t) * 0.12;
-    const squishY = 1 - Math.sin(t) * 0.1;
+    if (st.sensoryTimer > sensoryHudLast) sensoryHudItem = (sensoryHudItem + 1) % 3;
+    sensoryHudLast = st.sensoryTimer;
+    const now = performance.now();
+    const t = now * 0.008;
+    const squish = Math.sin(t);
     const cx = w * 0.5;
     const cy = h * 0.77;
 
     ctx.save();
-    // Main qui tient et presse l'objet sensoriel
-    ctx.fillStyle = '#fdba74';
     ctx.strokeStyle = '#0f172a';
     ctx.lineWidth = 3;
+    // Main
+    ctx.fillStyle = '#fdba74';
     ctx.beginPath();
-    ctx.roundRect(cx - 34, cy + 10, 68, 70, 14);
+    ctx.roundRect(cx - 34, cy + 22, 68, 66, 14);
     ctx.fill();
     ctx.stroke();
 
-    // Balle anti-stress / fidget colorée au centre
     ctx.save();
     ctx.translate(cx, cy);
-    ctx.scale(squishX, squishY);
-    ctx.fillStyle = '#f43f5e';
-    ctx.beginPath();
-    ctx.arc(0, 0, 28, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-
-    // Pastilles colorées façon Pop-it
-    const dots = [
-        { dx: -10, dy: -7, col: '#facc15' },
-        { dx: 10, dy: -7, col: '#22d3ee' },
-        { dx: 0, dy: 9, col: '#4ade80' }
-    ];
-    dots.forEach(({ dx, dy, col }) => {
-        ctx.fillStyle = col;
+    if (sensoryHudItem === 0) {
+        // Tube d'eau à bulles qui montent
+        ctx.rotate(Math.sin(t * 0.5) * 0.08);
+        ctx.fillStyle = '#bae6fd';
         ctx.beginPath();
-        ctx.arc(dx, dy, 6, 0, Math.PI * 2);
+        ctx.roundRect(-20, -48, 40, 92, 14);
         ctx.fill();
-    });
+        ctx.stroke();
+        ctx.fillStyle = '#0ea5e9';
+        ctx.beginPath();
+        ctx.roundRect(-17, -30, 34, 71, 11);
+        ctx.fill();
+        for (let i = 0; i < 6; i++) {
+            const p = ((now * 0.0006) + i * 0.17) % 1;
+            ctx.fillStyle = 'rgba(255,255,255,0.85)';
+            ctx.beginPath();
+            ctx.arc(Math.sin(i * 2.3 + p * 6) * 9, 38 - p * 66, 2.5 + (i % 3), 0, Math.PI * 2);
+            ctx.fill();
+        }
+        ctx.fillStyle = '#f472b6';
+        ctx.fillRect(-21, -54, 42, 9);
+        ctx.strokeRect(-21, -54, 42, 9);
+    } else if (sensoryHudItem === 1) {
+        // Terra putty qui s'étire et s'écrase
+        ctx.scale(1 + squish * 0.18, 1 - squish * 0.14);
+        ctx.fillStyle = '#16a34a';
+        ctx.beginPath();
+        ctx.moveTo(-34, 6);
+        ctx.bezierCurveTo(-36, -28, -8, -36, 6, -26);
+        ctx.bezierCurveTo(26, -34, 40, -6, 32, 14);
+        ctx.bezierCurveTo(22, 30, -26, 28, -34, 6);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = 'rgba(255,255,255,0.35)';
+        ctx.beginPath();
+        ctx.ellipse(-12, -14, 9, 5, -0.4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(15,23,42,0.45)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(-6, 4); ctx.quadraticCurveTo(4, -6, 14, 6);
+        ctx.moveTo(8, 14); ctx.quadraticCurveTo(16, 6, 24, 12);
+        ctx.stroke();
+    } else {
+        // Balle texturée à picots
+        ctx.scale(1 + squish * 0.12, 1 - squish * 0.1);
+        ctx.fillStyle = '#f97316';
+        ctx.beginPath();
+        ctx.arc(0, 0, 30, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#fed7aa';
+        for (let r = 0; r < 3; r++) {
+            const n = r === 0 ? 1 : r * 6;
+            for (let a = 0; a < n; a++) {
+                const ang = (a / n) * Math.PI * 2 + r;
+                const rad = r * 10;
+                ctx.beginPath();
+                ctx.arc(Math.cos(ang) * rad, Math.sin(ang) * rad, 3.2, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+    }
     ctx.restore();
 
     // Arc de progression du temps restant
@@ -1173,32 +1347,118 @@ function drawSensoryObjectHUD(w, h) {
     ctx.strokeStyle = '#fde047';
     ctx.lineWidth = 4;
     ctx.beginPath();
-    ctx.arc(cx, cy, 38, -Math.PI * 0.5, -Math.PI * 0.5 + Math.PI * 2 * ratio);
+    ctx.arc(cx, cy, 58, -Math.PI * 0.5, -Math.PI * 0.5 + Math.PI * 2 * ratio);
     ctx.stroke();
 
     ctx.restore();
 }
 
 function drawDrinkingBottleHUD(w, h) {
-    const cx = w * 0.58;
-    const cy = h * 0.76;
-    const t = performance.now() * 0.01;
+    const st = gameState.stationState;
+    const now = performance.now();
+    const prog = Math.max(0, Math.min(1, 1 - (st.drinkingTimer || 0) / 1.4)); // 0 → 1 pendant qu'on boit
+    const tilt = -0.35 - Math.min(1, prog * 3) * 0.75 + Math.sin(now * 0.012) * 0.02;
+    const cx = w * 0.6;
+    const cy = h * 0.74;
+    const bw = 40, bh = 130;
+    const col = '#f472b6';
+
     ctx.save();
     ctx.translate(cx, cy);
-    ctx.rotate(-0.45 + Math.sin(t) * 0.05);
 
-    ctx.fillStyle = '#38bdf8';
+    // Contour de la bouteille (origine = centre, goulot en haut)
+    const bottlePath = () => {
+        const hw = bw / 2, nw = 9;
+        const top = -bh / 2, bodyTop = -bh * 0.16, bot = bh / 2;
+        ctx.beginPath();
+        ctx.moveTo(-hw + 4, bot);
+        ctx.lineTo(-hw, bot - 5);
+        ctx.lineTo(-hw, bodyTop + 6);
+        ctx.quadraticCurveTo(-hw, bodyTop - 2, -nw, top + 18);
+        ctx.lineTo(-nw, top + 6);
+        ctx.lineTo(nw, top + 6);
+        ctx.lineTo(nw, top + 18);
+        ctx.quadraticCurveTo(hw, bodyTop - 2, hw, bodyTop + 6);
+        ctx.lineTo(hw, bot - 5);
+        ctx.lineTo(hw - 4, bot);
+        ctx.closePath();
+    };
+
+    ctx.save();
+    ctx.rotate(tilt);
+    ctx.lineJoin = 'round';
     ctx.strokeStyle = '#0f172a';
     ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.roundRect(-18, -32, 36, 66, 8);
+
+    // Plastique transparent
+    ctx.fillStyle = 'rgba(224, 242, 254, 0.75)';
+    bottlePath();
     ctx.fill();
+
+    // Eau : niveau qui baisse, surface toujours horizontale
+    ctx.save();
+    bottlePath();
+    ctx.clip();
+    ctx.rotate(-tilt);
+    const level = 0.92 - prog * 0.62;
+    const surfaceY = bh / 2 - level * bh * 0.85;
+    const wob = Math.sin(now * 0.015) * 1.5;
+    ctx.fillStyle = '#38bdf8';
+    ctx.beginPath();
+    ctx.moveTo(-100, surfaceY + wob);
+    ctx.quadraticCurveTo(0, surfaceY - wob * 2, 100, surfaceY + wob);
+    ctx.lineTo(100, 200);
+    ctx.lineTo(-100, 200);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#7dd3fc';
+    ctx.fillRect(-100, surfaceY - 1 + wob, 200, 3);
+    // Bulles d'air qui remontent vers le goulot quand on boit (glou glou)
+    for (let i = 0; i < 5; i++) {
+        const p = ((now * 0.0016) + i * 0.21) % 1;
+        const ang = -tilt;
+        const bx0 = (i - 2) * 6;
+        const by0 = surfaceY + 30 - p * 55;
+        ctx.fillStyle = 'rgba(255,255,255,0.8)';
+        ctx.beginPath();
+        ctx.arc(bx0 * Math.cos(ang) * 0.5, by0, 1.8 + (i % 3), 0, Math.PI * 2);
+        ctx.fill();
+    }
+    ctx.restore();
+
+    // Étiquette & reflet
+    ctx.save();
+    bottlePath();
+    ctx.clip();
+    ctx.fillStyle = col;
+    ctx.globalAlpha = 0.9;
+    ctx.fillRect(-bw / 2, 8, bw, 26);
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = 'rgba(255,255,255,0.6)';
+    ctx.fillRect(-bw / 2 + 5, -bh * 0.16, 4, bh * 0.6);
+    ctx.restore();
+
+    bottlePath();
     ctx.stroke();
 
-    ctx.fillStyle = '#0f172a';
-    ctx.fillRect(-10, -42, 20, 10);
-    ctx.fillStyle = 'rgba(255,255,255,0.5)';
-    ctx.fillRect(-11, -22, 6, 44);
+    // Rainures de la bouteille
+    ctx.strokeStyle = 'rgba(15,23,42,0.25)';
+    ctx.lineWidth = 1.5;
+    [-4, 40].forEach((ry) => {
+        ctx.beginPath();
+        ctx.moveTo(-bw / 2 + 2, ry);
+        ctx.lineTo(bw / 2 - 2, ry);
+        ctx.stroke();
+    });
+
+    // Bouchon dévissé (ouvert) sur le côté du goulot
+    ctx.strokeStyle = '#0f172a';
+    ctx.lineWidth = 3;
+    ctx.fillStyle = col;
+    ctx.fillRect(-12, -bh / 2 - 6, 24, 10);
+    ctx.strokeRect(-12, -bh / 2 - 6, 24, 10);
+    ctx.restore();
+
     ctx.restore();
 }
 
