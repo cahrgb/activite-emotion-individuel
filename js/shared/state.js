@@ -2,6 +2,57 @@
 const TEX_SIZE = 64;
 const LEVELS = {};
 
+// --- Registre des armes à eau (puissance vs montée de colère) ---
+const WEAPON_ORDER = ['pistol', 'smg', 'cannon'];
+const WEAPONS = {
+    pistol: {
+        id: 'pistol',
+        order: 0,
+        name: 'Pistolet à eau',
+        shortName: 'Pistolet',
+        emoji: '🔫',
+        fireIntervalMs: 280,
+        bugDamage: 10,
+        bossDamage: 3.5,
+        heatPerShot: 1.4,
+        fireRating: '🔥',
+        accentColor: '#22d3ee',
+        soundType: 'pistol'
+    },
+    smg: {
+        id: 'smg',
+        order: 1,
+        name: 'Mitraillette à eau',
+        shortName: 'Mitraillette',
+        emoji: '⚡🔫',
+        fireIntervalMs: 105,
+        bugDamage: 9,
+        bossDamage: 3.2,
+        heatPerShot: 1.5,
+        fireRating: '🔥🔥',
+        accentColor: '#f59e0b',
+        soundType: 'smg'
+    },
+    cannon: {
+        id: 'cannon',
+        order: 2,
+        name: 'Méga-Canon à eau',
+        shortName: 'Méga-Canon',
+        emoji: '🌊💥',
+        fireIntervalMs: 380,
+        bugDamage: 32,
+        bossDamage: 11.5,
+        heatPerShot: 8.0,
+        fireRating: '🔥🔥🔥',
+        accentColor: '#ef4444',
+        soundType: 'cannon'
+    }
+};
+
+function getActiveWeapon() {
+    return WEAPONS[gameState.activeWeaponId] || WEAPONS.pistol;
+}
+
 function getActiveLevel() {
     return LEVELS[gameState.activeLevelId] || LEVELS[1];
 }
@@ -48,11 +99,62 @@ function getActiveSpriteDrawers() {
 
 // --- État global du jeu ---
 const gameState = {
-    activeLevelId: 1,
+    activeLevelId: 0,
     level3IntroCompleted: false,
+    levelCleared: false,
+    levelReplayIdle: false,
+    exitDoorGraceTimer: 0,
+    sessionCompletedLevels: [],
+    hasWaterGun: true,
+    unlockedWeapons: ['pistol'],
+    activeWeaponId: 'pistol',
+    weaponSwitchAnim: 0,
+    lastWeaponSwitchTime: 0,
+    hubSecrets: {
+        gymRoomOpen: false,
+        courtyardRoomOpen: false
+    },
+    overwhelmIntroTimer: 0,
+    morningIntro: {
+        completed: false,
+        checkinDone: false,
+        busRideActive: false,
+        busRideElapsed: 0,
+        busRideDuration: 3.8,
+        busStopped: false,
+        busOffsetY: 5.0,
+        busDoorOpen: 0,
+        standUpProgress: 0,
+        busRideBob: 0,
+        exitedBus: false,
+        busDepartureActive: false,
+        busDepartureElapsed: 0,
+        busDepartureDuration: 2.2,
+        gameEndingShown: false,
+        doorOpen: 0,
+        classDoorOpen: 0,
+        gymGateOpen: 0,
+        gymDoorOpen: 0,
+        courtyardGateOpen: 0,
+        courtyardDoorOpen: 0,
+        schoolDoorSoundPlayed: false,
+        classDoorSoundPlayed: false,
+        gymGateSoundPlayed: false,
+        courtyardGateSoundPlayed: false,
+        lockerDone: false,
+        courtyardJumpDone: false,
+        returnSpawn: null,
+        selectedMood: null,
+        initialHeat: 0,
+        selectedWorries: [],
+        progress: 0
+    },
     pointerLockUnavailable: false,
     mouseSensitivity: Number(localStorage.getItem('hydrodoom_sens')) || 1.0,
     hitmarkerTimer: 0,
+    hitmarkerHeavy: false,
+    cannonShakeTimer: 0,
+    cannonFlashTimer: 0,
     paused: true,
     wheelOpen: false,
     overheat: 0,
