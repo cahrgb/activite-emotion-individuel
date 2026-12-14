@@ -880,7 +880,7 @@ window.switchLevel = function(levelId, opts = {}) {
         return false;
     }
 
-    const preservedHeat = opts.fromMorningPrologue ? gameState.overheat : 0;
+    const preservedHeat = opts.forceRestart ? 0 : gameState.overheat;
     gameState.activeLevelId = targetId;
     window._selectedGuideLevel = targetId === 0 ? 1 : targetId;
     if (targetId > 0) gameState.preventionAskedByLevel[targetId] = false;
@@ -930,7 +930,7 @@ window.switchLevel = function(levelId, opts = {}) {
     if (targetId === 1 && gameState.stationState) {
         gameState.stationState.classDoorOpen = 1.0;
     }
-    if (opts.fromMorningPrologue) {
+    if (!opts.forceRestart) {
         gameState.overheat = preservedHeat;
     }
 
@@ -1212,12 +1212,11 @@ function triggerVictory() {
     gameState.bossDistance = Infinity;
     gameState.bossEnraged = false;
     gameState.knockdownTimer = 0;
+    gameState.knockdownDuration = 0;
+    gameState.knockdownImmunity = 0;
     gameState.entities.forEach(e => { e.hp = 0; });
     gameState.bossProjectiles = [];
     gameState.bellWaves = [];
-    if (typeof applyContinuousCooling === 'function') {
-        applyContinuousCooling(100);
-    }
     sfx.playVictoryFanfare();
 
     const lvl = getActiveLevel();

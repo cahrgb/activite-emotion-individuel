@@ -2,7 +2,15 @@
  * ACCESSOIRES 3D, ÉLÈVES ANIMÉS & INTERACTION CASIER (PROLOGUE NIVEAU 0)
  ***********************************************************************/
 
+function isMorningBusPresent() {
+    const mi = gameState.morningIntro;
+    if (!mi) return false;
+    if (!mi.completed) return true;
+    return typeof isAllLevelsCompleted === 'function' && isAllLevelsCompleted();
+}
+
 function buildWalkableBusBoxes() {
+    if (!isMorningBusPresent()) return [];
     const tex = LEVELS[0] && LEVELS[0].busTextures;
     if (!tex) return [];
     const mi = gameState.morningIntro || {};
@@ -876,6 +884,7 @@ function renderMorningMiniMapBase(mCtx, mw, mh, tile) {
     }
 
     // Autobus scolaire 3D
+    if (!isMorningBusPresent()) return;
     const off = (mi && mi.busOffsetY) || 0;
     const minX = 17.12;
     const maxX = 18.30;
@@ -1103,24 +1112,77 @@ function updateWalkingStudents(dt, speedMult = 1.0) {
     const mi = gameState.morningIntro || {};
     const off = mi.busOffsetY || 0;
     const doorReady = (mi.busDoorOpen || 0) >= 0.55;
+    const allDone = typeof isAllLevelsCompleted === 'function' && isAllLevelsCompleted();
 
     MORNING_PROPS.forEach((prop) => {
         if (prop.propId !== 'walking_student') return;
 
-        if (prop.isBusRider) {
+        if (prop.isBusRider || allDone) {
             if (prop.busState === 'seated') {
-                prop.x = prop.seatX;
-                prop.y = prop.seatY + off;
+                const sx = prop.seatX || 17.30;
+                const sy = prop.seatY || 8.30;
+                prop.x = sx;
+                prop.y = sy + off;
                 prop.onDesk = true;
                 prop.deskHeight = 0.20;
                 prop.scale = 0.50;
-                if (doorReady) {
+                if (!allDone && doorReady) {
                     prop.exitTimer = (prop.exitTimer || 0) + dt;
                     if (prop.exitTimer >= (prop.exitDelay || 0)) {
                         prop.busState = 'to_aisle';
                         prop.onDesk = false;
                         prop.scale = 0.58;
                     }
+                }
+                return;
+            }
+            if (allDone && (prop.busState === 'to_bus' || prop.busState === 'to_school' || !prop.busState)) {
+                prop.onDesk = false;
+                prop.scale = 0.58;
+                const step = prop.walkSpeed * 1.15 * dt * speedMult;
+                prop.x += step;
+                prop.y += (7.26 + off - prop.y) * Math.min(1, dt * 2.5);
+                if (prop.x >= 16.55) {
+                    prop.x = 16.55;
+                    prop.busState = 'in_door';
+                }
+                return;
+            }
+            if (prop.busState === 'in_door') {
+                const step = prop.walkSpeed * 1.12 * dt;
+                prop.y += (7.26 + off - prop.y) * Math.min(1, dt * 6);
+                prop.x += step;
+                if (prop.x >= 17.71) {
+                    prop.x = 17.71;
+                    prop.busState = 'up_aisle';
+                }
+                return;
+            }
+            if (prop.busState === 'up_aisle') {
+                const targetY = (prop.seatY || 8.30) + off;
+                const step = prop.walkSpeed * 1.18 * dt;
+                prop.x = 17.71;
+                if (targetY - prop.y <= step) {
+                    prop.y = targetY;
+                    prop.busState = 'to_seat';
+                } else {
+                    prop.y += step;
+                }
+                return;
+            }
+            if (prop.busState === 'to_seat') {
+                const sx = prop.seatX || 17.30;
+                const sy = prop.seatY || 8.30;
+                const step = prop.walkSpeed * 1.15 * dt;
+                prop.y = sy + off;
+                if (Math.abs(prop.x - sx) <= step) {
+                    prop.x = sx;
+                    prop.busState = 'seated';
+                    prop.onDesk = true;
+                    prop.deskHeight = 0.20;
+                    prop.scale = 0.50;
+                } else {
+                    prop.x += Math.sign(sx - prop.x) * step;
                 }
                 return;
             }
@@ -1362,11 +1424,12 @@ function resetMorningStations() {
     MORNING_MAP[3][9] = gameState.hubSecrets.courtyardRoomOpen ? 0 : 13;
 
     if (mi.completed) {
+        const busPresent = isMorningBusPresent();
         MORNING_MAP[6][6] = 18;
         mi.lockerDone = true;
         mi.exitedBus = true;
-        mi.busOffsetY = 0;
-        mi.busDoorOpen = 1;
+        mi.busOffsetY = busPresent ? 0 : -50;
+        mi.busDoorOpen = busPresent ? 1 : 0;
         mi.standUpProgress = 1;
         mi.busRideBob = 0;
         mi.doorOpen = 0;
@@ -1400,11 +1463,12 @@ function resetMorningStations() {
         mi.busRideBob = 0;
     }
 
+    const allDone = typeof isAllLevelsCompleted === 'function' && isAllLevelsCompleted();
     MORNING_PROPS.forEach((prop) => {
         if (prop.propId !== 'walking_student') return;
         if (prop.isBusRider) {
             if (mi.completed) {
-                prop.busState = 'to_school';
+                prop.busState = allDone ? 'to_bus' : 'to_school';
                 prop.onDesk = false;
                 prop.scale = 0.58;
                 prop.x = 12.0 + Math.random() * 4.0;
@@ -1419,6 +1483,9 @@ function resetMorningStations() {
                 prop.scale = 0.50;
             }
         } else if (prop.startX !== undefined) {
+            prop.busState = allDone ? 'to_bus' : undefined;
+            prop.onDesk = false;
+            prop.scale = 0.58;
             prop.x = prop.startX;
             prop.y = prop.startY;
         }
