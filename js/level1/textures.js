@@ -253,47 +253,37 @@ function buildClassroomTextures() {
         tctx.fillRect(2, 46, 60, 3);
     });
 
-    // 6 : Porte de classe en chêne avec vitre et plaque 502
+    // 6 : Couloir d'école & casiers bleus vus derrière la vraie porte battante 3D (Col 14)
     WALL_TEXTURES[6] = makeClassroomTex((tctx) => {
-        drawClassroomWallBase(tctx);
-        // Chambranle
-        tctx.fillStyle = '#78350f';
-        tctx.fillRect(5, 4, 54, 60);
-        // Battant de porte
-        tctx.fillStyle = '#b47b44';
-        tctx.fillRect(8, 7, 48, 57);
-        tctx.fillStyle = '#a16833';
-        tctx.fillRect(14, 7, 2, 57);
-        tctx.fillRect(48, 7, 2, 57);
-
-        // Vitre supérieure
-        tctx.fillStyle = '#451a03';
-        tctx.fillRect(20, 11, 24, 16);
+        // Plafond gris du couloir
         tctx.fillStyle = '#cbd5e1';
-        tctx.fillRect(22, 13, 20, 12);
-        tctx.fillStyle = 'rgba(255,255,255,0.5)';
-        tctx.fillRect(24, 14, 3, 9);
-
-        // Plaque "502"
-        tctx.fillStyle = '#fef3c7';
-        tctx.fillRect(22, 29, 20, 7);
-        tctx.fillStyle = '#1e293b';
-        tctx.font = 'bold 6px monospace';
-        tctx.textAlign = 'center';
-        tctx.textBaseline = 'middle';
-        tctx.fillText('502', 32, 33);
-
-        // Panneau mouluré du bas
-        tctx.fillStyle = '#9a6230';
-        tctx.fillRect(15, 39, 34, 19);
-        tctx.strokeStyle = '#78350f';
-        tctx.lineWidth = 1;
-        tctx.strokeRect(15, 39, 34, 19);
-
-        // Poignée argentée
-        tctx.fillStyle = '#e2e8f0';
-        tctx.fillRect(11, 35, 3, 5);
-        tctx.fillRect(11, 36, 6, 2);
+        tctx.fillRect(0, 0, 64, 14);
+        // Mur blanc-gris du couloir avec bande bleue
+        tctx.fillStyle = '#f1f5f9';
+        tctx.fillRect(0, 14, 64, 34);
+        tctx.fillStyle = '#38bdf8';
+        tctx.fillRect(0, 20, 64, 3);
+        // 3 casiers bleus d'école vus dans le corridor
+        for (let i = 0; i < 3; i++) {
+            const lx = 5 + i * 19;
+            tctx.fillStyle = '#1d4ed8';
+            tctx.fillRect(lx, 17, 16, 37);
+            tctx.strokeStyle = '#1e3a8a';
+            tctx.lineWidth = 1;
+            tctx.strokeRect(lx, 17, 16, 37);
+            tctx.fillStyle = '#0f172a';
+            tctx.fillRect(lx + 3, 21, 10, 1.5);
+            tctx.fillRect(lx + 3, 24, 10, 1.5);
+            tctx.fillStyle = '#cbd5e1';
+            tctx.fillRect(lx + 12, 34, 2, 5);
+        }
+        // Plancher linoléum gris du couloir
+        tctx.fillStyle = '#64748b';
+        tctx.fillRect(0, 54, 64, 10);
+        // Ombre du chambranle intérieur
+        tctx.fillStyle = 'rgba(15, 23, 42, 0.28)';
+        tctx.fillRect(0, 0, 4, 64);
+        tctx.fillRect(60, 0, 4, 64);
     });
 
     // 7 : Babillard en liège avec dessins et travaux d'élèves
@@ -650,6 +640,39 @@ function buildClassroomTextures() {
             tctx.fillRect(5, 30, 6, 34);
             tctx.fillRect(53, 30, 6, 34);
         })
+    };
+    // Textures de la vraie porte battante 3D (CLASSE 104, partagées avec Niveau 0)
+    if (LEVELS[0] && typeof LEVELS[0].buildTextures === 'function') {
+        LEVELS[0].buildTextures();
+    }
+    const baseDoors = (LEVELS[0] && LEVELS[0].doorTextures) || {};
+    const classTransomInt = document.createElement('canvas');
+    classTransomInt.width = 64;
+    classTransomInt.height = 24;
+    const ctCtx = classTransomInt.getContext('2d');
+    ctCtx.imageSmoothingEnabled = false;
+    ctCtx.fillStyle = '#f5efe4';
+    ctCtx.fillRect(0, 0, 64, 24);
+    ctCtx.fillStyle = '#e5dccb';
+    ctCtx.fillRect(0, 0, 64, 3);
+    ctCtx.fillStyle = '#93c5fd';
+    ctCtx.fillRect(0, 6, 64, 3);
+    ctCtx.fillStyle = '#1e3a8a';
+    ctCtx.fillRect(14, 4, 36, 11);
+    ctCtx.strokeStyle = '#facc15';
+    ctCtx.lineWidth = 1.2;
+    ctCtx.strokeRect(15, 5, 34, 9);
+    ctCtx.fillStyle = '#fef08a';
+    ctCtx.font = 'bold 6px monospace';
+    ctCtx.textAlign = 'center';
+    ctCtx.textBaseline = 'middle';
+    ctCtx.fillText('104 · SORTIE', 32, 9.5);
+    ctCtx.fillStyle = '#78350f';
+    ctCtx.fillRect(0, 18, 64, 6);
+
+    LEVELS[1].doorTextures = {
+        ...baseDoors,
+        classTransomInt
     };
 }
 

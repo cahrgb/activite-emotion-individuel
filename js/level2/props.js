@@ -3,6 +3,18 @@
  ***********************************************************************/
 
 function drawGymProp(ctx, propId, phase, ent = null) {
+    if (propId === 'replay_level_sign') {
+        if (typeof drawReplayPlaySign === 'function') drawReplayPlaySign(ctx, phase);
+        return;
+    }
+    if (propId === 'level_exit_door') {
+        if (typeof drawLevelExitBeacon === 'function') drawLevelExitBeacon(ctx, phase, '🌳');
+        return;
+    }
+    if (propId === 'pickup_smg') {
+        if (typeof drawMorningProp === 'function') drawMorningProp(ctx, propId, phase, ent);
+        return;
+    }
     if (propId === 'water_bottles' || propId === 'sensory_bin' || propId === 'weighted_lizard') {
         drawClassroomProp(ctx, propId, phase, ent);
         return;
@@ -311,10 +323,55 @@ function renderGymMiniMapBase(mCtx, mw, mh, tile) {
 
     // Marqueurs des stations du gym
     GYM_STATIONS.forEach((stObj) => {
+        if (stObj.id === 'pickup_smg' && !isGymSmgPickupActive()) return;
+        if ((stObj.id === 'level_exit_door' || stObj.id === 'level_exit_door_2') && !gameState.levelCleared) return;
+        if (stObj.id === 'replay_level_sign' && !gameState.levelReplayIdle) return;
         if (stObj.id === 'weighted_lizard' && gameState.stationState.lizardEquipped) return;
         const sx = stObj.y * tile;
         const sy = stObj.x * tile;
         mCtx.save();
+        if (stObj.id === 'pickup_smg') {
+            const pulseR = 5.4 + Math.sin(performance.now() * 0.012) * 1.8;
+            mCtx.strokeStyle = 'rgba(245, 158, 11, 0.95)';
+            mCtx.lineWidth = 1.6;
+            mCtx.beginPath();
+            mCtx.arc(sx, sy, pulseR, 0, Math.PI * 2);
+            mCtx.stroke();
+            mCtx.fillStyle = '#f59e0b';
+            mCtx.strokeStyle = '#ffffff';
+            mCtx.lineWidth = 1.0;
+            mCtx.beginPath();
+            mCtx.arc(sx, sy, 3.5, 0, Math.PI * 2);
+            mCtx.fill();
+            mCtx.stroke();
+            mCtx.restore();
+            return;
+        }
+        if (stObj.id === 'replay_level_sign') {
+            const pulseR = 5.2 + Math.sin(performance.now() * 0.01) * 1.6;
+            mCtx.strokeStyle = 'rgba(34, 211, 238, 0.95)';
+            mCtx.lineWidth = 1.5;
+            mCtx.beginPath();
+            mCtx.arc(sx, sy, pulseR, 0, Math.PI * 2);
+            mCtx.stroke();
+            mCtx.fillStyle = '#22d3ee';
+            mCtx.beginPath();
+            mCtx.moveTo(sx - 2.2, sy - 3);
+            mCtx.lineTo(sx + 3.2, sy);
+            mCtx.lineTo(sx - 2.2, sy + 3);
+            mCtx.closePath();
+            mCtx.fill();
+            mCtx.restore();
+            return;
+        }
+        if (stObj.id === 'level_exit_door' || stObj.id === 'level_exit_door_2') {
+            const pulseR = 5.5 + Math.sin(performance.now() * 0.01) * 1.8;
+            mCtx.strokeStyle = 'rgba(74, 222, 128, 0.95)';
+            mCtx.lineWidth = 1.6;
+            mCtx.beginPath();
+            mCtx.arc(sx, sy, pulseR, 0, Math.PI * 2);
+            mCtx.stroke();
+        }
         mCtx.fillStyle = stObj.mapColor;
         mCtx.strokeStyle = stObj.id === 'water_bottles' ? '#ffffff' : '#0f172a';
         mCtx.lineWidth = 0.9;
@@ -341,6 +398,25 @@ function renderGymMiniMapBase(mCtx, mw, mh, tile) {
     });
 }
 
+function isGymSmgPickupActive() {
+    return Boolean(
+        gameState.activeLevelId === 2 &&
+        gameState.currentRound >= 2 &&
+        !gameState.levelCleared &&
+        !gameState.levelReplayIdle &&
+        Array.isArray(gameState.unlockedWeapons) &&
+        !gameState.unlockedWeapons.includes('smg')
+    );
+}
+
+function pickupGymSmg() {
+    if (!isGymSmgPickupActive()) return;
+    if (typeof unlockWeapon === 'function') unlockWeapon('smg', true);
+    sfx.playVictoryFanfare();
+    showArenaToast('⚡🔫 Mitraillette obtenue ! Plus rapide mais chauffe vite 🔥🔥 [Molette / C]');
+    updateHUD();
+}
+
 function getGymNearestStation() {
     const p = gameState.player;
     const st = gameState.stationState;
@@ -349,6 +425,15 @@ function getGymNearestStation() {
     let bestDist = 999;
 
     GYM_STATIONS.forEach((stObj) => {
+        if (stObj.id === 'pickup_smg' && !isGymSmgPickupActive()) {
+            return;
+        }
+        if ((stObj.id === 'level_exit_door' || stObj.id === 'level_exit_door_2') && !gameState.levelCleared) {
+            return;
+        }
+        if (stObj.id === 'replay_level_sign' && !gameState.levelReplayIdle) {
+            return;
+        }
         if (stObj.id === 'weighted_lizard' && (st.lizardEquipped || st.lizardPickupCooldown > 0)) {
             return;
         }
@@ -377,6 +462,15 @@ function getGymStationPromptLabel(station) {
     const st = gameState.stationState;
     const gs = gameState.gymState;
 
+    if (station.id === 'pickup_smg') {
+        return '[E] ⚡🔫 Prendre la Mitraillette à eau';
+    }
+    if (station.id === 'level_exit_door' || station.id === 'level_exit_door_2') {
+        return '[E] 🚪 Sortir du gymnase → 🌳 Direction la Cour';
+    }
+    if (station.id === 'replay_level_sign') {
+        return '[E] ▶️ Recommencer le niveau ?';
+    }
     if (station.id === 'ground_basketball') {
         return '[E] 🏀 Ramasser';
     }
@@ -406,6 +500,19 @@ function handleGymInteract() {
     const gs = gameState.gymState;
     const nearest = getGymNearestStation();
     if (!nearest) return;
+
+    if (nearest.id === 'pickup_smg') {
+        pickupGymSmg();
+        return;
+    }
+    if (nearest.id === 'level_exit_door' || nearest.id === 'level_exit_door_2') {
+        exitClearedLevelToHub();
+        return;
+    }
+    if (nearest.id === 'replay_level_sign') {
+        if (typeof openReplayConfirmModal === 'function') openReplayConfirmModal();
+        return;
+    }
 
     if (nearest.id === 'ground_basketball') {
         if (gs.holdingBall) {
@@ -534,6 +641,19 @@ function throwPlayerBasketball() {
 function updateGymStations(dt) {
     const st = gameState.stationState;
     const gs = gameState.gymState;
+    if (gameState.levelCleared && gameState.exitDoorGraceTimer <= 0) {
+        const p = gameState.player;
+        if (Math.hypot(p.x - 14.35, p.y - 12.5) < 0.85 || Math.hypot(p.x - 14.35, p.y - 3.5) < 0.85) {
+            exitClearedLevelToHub();
+            return;
+        }
+    }
+    if (isGymSmgPickupActive()) {
+        const smgSt = GYM_STATIONS.find(s => s.id === 'pickup_smg');
+        if (smgSt && Math.hypot(smgSt.x - gameState.player.x, smgSt.y - gameState.player.y) < 1.15) {
+            pickupGymSmg();
+        }
+    }
 
     if (st.waterCooldown > 0) st.waterCooldown = Math.max(0, st.waterCooldown - dt);
     if (st.drinkingTimer > 0) st.drinkingTimer = Math.max(0, st.drinkingTimer - dt);

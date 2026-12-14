@@ -216,13 +216,13 @@ const LEVEL3_ROUNDS_CONFIG = {
             { x: 8.2, y: 2.5 },
             { x: 8.2, y: 12.5 }
         ],
-        bugHp: 34,
-        bugSpeed: 0.85,
-        bugDamage: 9,
-        bugAttackInterval: 2.0,
-        bugInitialCooldown: 1.3,
-        bugAggroRange: 4.2,
-        bugDeaggroRange: 6.0,
+        bugHp: 38,
+        bugSpeed: 0.93,
+        bugDamage: 11,
+        bugAttackInterval: 1.85,
+        bugInitialCooldown: 1.15,
+        bugAggroRange: 4.5,
+        bugDeaggroRange: 6.4,
         bugScale: 0.88,
         startToast: '🌳 Round 1 · 5 Inquiétudes'
     },
@@ -241,13 +241,13 @@ const LEVEL3_ROUNDS_CONFIG = {
             { x: 8.2, y: 12.5 },
             { x: 6.0, y: 7.5 }
         ],
-        bugHp: 46,
-        bugSpeed: 1.18,
-        bugDamage: 14,
-        bugAttackInterval: 1.45,
-        bugInitialCooldown: 1.0,
-        bugAggroRange: 4.6,
-        bugDeaggroRange: 6.4,
+        bugHp: 52,
+        bugSpeed: 1.26,
+        bugDamage: 16,
+        bugAttackInterval: 1.32,
+        bugInitialCooldown: 0.9,
+        bugAggroRange: 4.9,
+        bugDeaggroRange: 6.8,
         bugScale: 0.94,
         startToast: '🌪️ Round 2 · 6 Inquiétudes'
     },
@@ -257,14 +257,14 @@ const LEVEL3_ROUNDS_CONFIG = {
         barClass: 'h-full bg-gradient-to-r from-amber-500 via-red-600 to-rose-500 transition-all duration-300',
         shortName: "La Cloche d'École",
         isBossRound: true,
-        bossHp: 135,
-        bossSpeed: 0.95,
-        bossEnragedSpeed: 1.22,
-        bossDamage: 18,
-        bossAttackInterval: 1.50,
-        bossEnragedAttackInterval: 1.25,
-        bossAggroRange: 6.2,
-        bossDeaggroRange: 8.2,
+        bossHp: 152,
+        bossSpeed: 1.04,
+        bossEnragedSpeed: 1.32,
+        bossDamage: 20,
+        bossAttackInterval: 1.38,
+        bossEnragedAttackInterval: 1.14,
+        bossAggroRange: 6.6,
+        bossDeaggroRange: 8.6,
         bossScale: 2.15,
         bossPosition: { x: 1.6, y: 7.5 },
         bossFarPositions: [
@@ -301,7 +301,11 @@ const COURTYARD_PROPS = [
 
 // --- Unique moyen externe du Niveau 2 : les Balançoires (occupées la majorité du temps) ---
 const COURTYARD_STATIONS = [
-    { id: 'courtyard_swings', type: 'prop', propId: 'courtyard_swings', x: 5.8, y: 8.2, onDesk: false, scale: 1.48, interactDist: 2.15, mapColor: '#ef4444', emoji: '🪁', shortName: 'Balançoires' }
+    { id: 'courtyard_swings', type: 'prop', propId: 'courtyard_swings', x: 5.8, y: 8.2, onDesk: false, scale: 1.48, interactDist: 2.15, mapColor: '#ef4444', emoji: '🪁', shortName: 'Balançoires' },
+    { id: 'pickup_cannon', type: 'prop', propId: 'pickup_cannon', x: 9.5, y: 7.5, onDesk: false, scale: 0.62, interactDist: 1.85, mapColor: '#ef4444', emoji: '🌊💥', shortName: 'Méga-Canon' },
+    { id: 'level_exit_door', type: 'prop', propId: 'level_exit_door', x: 1.45, y: 12.5, onDesk: false, scale: 0.72, interactDist: 1.9, mapColor: '#4ade80', emoji: '🚪', shortName: 'École → Hub' },
+    { id: 'level_exit_door_2', type: 'prop', propId: 'level_exit_door', x: 6.5, y: 14.35, onDesk: false, scale: 0.72, interactDist: 1.9, mapColor: '#4ade80', emoji: '🚪', shortName: 'École → Hub' },
+    { id: 'replay_level_sign', type: 'prop', propId: 'replay_level_sign', x: 9.5, y: 7.5, onDesk: false, scale: 0.86, interactDist: 2.2, mapColor: '#22d3ee', emoji: '▶️', shortName: 'Recommencer ?' }
 ];
 
 // --- Banque de questions obligatoires au début du Niveau 3 (sur les moyens internes) ---
@@ -395,7 +399,12 @@ LEVELS[3] = {
             exitCourtyardSwing(true);
         }
     },
-    isStationVisible: (stObj) => !(stObj.id === 'courtyard_swings' && gameState.swingState.onSwing),
+    isStationVisible: (stObj) => {
+        if (stObj.id === 'pickup_cannon') return typeof isCourtyardCannonPickupActive === 'function' ? isCourtyardCannonPickupActive() : false;
+        if (stObj.id === 'level_exit_door' || stObj.id === 'level_exit_door_2') return Boolean(gameState.levelCleared);
+        if (stObj.id === 'replay_level_sign') return Boolean(gameState.levelReplayIdle);
+        return !(stObj.id === 'courtyard_swings' && gameState.swingState.onSwing);
+    },
     handleInteract: () => handleCourtyardInteract(),
     getNearestStation: () => getCourtyardNearestStation(),
     getStationPromptLabel: (stObj) => getCourtyardStationPromptLabel(stObj),

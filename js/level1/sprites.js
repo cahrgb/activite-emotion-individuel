@@ -221,26 +221,65 @@ function drawEnemyEyes(ctx, leftX, leftY, rightX, rightY, r, style, phase) {
 }
 
 // --- Éclaboussure d'eau lors d'un impact du fusil à eau ---
-function drawWaterSplashEffect(ctx, centerX, centerY, size, hitFlash) {
-    const progress = Math.min(1, Math.max(0, (0.25 - hitFlash) / 0.25));
+function drawWaterSplashEffect(ctx, centerX, centerY, size, hitFlash, isHeavy = false) {
+    const maxDur = isHeavy ? 0.34 : 0.25;
+    const progress = Math.min(1, Math.max(0, (maxDur - hitFlash) / maxDur));
     const alpha = Math.max(0, 1 - progress * 0.85);
-    const ringRadius = size * (0.3 + progress * 0.36);
+    const ringRadius = size * ((isHeavy ? 0.36 : 0.30) + progress * (isHeavy ? 0.56 : 0.36));
 
     ctx.save();
+    if (isHeavy) {
+        // Onde de choc externe rouge/or + halo d'impact massif du Méga-Canon
+        const burstGrad = ctx.createRadialGradient(centerX, centerY, 2, centerX, centerY, ringRadius * 0.9);
+        burstGrad.addColorStop(0, `rgba(255, 255, 255, ${(alpha * 0.72).toFixed(2)})`);
+        burstGrad.addColorStop(0.45, `rgba(254, 240, 138, ${(alpha * 0.45).toFixed(2)})`);
+        burstGrad.addColorStop(1, 'rgba(239, 68, 68, 0)');
+        ctx.fillStyle = burstGrad;
+        ctx.beginPath();
+        ctx.arc(centerX, centerY, ringRadius * 0.9, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = `rgba(254, 240, 138, ${(alpha * 0.95).toFixed(2)})`;
+        ctx.lineWidth = Math.max(3, size * 0.065);
+        ctx.beginPath();
+        ctx.arc(centerX, centerY, ringRadius * 1.12, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.strokeStyle = `rgba(239, 68, 68, ${(alpha * 0.78).toFixed(2)})`;
+        ctx.lineWidth = Math.max(2, size * 0.04);
+        ctx.beginPath();
+        ctx.arc(centerX, centerY, ringRadius * 0.72, 0, Math.PI * 2);
+        ctx.stroke();
+    }
+
     ctx.strokeStyle = `rgba(186, 230, 253, ${alpha * 0.9})`;
-    ctx.lineWidth = Math.max(2, size * 0.045);
+    ctx.lineWidth = Math.max(2, size * (isHeavy ? 0.06 : 0.045));
     ctx.beginPath();
     ctx.arc(centerX, centerY, ringRadius, 0, Math.PI * 2);
     ctx.stroke();
 
-    for (let i = 0; i < 7; i++) {
-        const angle = (i / 7) * Math.PI * 2 + progress * 0.8;
-        const dist = size * (0.22 + progress * 0.44);
+    const dropCount = isHeavy ? 12 : 7;
+    for (let i = 0; i < dropCount; i++) {
+        const angle = (i / dropCount) * Math.PI * 2 + progress * (isHeavy ? 1.1 : 0.8);
+        const dist = size * ((isHeavy ? 0.28 : 0.22) + progress * (isHeavy ? 0.66 : 0.44));
         const dx = centerX + Math.cos(angle) * dist;
         const dy = centerY + Math.sin(angle) * dist;
-        const dropR = Math.max(2, size * 0.055 * (1 - progress * 0.5));
+        const dropR = Math.max(2, size * (isHeavy ? 0.072 : 0.055) * (1 - progress * 0.45));
 
-        ctx.fillStyle = i % 2 === 0 ? `rgba(56, 189, 248, ${alpha})` : `rgba(224, 242, 254, ${alpha})`;
+        if (isHeavy) {
+            ctx.strokeStyle = i % 3 === 0
+                ? `rgba(254, 240, 138, ${(alpha * 0.85).toFixed(2)})`
+                : `rgba(56, 189, 248, ${(alpha * 0.85).toFixed(2)})`;
+            ctx.lineWidth = Math.max(1.8, dropR * 0.6);
+            ctx.beginPath();
+            ctx.moveTo(centerX + Math.cos(angle) * (dist * 0.55), centerY + Math.sin(angle) * (dist * 0.55));
+            ctx.lineTo(dx, dy);
+            ctx.stroke();
+        }
+
+        ctx.fillStyle = isHeavy && i % 3 === 0
+            ? `rgba(254, 240, 138, ${alpha})`
+            : (i % 2 === 0 ? `rgba(56, 189, 248, ${alpha})` : `rgba(224, 242, 254, ${alpha})`);
         ctx.beginPath();
         ctx.arc(dx, dy, dropR, 0, Math.PI * 2);
         ctx.fill();

@@ -76,8 +76,8 @@ const GYM_SCENARIOS = [
         hpMult: 1.15,
         scale: 0.96,
         canKnockdown: true,
-        knockdownDuration: 2.2,
-        knockdownCooldown: 6.5
+        knockdownDuration: 1.7,
+        knockdownCooldown: 7.5
     },
     {
         name: "Score injuste",
@@ -169,13 +169,13 @@ const LEVEL2_ROUNDS_CONFIG = {
             { x: 6.5, y: 7.5 },
             { x: 3.5, y: 7.5 }
         ],
-        bugHp: 32,
-        bugSpeed: 0.85,
-        bugDamage: 9,
-        bugAttackInterval: 1.9,
-        bugInitialCooldown: 1.2,
-        bugAggroRange: 3.9,
-        bugDeaggroRange: 5.6,
+        bugHp: 26,
+        bugSpeed: 0.72,
+        bugDamage: 7,
+        bugAttackInterval: 2.2,
+        bugInitialCooldown: 1.45,
+        bugAggroRange: 3.5,
+        bugDeaggroRange: 5.2,
         bugScale: 0.88,
         startToast: '🏀 Round 1 · 6 Défis du Gym'
     },
@@ -194,13 +194,13 @@ const LEVEL2_ROUNDS_CONFIG = {
             { x: 6.5, y: 12.5 },
             { x: 5.5, y: 7.5 }
         ],
-        bugHp: 44,
-        bugSpeed: 1.12,
-        bugDamage: 13,
-        bugAttackInterval: 1.45,
-        bugInitialCooldown: 1.0,
-        bugAggroRange: 4.3,
-        bugDeaggroRange: 6.0,
+        bugHp: 36,
+        bugSpeed: 0.98,
+        bugDamage: 10,
+        bugAttackInterval: 1.70,
+        bugInitialCooldown: 1.2,
+        bugAggroRange: 3.9,
+        bugDeaggroRange: 5.5,
         bugScale: 0.94,
         startToast: '🔥 Round 2 · Match intense'
     },
@@ -210,14 +210,14 @@ const LEVEL2_ROUNDS_CONFIG = {
         barClass: 'h-full bg-gradient-to-r from-orange-500 via-red-600 to-rose-500 transition-all duration-300',
         shortName: "Prof d'Éduc",
         isBossRound: true,
-        bossHp: 128,
-        bossSpeed: 0.96,
-        bossEnragedSpeed: 1.20,
-        bossDamage: 18,
-        bossAttackInterval: 1.50,
-        bossEnragedAttackInterval: 1.25,
-        bossAggroRange: 6.0,
-        bossDeaggroRange: 7.8,
+        bossHp: 108,
+        bossSpeed: 0.84,
+        bossEnragedSpeed: 1.04,
+        bossDamage: 14,
+        bossAttackInterval: 1.75,
+        bossEnragedAttackInterval: 1.45,
+        bossAggroRange: 5.5,
+        bossDeaggroRange: 7.2,
         bossScale: 2.10,
         bossPosition: { x: 1.6, y: 7.5 },
         bossFarPositions: [
@@ -234,7 +234,7 @@ const LEVEL2_ROUNDS_CONFIG = {
         bossProjectileType: 'gym_bounce_ball',
         bossProjectileLabel: '🔴 BALLON',
         bossCanKnockdown: true,
-        bossKnockdownDuration: 2.0,
+        bossKnockdownDuration: 1.6,
         startToast: "📢 Boss : Prof d'Éduc !"
     }
 };
@@ -252,7 +252,11 @@ const GYM_STATIONS = [
     { id: 'water_bottles', type: 'prop', propId: 'water_bottles', x: 6.0, y: 1.6, onDesk: false, scale: 0.56, interactDist: 1.65, mapColor: '#38bdf8', emoji: '💧', shortName: 'Eau' },
     { id: 'basketball_rack', type: 'prop', propId: 'basketball_rack', x: 10.5, y: 1.65, onDesk: false, scale: 0.72, interactDist: 1.75, mapColor: '#f97316', emoji: '🏀', shortName: 'Ballons' },
     { id: 'sensory_bin', type: 'prop', propId: 'sensory_bin', x: 10.3, y: 14.1, onDesk: false, scale: 0.44, interactDist: 1.55, mapColor: '#facc15', emoji: '🧸', shortName: 'Sensoriel' },
-    { id: 'weighted_lizard', type: 'prop', propId: 'weighted_lizard', x: GYM_LIZARD_HOME_POS.x, y: GYM_LIZARD_HOME_POS.y, onDesk: false, scale: 0.48, interactDist: 1.55, mapColor: '#22c55e', emoji: '🦎', shortName: 'Lézard' }
+    { id: 'weighted_lizard', type: 'prop', propId: 'weighted_lizard', x: GYM_LIZARD_HOME_POS.x, y: GYM_LIZARD_HOME_POS.y, onDesk: false, scale: 0.48, interactDist: 1.55, mapColor: '#22c55e', emoji: '🦎', shortName: 'Lézard' },
+    { id: 'pickup_smg', type: 'prop', propId: 'pickup_smg', x: 9.5, y: 7.5, onDesk: false, scale: 0.62, interactDist: 1.85, mapColor: '#f59e0b', emoji: '⚡🔫', shortName: 'Mitraillette' },
+    { id: 'level_exit_door', type: 'prop', propId: 'level_exit_door', x: 14.35, y: 12.5, onDesk: false, scale: 0.72, interactDist: 1.9, mapColor: '#4ade80', emoji: '🚪', shortName: 'Sortie → Cour' },
+    { id: 'level_exit_door_2', type: 'prop', propId: 'level_exit_door', x: 14.35, y: 3.5, onDesk: false, scale: 0.72, interactDist: 1.9, mapColor: '#4ade80', emoji: '🚪', shortName: 'Sortie → Cour' },
+    { id: 'replay_level_sign', type: 'prop', propId: 'replay_level_sign', x: 8.0, y: 7.5, onDesk: false, scale: 0.86, interactDist: 2.2, mapColor: '#22d3ee', emoji: '▶️', shortName: 'Recommencer ?' }
 ];
 
 // --- Enregistrement du Niveau 2 : Le Gymnase ---
@@ -318,6 +322,9 @@ LEVELS[2] = {
     resetStationsBetweenRounds: () => resetGymBetweenRounds(),
     isStationVisible: (stObj) => {
         const stState = gameState.stationState;
+        if (stObj.id === 'pickup_smg') return typeof isGymSmgPickupActive === 'function' ? isGymSmgPickupActive() : false;
+        if (stObj.id === 'level_exit_door' || stObj.id === 'level_exit_door_2') return Boolean(gameState.levelCleared);
+        if (stObj.id === 'replay_level_sign') return Boolean(gameState.levelReplayIdle);
         if (stObj.id === 'weighted_lizard' && (stState.lizardEquipped || stState.lizardFallAnim > 0.30)) return false;
         return true;
     },

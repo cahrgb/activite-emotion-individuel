@@ -33,6 +33,18 @@ function getPlayerEyeZ() {
     if (gameState.bossIntro && gameState.bossIntro.active) {
         return gameState.bossIntro.cam.eyeZ ?? 0.5;
     }
+    if (gameState.activeLevelId === 0 && gameState.morningIntro) {
+        const mi = gameState.morningIntro;
+        if (mi.busRideActive || !mi.checkinDone) {
+            return 0.46 + (mi.busRideBob || 0);
+        }
+        const standT = Math.max(0, Math.min(1, mi.standUpProgress ?? 1));
+        const baseZ = 0.46 + 0.04 * standT;
+        const p = gameState.player;
+        const inBus = p && p.x > 17.10 && p.x < 18.32 && p.y > 6.70 && p.y < 10.00;
+        const jumpOff = inBus ? Math.min(0.28, p.jumpZ || 0) : (p.jumpZ || 0);
+        return baseZ + jumpOff;
+    }
     return 0.5 + (gameState.player.jumpZ || 0);
 }
 
@@ -47,7 +59,10 @@ function getCurrentPitchOffset() {
     const swingBob = gameState.swingState.onSwing ? Math.sin(gameState.swingState.swingPhase) * 16 : 0;
     const walkBobY = (p.jumpZ || 0) > 0.001 ? 0 : Math.sin(p.walkBob) * 5;
     const jumpLiftY = (p.jumpZ || 0) * 34;
-    return walkBobY + swingBob + jumpLiftY - dropT * (h * 0.14);
+    const cannonKick = (gameState.cannonShakeTimer || 0) > 0
+        ? Math.sin((gameState.cannonShakeTimer / 0.24) * Math.PI) * 11
+        : 0;
+    return walkBobY + swingBob + jumpLiftY + cannonKick - dropT * (h * 0.14);
 }
 
 function drawWorldSegment(x1, y1, x2, y2, z, strokeStyle, lineWidth = 1) {
@@ -150,53 +165,98 @@ function drawWorldQuad(x1, y1, x2, y2, z, fillStyle, strokeStyle = null, lineWid
     ctx.restore();
 }
 
+function drawDoorSlice(x, sl, w, h, horizonY, eyeZ, stripWidth, wallTextures) {
+    const lineHeight = h / sl.dist;
+    const rawStart = horizonY - (1.0 - eyeZ) * lineHeight;
+    const rawEnd = horizonY + eyeZ * lineHeight;
+    const drawStart = Math.max(0, Math.floor(rawStart));
+    const drawEnd = Math.min(h, Math.ceil(rawEnd));
+    if (drawEnd <= drawStart || lineHeight <= 0.5) return;
+
+    const srcY = Math.max(0, Math.min(TEX_SIZE - 0.01, ((drawStart - rawStart) / lineHeight) * TEX_SIZE));
+    const srcH = Math.max(0.01, Math.min(TEX_SIZE - srcY, ((drawEnd - drawStart) / lineHeight) * TEX_SIZE));
+
+    // 1. Linteau supérieur fixe (enseigne ÉCOLE côté extérieur, bandeau sobre côté intérieur)
+    const transomId = sl.fromOutside ? (sl.cell === 13 ? 15 : 16) : 17;
+    const transomTex = wallTextures[transomId];
+    if (transomTex) {
+        const transomTexX = Math.max(0, Math.min(TEX_SIZE - 1, Math.floor(sl.u * TEX_SIZE)));
+        ctx.drawImage(transomTex, transomTexX, srcY, 1, srcH, x, drawStart, stripWidth, drawEnd - drawStart);
+    }
+
+    // 2. Vantail vitré coulissant (gauche = 13 glisse vers u=0, droit = 14 glisse vers u=1)
+    const open = (gameState.morningIntro && gameState.morningIntro.doorOpen) || 0;
+    const leafTex = wallTextures[sl.cell];
+    if (!leafTex) return;
+
+    if (sl.cell === 13 && sl.u <= 1 - open) {
+        const leafTexX = Math.max(0, Math.min(TEX_SIZE - 1, Math.floor((sl.u + open) * TEX_SIZE)));
+        ctx.drawImage(leafTex, leafTexX, srcY, 1, srcH, x, drawStart, stripWidth, drawEnd - drawStart);
+    } else if (sl.cell === 14 && sl.u >= open) {
+        const leafTexX = Math.max(0, Math.min(TEX_SIZE - 1, Math.floor((sl.u - open) * TEX_SIZE)));
+        ctx.drawImage(leafTex, leafTexX, srcY, 1, srcH, x, drawStart, stripWidth, drawEnd - drawStart);
+    }
+}
+
 function drawDeskSlice(x, slice, w, h, pitchOffset, stripWidth) {
     const deskCfg = getActiveDeskConfig();
-    const cfg = deskCfg[slice.tile];
+    const cfg = slice.boxCfg || (deskCfg && deskCfg[slice.tile]);
     if (!cfg) return;
 
     const eyeZ = getPlayerEyeZ();
+    const botZ = cfg.minZ || 0;
     const horizon = h * 0.5 + pitchOffset;
     const topBackY = horizon + (eyeZ - cfg.height) * (h / slice.dExit);
     const topFrontY = horizon + (eyeZ - cfg.height) * (h / slice.dEntry);
-    const floorY = horizon + eyeZ * (h / slice.dEntry);
+    const floorY = horizon + (eyeZ - botZ) * (h / slice.dEntry);
     const shade = Math.max(0.35, Math.min(1, 1.25 / (1 + slice.dEntry * 0.14)));
 
-    // 1. Surface supérieure du bureau / pupitre
-    const topStart = Math.max(0, Math.floor(Math.min(topBackY, topFrontY)));
-    const topEnd = Math.min(h, Math.ceil(Math.max(topBackY, topFrontY)));
-    if (topEnd > topStart) {
-        ctx.fillStyle = cfg.topColor;
-        ctx.fillRect(x, topStart, stripWidth, topEnd - topStart);
-        if (shade < 0.99) {
-            ctx.fillStyle = `rgba(15, 12, 20, ${((1 - shade) * 0.65).toFixed(3)})`;
+    // 1. Surface supérieure du bureau / capot / pupitre (uniquement visible si l'œil est au-dessus)
+    if (!cfg.isThinPanel && eyeZ > cfg.height) {
+        const topStart = Math.max(0, Math.floor(Math.min(topBackY, topFrontY)));
+        const topEnd = Math.min(h, Math.ceil(Math.max(topBackY, topFrontY)));
+        if (topEnd > topStart) {
+            ctx.fillStyle = cfg.topColor;
             ctx.fillRect(x, topStart, stripWidth, topEnd - topStart);
+            if (shade < 0.99) {
+                ctx.fillStyle = `rgba(15, 12, 20, ${((1 - shade) * 0.65).toFixed(3)})`;
+                ctx.fillRect(x, topStart, stripWidth, topEnd - topStart);
+            }
         }
-    }
 
-    // Bordures nettes du plateau
-    ctx.fillStyle = cfg.rimColor;
-    if (topFrontY >= 0 && topFrontY < h) {
+        // Bordures nettes du plateau
+        ctx.fillStyle = cfg.rimColor;
+        if (topFrontY >= 0 && topFrontY < h) {
+            ctx.fillRect(x, Math.floor(topFrontY), stripWidth, 2);
+        }
+        if (slice.drawBackRim && topBackY >= 0 && topBackY < h) {
+            ctx.fillRect(x, Math.floor(topBackY), stripWidth, 1);
+        }
+    } else if (cfg.rimColor && topFrontY >= 0 && topFrontY < h) {
+        ctx.fillStyle = cfg.rimColor;
         ctx.fillRect(x, Math.floor(topFrontY), stripWidth, 2);
     }
-    if (slice.drawBackRim && topBackY >= 0 && topBackY < h) {
-        ctx.fillRect(x, Math.floor(topBackY), stripWidth, 1);
-    }
 
-    // 2. Face avant / latérale texturée du meuble
+    // 2. Face avant / latérale texturée du meuble ou véhicule
     const rawFaceStart = topFrontY;
     const rawFaceEnd = floorY;
     const faceHeight = rawFaceEnd - rawFaceStart;
     const faceDrawStart = Math.max(0, Math.floor(rawFaceStart));
     const faceDrawEnd = Math.min(h, Math.ceil(rawFaceEnd));
+    const faceTex = (cfg.sideTextures && slice.faceKey && cfg.sideTextures[slice.faceKey]) || cfg.texture;
 
-    if (faceDrawEnd > faceDrawStart && faceHeight > 0.5) {
-        const srcY = Math.max(0, Math.min(TEX_SIZE - 0.01, ((faceDrawStart - rawFaceStart) / faceHeight) * TEX_SIZE));
-        const srcH = Math.max(0.01, Math.min(TEX_SIZE - srcY, ((faceDrawEnd - faceDrawStart) / faceHeight) * TEX_SIZE));
-        ctx.drawImage(cfg.texture, slice.texX, srcY, 1, srcH, x, faceDrawStart, stripWidth, faceDrawEnd - faceDrawStart);
+    if (faceDrawEnd > faceDrawStart && faceHeight > 0.5 && faceTex) {
+        const texW = faceTex.width || TEX_SIZE;
+        const texH = faceTex.height || TEX_SIZE;
+        const texX = slice.u !== undefined
+            ? Math.max(0, Math.min(texW - 1, Math.floor(slice.u * texW)))
+            : Math.max(0, Math.min(texW - 1, slice.texX));
+        const srcY = Math.max(0, Math.min(texH - 0.01, ((faceDrawStart - rawFaceStart) / faceHeight) * texH));
+        const srcH = Math.max(0.01, Math.min(texH - srcY, ((faceDrawEnd - faceDrawStart) / faceHeight) * texH));
+        ctx.drawImage(faceTex, texX, srcY, 1, srcH, x, faceDrawStart, stripWidth, faceDrawEnd - faceDrawStart);
 
-        const faceShade = shade * (slice.side === 1 ? 0.82 : 1.0);
-        if (faceShade < 0.99) {
+        const faceShade = shade * (slice.side === 1 ? 0.88 : 1.0);
+        if (faceShade < 0.99 && !faceTex.hasTransparency) {
             ctx.fillStyle = `rgba(15, 12, 20, ${(1 - faceShade).toFixed(3)})`;
             ctx.fillRect(x, faceDrawStart, stripWidth, faceDrawEnd - faceDrawStart);
         }
@@ -391,18 +451,32 @@ function renderDoomScene() {
         ctx.translate(w * 0.5 + (p.shakeX || 0), h * 0.5 + (p.shakeY || 0));
         ctx.scale(1.03, 1.03);
         ctx.translate(-w * 0.5, -h * 0.5);
+    } else if (!introActive && (gameState.cannonShakeTimer || 0) > 0) {
+        const shakeRatio = Math.min(1, gameState.cannonShakeTimer / 0.24);
+        const amp = shakeRatio * 7.5;
+        const tMs = performance.now();
+        const sx = Math.sin(tMs * 0.14) * amp;
+        const sy = Math.cos(tMs * 0.17) * amp * 0.85;
+        const zoom = 1 + shakeRatio * 0.032;
+        ctx.translate(w * 0.5 + sx, h * 0.5 + sy);
+        ctx.scale(zoom, zoom);
+        ctx.translate(-w * 0.5, -h * 0.5);
     }
 
     // 1. Plafond / Ciel & Sol / Décors du niveau actif
     lvl.renderBackdrop(ctx, w, h, horizonY, heatTint, blueProx);
     lvl.renderFloorDecals(ctx, horizonY, heatTint, blueProx);
 
-    // Buffer de profondeur (Z-Buffer) & tranches de mobilier mi-hauteur
+    // Buffer de profondeur (Z-Buffer) & tranches de mobilier mi-hauteur / portes coulissantes / boîtes 3D libres
     const zBuffer = new Float32Array(w);
     const stripWidth = 2;
     const columnDeskSlices = new Array(w);
+    const columnDoorSlices = new Array(w);
+    const hasDoorCheck = typeof lvl.isSlidingDoorTile === 'function';
+    const extraBoxes = typeof lvl.getExtraBoxes === 'function' ? (lvl.getExtraBoxes() || []) : [];
+    const extraDoors = typeof lvl.getExtraDoors === 'function' ? (lvl.getExtraDoors() || []) : [];
 
-    // 2. Raycasting texturé des murs + collecte des pupitres/bureaux mi-hauteur
+    // 2. Raycasting texturé des murs + collecte des pupitres/bureaux mi-hauteur & portes
     for (let x = 0; x < w; x += stripWidth) {
         const cameraX = 2 * x / w - 1;
         const rayDirX = p.dirX + p.planeX * cameraX;
@@ -437,6 +511,29 @@ function renderDoomScene() {
         let side = 0;
         let steps = 0;
         const colDeskHits = [];
+        const colDoorHits = [];
+
+        const tryRecordDoor = (mx, my, cellVal) => {
+            if (!hasDoorCheck || !lvl.isSlidingDoorTile(cellVal) || Math.abs(rayDirX) < 1e-6) return false;
+            const tDoor = (mx + 0.5 - p.x) / rayDirX;
+            if (tDoor > 0.12) {
+                const yAtDoor = p.y + tDoor * rayDirY;
+                if (yAtDoor >= my && yAtDoor < my + 1) {
+                    colDoorHits.push({
+                        dist: tDoor,
+                        cell: cellVal,
+                        u: yAtDoor - my,
+                        fromOutside: rayDirX < 0
+                    });
+                }
+            }
+            return true;
+        };
+
+        // Si le joueur est déjà dans la case de la porte, tester le plan de la porte devant lui
+        if (hasDoorCheck && worldMap[mapX] && worldMap[mapX][mapY] !== undefined) {
+            tryRecordDoor(mapX, mapY, worldMap[mapX][mapY]);
+        }
 
         while (hit === 0 && steps < 48) {
             steps++;
@@ -453,7 +550,19 @@ function renderDoomScene() {
             const cell = worldMap[mapX] && worldMap[mapX][mapY];
             if (cell === undefined) break;
 
-            if (cell >= 20) {
+            if (tryRecordDoor(mapX, mapY, cell)) {
+                continue;
+            } else if (cell >= 20) {
+                const deskCfg = getActiveDeskConfig();
+                const curCfg = deskCfg && deskCfg[cell];
+                const prevMx = side === 0 ? mapX - stepX : mapX;
+                const prevMy = side === 1 ? mapY - stepY : mapY;
+                const prevCell = worldMap[prevMx] && worldMap[prevMx][prevMy];
+                const prevCfg = prevCell >= 20 && deskCfg ? deskCfg[prevCell] : null;
+                if (curCfg && prevCfg && curCfg.group && curCfg.group === prevCfg.group) {
+                    continue;
+                }
+
                 const dEntry = Math.max(0.08, side === 0 ? sideDistX - deltaDistX : sideDistY - deltaDistY);
                 const dExit = Math.max(dEntry + 0.04, Math.min(sideDistX, sideDistY));
 
@@ -463,6 +572,10 @@ function renderDoomScene() {
                 if ((side === 0 && rayDirX > 0) || (side === 1 && rayDirY < 0)) {
                     texX = TEX_SIZE - texX - 1;
                 }
+
+                const faceKey = side === 0
+                    ? (rayDirX > 0 ? 'north' : 'south')
+                    : (rayDirY > 0 ? 'west' : 'east');
 
                 const nextIsX = sideDistX < sideDistY;
                 const nextMx = nextIsX ? mapX + stepX : mapX;
@@ -476,6 +589,7 @@ function renderDoomScene() {
                     dEntry,
                     dExit,
                     side,
+                    faceKey,
                     texX,
                     drawBackRim: nextCell !== cell
                 });
@@ -490,9 +604,99 @@ function renderDoomScene() {
                 : (mapY - p.y + (1 - stepY) / 2) / rayDirY)
             : 30;
 
+        // Intersection exacte avec les boîtes 3D à proportions libres (ex: autobus, cadres de portes)
+        if (extraBoxes.length > 0) {
+            const invX = Math.abs(rayDirX) > 1e-8 ? 1 / rayDirX : 1e12;
+            const invY = Math.abs(rayDirY) > 1e-8 ? 1 / rayDirY : 1e12;
+            for (let bi = 0; bi < extraBoxes.length; bi++) {
+                const box = extraBoxes[bi];
+                if (box.noRender) continue;
+                let tMinX = (box.minX - p.x) * invX;
+                let tMaxX = (box.maxX - p.x) * invX;
+                let faceX = 'north';
+                if (tMinX > tMaxX) {
+                    const tmp = tMinX; tMinX = tMaxX; tMaxX = tmp;
+                    faceX = 'south';
+                }
+                let tMinY = (box.minY - p.y) * invY;
+                let tMaxY = (box.maxY - p.y) * invY;
+                let faceY = 'west';
+                if (tMinY > tMaxY) {
+                    const tmp = tMinY; tMinY = tMaxY; tMaxY = tmp;
+                    faceY = 'east';
+                }
+                const tEntry = Math.max(tMinX, tMinY);
+                const tExit = Math.min(tMaxX, tMaxY);
+                if (tExit > 0.06 && tEntry < tExit && tEntry < perpWallDist) {
+                    const dEntry = Math.max(0.06, tEntry);
+                    const dExit = Math.max(dEntry + 0.04, tExit);
+                    const hitSide = tMinX > tMinY ? 0 : 1;
+                    const faceKey = hitSide === 0 ? faceX : faceY;
+                    let u;
+                    if (hitSide === 0) {
+                        const hitY = p.y + dEntry * rayDirY;
+                        u = (hitY - box.minY) / (box.maxY - box.minY);
+                        if (faceKey === 'north') u = 1 - u;
+                    } else {
+                        const hitX = p.x + dEntry * rayDirX;
+                        u = (hitX - box.minX) / (box.maxX - box.minX);
+                        if (faceKey === 'east') u = 1 - u;
+                    }
+                    colDeskHits.push({
+                        dEntry,
+                        dExit,
+                        side: hitSide,
+                        faceKey,
+                        u: Math.max(0, Math.min(0.9999, u)),
+                        boxCfg: box,
+                        drawBackRim: true
+                    });
+                }
+            }
+        }
+
+        // Intersection exacte avec les vraies portes battantes 3D sur charnières
+        if (extraDoors.length > 0) {
+            for (let di = 0; di < extraDoors.length; di++) {
+                const door = extraDoors[di];
+                const sx = door.x2 - door.x1;
+                const sy = door.y2 - door.y1;
+                const det = rayDirX * sy - rayDirY * sx;
+                if (Math.abs(det) > 1e-6) {
+                    const dx = door.x1 - p.x;
+                    const dy = door.y1 - p.y;
+                    const t = (dx * sy - dy * sx) / det;
+                    const u = (dx * rayDirY - dy * rayDirX) / det;
+                    if (t > 0.06 && t < perpWallDist && u >= 0 && u <= 1) {
+                        const isFront = det < 0;
+                        const tex = isFront ? door.frontTex : (door.backTex || door.frontTex);
+                        colDeskHits.push({
+                            dEntry: t,
+                            dExit: t + 0.02,
+                            side: door.shadeSide ? 1 : 0,
+                            u: Math.max(0, Math.min(0.9999, u)),
+                            boxCfg: {
+                                minZ: door.minZ || 0,
+                                height: door.height,
+                                texture: tex,
+                                rimColor: door.rimColor || null,
+                                isThinPanel: true
+                            },
+                            drawBackRim: false
+                        });
+                    }
+                }
+            }
+        }
+
+        if (colDeskHits.length > 1) {
+            colDeskHits.sort((a, b) => a.dEntry - b.dEntry);
+        }
+
         zBuffer[x] = perpWallDist;
         if (x + 1 < w) zBuffer[x + 1] = perpWallDist;
         columnDeskSlices[x] = colDeskHits;
+        columnDoorSlices[x] = colDoorHits;
 
         if (hit > 0) {
             const lineHeight = h / perpWallDist;
@@ -522,9 +726,29 @@ function renderDoomScene() {
             }
         }
 
-        // 3. Dessin des pupitres / bureaux mi-hauteur de loin en près
-        for (let i = colDeskHits.length - 1; i >= 0; i--) {
-            drawDeskSlice(x, colDeskHits[i], w, h, pitchOffset, stripWidth);
+        // 3. Dessin des pupitres / véhicules 3D & portes vitrées coulissantes de loin en près
+        if (colDoorHits.length === 0) {
+            for (let i = colDeskHits.length - 1; i >= 0; i--) {
+                drawDeskSlice(x, colDeskHits[i], w, h, pitchOffset, stripWidth);
+            }
+        } else {
+            const combined = [];
+            for (let i = 0; i < colDeskHits.length; i++) {
+                combined.push({ kind: 'desk', dist: colDeskHits[i].dEntry, slice: colDeskHits[i] });
+            }
+            for (let i = 0; i < colDoorHits.length; i++) {
+                if (colDoorHits[i].dist < perpWallDist) {
+                    combined.push({ kind: 'door', dist: colDoorHits[i].dist, slice: colDoorHits[i] });
+                }
+            }
+            combined.sort((a, b) => b.dist - a.dist);
+            for (let i = 0; i < combined.length; i++) {
+                if (combined[i].kind === 'desk') {
+                    drawDeskSlice(x, combined[i].slice, w, h, pitchOffset, stripWidth);
+                } else {
+                    drawDoorSlice(x, combined[i].slice, w, h, horizonY, eyeZ, stripWidth, wallTextures);
+                }
+            }
         }
     }
 
@@ -650,21 +874,62 @@ function renderDoomScene() {
         }
         ctx.restore();
 
-        // Ré-affiche par-dessus les pupitres situés devant ce sprite
+        // Ré-affiche par-dessus les pupitres / véhicules 3D & portes vitrées situés devant ce sprite
         for (let sx = startCol; sx < endCol; sx += stripWidth) {
             if (transformY >= zBuffer[sx]) continue;
             const slices = columnDeskSlices[sx];
-            if (!slices || slices.length === 0) continue;
-            for (let i = slices.length - 1; i >= 0; i--) {
-                const sl = slices[i];
-                if (sl.dEntry < transformY) {
-                    if (ent.onDesk && (
-                        (sl.mx === ent.deskX && sl.my === ent.deskY) ||
-                        (sl.tile === ent.deskTile && Math.abs(sl.mx - ent.deskX) <= 1 && Math.abs(sl.my - ent.deskY) <= 1)
-                    )) {
-                        continue;
+            const doorSlices = columnDoorSlices[sx];
+            const hasDesks = slices && slices.length > 0;
+            const hasDoors = doorSlices && doorSlices.length > 0;
+            if (!hasDesks && !hasDoors) continue;
+
+            if (!hasDoors) {
+                for (let i = slices.length - 1; i >= 0; i--) {
+                    const sl = slices[i];
+                    if (sl.dEntry < transformY) {
+                        if (ent.onDesk && (
+                            (sl.mx === ent.deskX && sl.my === ent.deskY) ||
+                            (sl.tile === ent.deskTile && Math.abs(sl.mx - ent.deskX) <= 1 && Math.abs(sl.my - ent.deskY) <= 1)
+                        )) {
+                            continue;
+                        }
+                        drawDeskSlice(sx, sl, w, h, pitchOffset, stripWidth);
                     }
-                    drawDeskSlice(sx, sl, w, h, pitchOffset, stripWidth);
+                }
+            } else if (!hasDesks) {
+                for (let i = doorSlices.length - 1; i >= 0; i--) {
+                    const dsl = doorSlices[i];
+                    if (dsl.dist < transformY) {
+                        drawDoorSlice(sx, dsl, w, h, horizonY, eyeZ, stripWidth, wallTextures);
+                    }
+                }
+            } else {
+                const over = [];
+                for (let i = 0; i < slices.length; i++) {
+                    const sl = slices[i];
+                    if (sl.dEntry < transformY) {
+                        if (ent.onDesk && (
+                            (sl.mx === ent.deskX && sl.my === ent.deskY) ||
+                            (sl.tile === ent.deskTile && Math.abs(sl.mx - ent.deskX) <= 1 && Math.abs(sl.my - ent.deskY) <= 1)
+                        )) {
+                            continue;
+                        }
+                        over.push({ kind: 'desk', dist: sl.dEntry, slice: sl });
+                    }
+                }
+                for (let i = 0; i < doorSlices.length; i++) {
+                    const dsl = doorSlices[i];
+                    if (dsl.dist < transformY) {
+                        over.push({ kind: 'door', dist: dsl.dist, slice: dsl });
+                    }
+                }
+                over.sort((a, b) => b.dist - a.dist);
+                for (let i = 0; i < over.length; i++) {
+                    if (over[i].kind === 'desk') {
+                        drawDeskSlice(sx, over[i].slice, w, h, pitchOffset, stripWidth);
+                    } else {
+                        drawDoorSlice(sx, over[i].slice, w, h, horizonY, eyeZ, stripWidth, wallTextures);
+                    }
                 }
             }
         }
@@ -710,6 +975,20 @@ function renderDoomScene() {
 
     // 5 & 6. Premier plan : Outil externe actif ou Fusil à eau
     if (!isKnocked && !introActive) {
+        if ((gameState.cannonFlashTimer || 0) > 0) {
+            const flashRatio = Math.min(1, gameState.cannonFlashTimer / 0.16);
+            ctx.save();
+            const flashGrad = ctx.createRadialGradient(
+                w * 0.5, h * 0.62, 12,
+                w * 0.5, h * 0.56, Math.max(w, h) * 0.78
+            );
+            flashGrad.addColorStop(0, `rgba(254, 249, 195, ${(flashRatio * 0.34).toFixed(3)})`);
+            flashGrad.addColorStop(0.42, `rgba(239, 68, 68, ${(flashRatio * 0.18).toFixed(3)})`);
+            flashGrad.addColorStop(1, 'rgba(56, 189, 248, 0)');
+            ctx.fillStyle = flashGrad;
+            ctx.fillRect(0, 0, w, h);
+            ctx.restore();
+        }
         lvl.renderForegroundHUD(w, h);
     }
 
@@ -815,10 +1094,20 @@ function renderDoomScene() {
 function drawMiniMap() {
     const mw = miniMapCanvas.width;
     const mh = miniMapCanvas.height;
-    const tile = mw / 16;
+    const worldMap = getActiveMap();
+    const mapRows = worldMap.length;
+    const mapCols = worldMap[0] ? worldMap[0].length : 16;
+    const tile = Math.min(mw / mapCols, mh / mapRows);
+    const offX = (mw - mapCols * tile) * 0.5;
+    const offY = (mh - mapRows * tile) * 0.5;
     const p = gameState.player;
     const lvl = getActiveLevel();
     const isBellAura = lvl.bossAuraType === 'bell';
+
+    miniMapCtx.save();
+    miniMapCtx.fillStyle = '#090d16';
+    miniMapCtx.fillRect(0, 0, mw, mh);
+    miniMapCtx.translate(offX, offY);
 
     lvl.renderMiniMapBase(miniMapCtx, mw, mh, tile);
 
@@ -917,6 +1206,7 @@ function drawMiniMap() {
     miniMapCtx.arc(px, py, 3.2, 0, Math.PI * 2);
     miniMapCtx.fill();
     miniMapCtx.stroke();
+    miniMapCtx.restore();
 }
 function drawEntitySprite3D(ctx, ent, x, y, w, h, depth) {
     const centerX = x + w / 2;
@@ -933,8 +1223,9 @@ function drawEntitySprite3D(ctx, ent, x, y, w, h, depth) {
             ? Math.sin(phase * 1.9) * (h * 0.014) + (gameState.bossEnraged ? Math.sin(time * 42) * (h * 0.008) : 0)
             : Math.sin(phase * 2.4) * (h * 0.025);
         const bossDreadX = isBoss && gameState.bossEnraged ? Math.cos(time * 36) * (w * 0.01) : 0;
-        const hitJitterX = isHit ? Math.sin(time * 65) * (w * 0.03) : 0;
-        const hitJitterY = isHit ? -h * 0.03 : 0;
+        const hitScale = ent.hitHeavy ? 1.85 : 1.0;
+        const hitJitterX = isHit ? Math.sin(time * 65) * (w * 0.03 * hitScale) : 0;
+        const hitJitterY = isHit ? -h * 0.03 * hitScale : 0;
 
         // Ombre au sol sous l'ennemi
         ctx.fillStyle = isBoss ? 'rgba(2, 6, 23, 0.58)' : 'rgba(0, 0, 0, 0.38)';
@@ -988,7 +1279,7 @@ function drawEntitySprite3D(ctx, ent, x, y, w, h, depth) {
 
         // Éclaboussure d'eau lors d'un tir réussi
         if (isHit) {
-            drawWaterSplashEffect(ctx, centerX, centerY + bobY, w, ent.hitFlash);
+            drawWaterSplashEffect(ctx, centerX, centerY + bobY, w, ent.hitFlash, Boolean(ent.hitHeavy));
         }
     } else if (ent.type === 'boss_sheet') {
         ctx.translate(centerX, centerY);
@@ -1133,7 +1424,8 @@ function drawCrosshair(w, h, disabled = false) {
     const p = gameState.player;
     const isBoiling = gameState.isBoilingLocked || gameState.overheat >= 100;
     const hasTargetLock = !disabled && !isBoiling && Boolean(findAimedEntity());
-    const recoil = p.shootAnim * 5;
+    const isCannonBlast = gameState.activeWeaponId === 'cannon' && p.shootAnim > 0.25 && !isBoiling;
+    const recoil = p.shootAnim * (isCannonBlast ? 8.5 : 5);
     const ringR = 8 + recoil * 0.5;
     const inner = 5 + recoil;
     const outer = 15 + recoil;

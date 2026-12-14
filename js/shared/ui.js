@@ -82,7 +82,14 @@ window.proceedToNextRound = function() {
 
     if (nextRound !== 3) {
         sfx.playCardPickup();
-        showArenaToast(roundsCfg[nextRound].startToast);
+        const unlocked = Array.isArray(gameState.unlockedWeapons) ? gameState.unlockedWeapons : [];
+        if (nextRound === 2 && gameState.activeLevelId === 2 && !unlocked.includes('smg')) {
+            showArenaToast('⚡🔫 La Mitraillette à eau est apparue dans le gymnase !');
+        } else if (nextRound === 2 && gameState.activeLevelId === 3 && !unlocked.includes('cannon')) {
+            showArenaToast('🌊💥 Le Méga-Canon à eau est apparu dans la cour !');
+        } else {
+            showArenaToast(roundsCfg[nextRound].startToast);
+        }
     }
     resumeGameplayAndCapture();
 };
@@ -365,10 +372,77 @@ function updateHUD() {
         roundBadgeEl.className = cfg.badgeClass;
     }
 
+    const waterGunBanner = document.getElementById('waterGunObjectiveBanner');
+    if (waterGunBanner) {
+        const needGun = gameState.activeLevelId === 1 && gameState.currentRound === 1 && !gameState.hasWaterGun;
+        waterGunBanner.classList.toggle('hidden', !needGun);
+    }
+
+    const levelExitBanner = document.getElementById('levelExitBanner');
+    const levelExitBannerText = document.getElementById('levelExitBannerText');
+    if (levelExitBanner && levelExitBannerText) {
+        const showExitBanner = Boolean((gameState.levelCleared || gameState.levelReplayIdle) && !lvl.isPrologue);
+        levelExitBanner.classList.toggle('hidden', !showExitBanner);
+        if (showExitBanner) {
+            if (gameState.levelReplayIdle) {
+                levelExitBannerText.textContent = '✅ Niveau terminé · ▶ [E] sur le signe Play pour recommencer, ou 🚪 Sortir';
+            } else if (lvl.id === 1) {
+                levelExitBannerText.textContent = '🏆 Sors de la classe par la porte → 🏀 Direction le Gymnase !';
+            } else if (lvl.id === 2) {
+                levelExitBannerText.textContent = '🏆 Sors du gymnase par la porte → 🌳 Direction la Cour de Récré !';
+            } else {
+                levelExitBannerText.textContent = "🏆 Rentre à l'école par la porte → 🏫 Retour au Hub !";
+            }
+        }
+    }
+
     const bossHpBar = document.getElementById('bossHpBar');
     const bossHpText = document.getElementById('bossHpText');
 
-    if (!cfg.isBossRound) {
+    if (lvl.isPrologue) {
+        const mi = gameState.morningIntro;
+        if (mi.busDepartureActive) {
+            bossHpBar.style.width = '100%';
+            bossHpBar.className = 'h-full bg-gradient-to-r from-amber-500 via-orange-400 to-yellow-300 transition-all duration-300';
+            bossHpText.textContent = '🚌 En route vers la maison...';
+        } else if (mi.completed) {
+            const doneCount = Array.isArray(gameState.sessionCompletedLevels) ? gameState.sessionCompletedLevels.length : 0;
+            bossHpBar.style.width = `${Math.round((doneCount / 3) * 100)}%`;
+            bossHpBar.className = 'h-full bg-gradient-to-r from-cyan-500 via-emerald-400 to-amber-400 transition-all duration-300';
+            bossHpText.textContent = doneCount >= 3
+                ? '🚌 JOURNÉE TERMINÉE · Va dans l\'autobus pour partir !'
+                : `🏫 HUB · Niveaux terminés : ${doneCount}/3`;
+        } else {
+            const pct = Math.round((mi.progress || 0) * 100);
+            bossHpBar.style.width = `${pct}%`;
+            bossHpBar.className = cfg.barClass;
+            if (!mi.checkinDone) {
+                bossHpText.textContent = '🚌 Arrivée à l\'école...';
+            } else if (mi.busRideActive) {
+                bossHpText.textContent = '🚌 L\'autobus arrive devant l\'école...';
+            } else if (!mi.exitedBus) {
+                bossHpText.textContent = '🚌 Avance dans l\'allée et sors à droite →';
+            } else if (!mi.lockerDone) {
+                bossHpText.textContent = '🔐 Va ouvrir ton casier [E]';
+            } else {
+                bossHpText.textContent = '🚪 Entre dans ta classe ouverte →';
+            }
+        }
+    } else if (gameState.levelReplayIdle) {
+        bossHpBar.style.width = '100%';
+        bossHpBar.className = 'h-full bg-gradient-to-r from-cyan-500 via-emerald-400 to-teal-300 transition-all duration-300';
+        bossHpText.textContent = '✅ NIVEAU TERMINÉ · ▶ SIGNE PLAY POUR RECOMMENCER';
+    } else if (gameState.levelCleared) {
+        bossHpBar.style.width = '100%';
+        bossHpBar.className = 'h-full bg-gradient-to-r from-emerald-500 via-teal-400 to-amber-300 transition-all duration-300';
+        if (lvl.id === 1) {
+            bossHpText.textContent = '🏆 SORTIE OUVERTE → 🏀 DIRECTION LE GYMNASE';
+        } else if (lvl.id === 2) {
+            bossHpText.textContent = '🏆 SORTIE OUVERTE → 🌳 DIRECTION LA COUR';
+        } else {
+            bossHpText.textContent = '🏆 SORTIE OUVERTE → 🏫 RETOUR AU HUB';
+        }
+    } else if (!cfg.isBossRound) {
         const progressPct = gameState.totalBugsToDefeat > 0
             ? (gameState.bugsDefeated / gameState.totalBugsToDefeat) * 100
             : 0;
@@ -390,6 +464,9 @@ function updateHUD() {
     }
 
     drawDoomGuyFace(heat, bossProx);
+    if (typeof updateWeaponMenuUI === 'function') {
+        updateWeaponMenuUI();
+    }
 }
 
 // --- Dessin du visage style DOOM-Guy qui réagit à la Jauge de Feu, au Boss et à la mise à terre ---
@@ -572,6 +649,9 @@ const BLOCKING_MODAL_IDS = [
     'helpModal',
     'roundTransitionModal',
     'victoryModal',
+    'gameEndingModal',
+    'replayConfirmModal',
+    'morningCheckinModal',
     'gameOverModal'
 ];
 
@@ -708,6 +788,11 @@ function syncLevelDOM() {
             : 'doom-btn px-2.5 py-1.5 rounded text-sky-300 hover:text-white text-xs sm:text-sm font-bold flex items-center gap-1';
     });
 
+    const returnHubBtn = document.getElementById('btnPauseReturnHub');
+    if (returnHubBtn) {
+        returnHubBtn.classList.toggle('hidden', lvl.id === 0);
+    }
+
     const bossOverlay = document.getElementById('bossBlueOverlay');
     if (bossOverlay) {
         bossOverlay.className = lvl.bossAuraType === 'bell'
@@ -744,15 +829,24 @@ window.selectLevelInGuide = function(levelId) {
     const emojiEl = document.getElementById('helpModalEmoji');
     const badgeEl = document.getElementById('helpModalBadge');
 
+    if (tab2) {
+        tab2.textContent = isLevelUnlocked(2) ? '🏀 N2 Gym' : '🔒 N2 Gym';
+    }
+    if (tab3) {
+        tab3.textContent = isLevelUnlocked(3) ? '🌳 N3 Cour' : '🔒 N3 Cour';
+    }
+
     [
         { el: tab1, id: 1 },
         { el: tab2, id: 2 },
         { el: tab3, id: 3 }
     ].forEach(({ el, id }) => {
         if (!el) return;
-        el.className = targetId === id
+        const locked = !isLevelUnlocked(id);
+        const baseCls = targetId === id
             ? 'level-tab-active flex-1 py-1.5 px-2 rounded-lg font-pixel text-[9px] sm:text-[10px] transition'
             : 'level-tab-inactive flex-1 py-1.5 px-2 rounded-lg font-pixel text-[9px] sm:text-[10px] transition';
+        el.className = locked ? `${baseCls} opacity-65` : baseCls;
     });
 
     if (content1) content1.classList.toggle('hidden', targetId !== 1);
@@ -760,11 +854,11 @@ window.selectLevelInGuide = function(levelId) {
     if (content3) content3.classList.toggle('hidden', targetId !== 3);
 
     if (targetId === 3) {
-        if (badgeEl) badgeEl.textContent = 'NIVEAU 3';
+        if (badgeEl) badgeEl.textContent = isLevelUnlocked(3) ? 'NIVEAU 3' : '🔒 VERROUILLÉ · N1 & N2 REQUIS';
         if (titleEl) titleEl.textContent = 'LA COUR DE RÉCRÉ';
         if (emojiEl) emojiEl.textContent = '🌳🪁🔔';
     } else if (targetId === 2) {
-        if (badgeEl) badgeEl.textContent = 'NIVEAU 2';
+        if (badgeEl) badgeEl.textContent = isLevelUnlocked(2) ? 'NIVEAU 2' : '🔒 VERROUILLÉ · N1 REQUIS';
         if (titleEl) titleEl.textContent = 'LE GYMNASE';
         if (emojiEl) emojiEl.textContent = '🏀🦎🧸';
     } else {
@@ -775,12 +869,38 @@ window.selectLevelInGuide = function(levelId) {
 };
 
 window.switchLevel = function(levelId, opts = {}) {
-    const targetId = levelId === 3 ? 3 : (levelId === 2 ? 2 : 1);
+    const targetId = levelId === 0 ? 0 : (levelId === 3 ? 3 : (levelId === 2 ? 2 : 1));
+    if (targetId > 1 && !opts.forceUnlock && !isLevelUnlocked(targetId)) {
+        sfx.playDenied();
+        showArenaToast(
+            targetId === 2
+                ? "🔒 Termine d'abord le Niveau 1 (Classe) !"
+                : "🔒 Termine d'abord les Niveaux 1 et 2 !"
+        );
+        return false;
+    }
+
+    const preservedHeat = opts.fromMorningPrologue ? gameState.overheat : 0;
     gameState.activeLevelId = targetId;
-    window._selectedGuideLevel = targetId;
-    gameState.preventionAskedByLevel[targetId] = false;
+    window._selectedGuideLevel = targetId === 0 ? 1 : targetId;
+    if (targetId > 0) gameState.preventionAskedByLevel[targetId] = false;
     if (LEVELS[targetId].requiresIntroModal && !opts.skipIntro) {
         gameState.level3IntroCompleted = false;
+    }
+
+    if (targetId === 0 && opts.returnFromLevel) {
+        const mi = gameState.morningIntro;
+        mi.completed = true;
+        mi.checkinDone = true;
+        mi.busRideActive = false;
+        mi.busStopped = true;
+        mi.busOffsetY = 0;
+        mi.busDoorOpen = 1;
+        mi.standUpProgress = 1;
+        mi.busRideBob = 0;
+        mi.exitedBus = true;
+        mi.lockerDone = true;
+        mi.returnSpawn = opts.returnFromLevel;
     }
 
     LEVELS[targetId].buildTextures();
@@ -793,15 +913,81 @@ window.switchLevel = function(levelId, opts = {}) {
     gameState.knockdownsSurvived = 0;
 
     resetPlayerAndStationsState();
+    if (targetId === 0 && opts.returnFromLevel) {
+        const spawnByLevel = {
+            1: { x: 9.5, y: 10.35, dirX: 0, dirY: -1, planeX: -0.66, planeY: 0 },
+            2: { x: 9.5, y: 5.55, dirX: -0.82, dirY: 0.57, planeX: 0.376, planeY: 0.541 },
+            3: { x: 9.5, y: 7.5, dirX: -1, dirY: 0, planeX: 0, planeY: 0.66 }
+        };
+        const sp = spawnByLevel[opts.returnFromLevel] || spawnByLevel[3];
+        gameState.player.x = sp.x;
+        gameState.player.y = sp.y;
+        gameState.player.dirX = sp.dirX;
+        gameState.player.dirY = sp.dirY;
+        gameState.player.planeX = sp.planeX;
+        gameState.player.planeY = sp.planeY;
+    }
+    if (targetId === 1 && gameState.stationState) {
+        gameState.stationState.classDoorOpen = 1.0;
+    }
+    if (opts.fromMorningPrologue) {
+        gameState.overheat = preservedHeat;
+    }
+
+    const enterEmptyCompleted = Boolean(targetId > 0 && isLevelCompleted(targetId) && !opts.forceRestart);
+    if (enterEmptyCompleted) {
+        gameState.levelReplayIdle = true;
+        gameState.levelCleared = true;
+        gameState.exitDoorGraceTimer = 1.0;
+        gameState.hasWaterGun = true;
+        gameState.currentRound = 1;
+        gameState.pendingNextRound = null;
+        gameState.entities = [];
+        gameState.bossProjectiles = [];
+        gameState.bellWaves = [];
+        gameState.bossSpawned = false;
+        gameState.bossEnraged = false;
+        gameState.bossProximity = 0;
+        gameState.bossDistance = Infinity;
+        gameState.bugsDefeated = 0;
+        gameState.totalBugsToDefeat = 0;
+        if (targetId === 1) {
+            gameState.player.x = 2.6;
+            gameState.player.y = 13.8;
+        }
+        if (typeof updateMorningOverwhelmOverlay === 'function') {
+            updateMorningOverwhelmOverlay();
+        }
+        updateHUD();
+        showArenaToast('✅ Niveau déjà terminé ! Approche le signe ▶ [E] pour recommencer.');
+        resumeGameplayAndCapture();
+        return true;
+    }
+
     startRound(1);
+    if (typeof updateMorningOverwhelmOverlay === 'function') {
+        updateMorningOverwhelmOverlay();
+    }
     updateHUD();
 
     if (LEVELS[targetId].requiresIntroModal && !gameState.level3IntroCompleted) {
         openLevel3IntroModal();
+    } else if (targetId === 0 && opts.returnFromLevel) {
+        const returnToasts = {
+            1: '🏀 Corridor du Gymnase débloqué à gauche ! Explore bien les murs...',
+            2: '🌳 Corridor de la Cour débloqué tout droit ! Explore bien les murs...',
+            3: '🏆 Retour au Hub ! Tu peux rejouer n\'importe quel niveau.'
+        };
+        showArenaToast(returnToasts[opts.returnFromLevel] || '🏫 Retour aux casiers !');
+        resumeGameplayAndCapture();
+    } else if (opts.fromMorningPrologue) {
+        showArenaToast('🔫 Les bugs arrivent ! Va chercher ton fusil à eau !');
+        resumeGameplayAndCapture();
     } else {
         showArenaToast(getActiveRoundsConfig()[1].startToast);
         resumeGameplayAndCapture();
     }
+    return true;
 };
 
 const WORKSHOP_PROFILE_KEY = 'hydrodoom_workshop_profile_v1';
@@ -834,6 +1020,81 @@ function saveWorkshopProfile(profile) {
     } catch (_) {}
 }
 
+function isLevelCompleted(levelId) {
+    return Array.isArray(gameState.sessionCompletedLevels) && gameState.sessionCompletedLevels.includes(levelId);
+}
+
+function isAllLevelsCompleted() {
+    return isLevelCompleted(1) && isLevelCompleted(2) && isLevelCompleted(3);
+}
+
+window.showGameEndingModal = function() {
+    const modal = document.getElementById('gameEndingModal');
+    const statsEl = document.getElementById('gameEndingStats');
+    if (!modal) return;
+    pauseForModal();
+    if (statsEl) {
+        statsEl.innerHTML = renderWorkshopToolboxHTML(loadWorkshopProfile());
+    }
+    modal.classList.remove('hidden');
+    if (typeof sfx !== 'undefined' && sfx.playVictoryFanfare) {
+        sfx.playVictoryFanfare();
+    }
+};
+
+window.closeGameEndingModal = function() {
+    const modal = document.getElementById('gameEndingModal');
+    if (modal) modal.classList.add('hidden');
+    const mi = gameState.morningIntro;
+    if (mi) {
+        mi.busDepartureActive = false;
+        mi.busDepartureElapsed = 0;
+        mi.busOffsetY = 0;
+        mi.busDoorOpen = 1;
+        mi.busRideBob = 0;
+    }
+    if (gameState.player) {
+        gameState.player.x = 15.8;
+        gameState.player.y = 7.35;
+    }
+    resumeFromModal();
+    updateHUD();
+};
+
+function isLevelUnlocked(levelId) {
+    if (levelId <= 1) return true;
+    const done = Array.isArray(gameState.sessionCompletedLevels) ? gameState.sessionCompletedLevels : [];
+    if (levelId === 2) return done.includes(1);
+    if (levelId === 3) return done.includes(1) && done.includes(2);
+    return false;
+}
+
+function syncStateFromWorkshopProfile() {
+    gameState.sessionCompletedLevels = [];
+    gameState.unlockedWeapons = ['pistol'];
+    gameState.activeWeaponId = 'pistol';
+    gameState.hubSecrets = {
+        gymRoomOpen: false,
+        courtyardRoomOpen: false
+    };
+    if (typeof MORNING_MAP !== 'undefined') {
+        if (MORNING_MAP[10] && MORNING_MAP[10][2] !== undefined) {
+            MORNING_MAP[10][2] = 6;
+        }
+        if (MORNING_MAP[3] && MORNING_MAP[3][9] !== undefined) {
+            MORNING_MAP[3][9] = 13;
+        }
+    }
+    if (typeof updateWeaponMenuUI === 'function') {
+        updateWeaponMenuUI(true);
+    }
+}
+
+window.returnToHubAfterVictory = function() {
+    const fromLevel = gameState.activeLevelId || 1;
+    switchLevel(0, { returnFromLevel: fromLevel });
+};
+
 window.recordWorkshopPreference = function(levelId, toolLabel) {
     const profile = loadWorkshopProfile();
     profile.preferredByLevel[String(levelId)] = toolLabel;
@@ -842,6 +1103,12 @@ window.recordWorkshopPreference = function(levelId, toolLabel) {
 };
 
 function recordWorkshopVictory(levelId, internalCount, externalCount) {
+    if (!Array.isArray(gameState.sessionCompletedLevels)) {
+        gameState.sessionCompletedLevels = [];
+    }
+    if (!gameState.sessionCompletedLevels.includes(levelId)) {
+        gameState.sessionCompletedLevels.push(levelId);
+    }
     const profile = loadWorkshopProfile();
     if (!profile.completedLevels.includes(levelId)) {
         profile.completedLevels.push(levelId);
@@ -858,7 +1125,9 @@ window.resetWorkshopProfile = function() {
     try {
         localStorage.removeItem(WORKSHOP_PROFILE_KEY);
     } catch (_) {}
+    syncStateFromWorkshopProfile();
     renderHelpToolboxSummary();
+    selectLevelInGuide(window._selectedGuideLevel || 1);
     showArenaToast('🔄 Coffre à outils réinitialisé pour le prochain élève.');
 };
 
@@ -900,62 +1169,67 @@ function renderHelpToolboxSummary() {
     el.innerHTML = renderWorkshopToolboxHTML(loadWorkshopProfile());
 }
 
-function triggerVictory() {
-    if (typeof stopBossIntro === 'function') stopBossIntro();
+window.openReplayConfirmModal = function() {
+    const modal = document.getElementById('replayConfirmModal');
+    const titleEl = document.getElementById('replayConfirmTitle');
+    if (!modal) return;
     pauseForModal();
+    const lvl = getActiveLevel();
+    if (titleEl && lvl) {
+        titleEl.textContent = `Recommencer : ${lvl.name} ?`;
+    }
+    sfx.playSensoryPop();
+    modal.classList.remove('hidden');
+};
+
+window.closeReplayConfirmModal = function() {
+    const modal = document.getElementById('replayConfirmModal');
+    if (modal) modal.classList.add('hidden');
+    resumeGameplayAndCapture();
+};
+
+window.confirmReplayLevel = function() {
+    const modal = document.getElementById('replayConfirmModal');
+    if (modal) modal.classList.add('hidden');
+    sfx.playRoundClear();
+    switchLevel(gameState.activeLevelId, { forceRestart: true, skipIntro: true });
+};
+
+window.exitClearedLevelToHub = function() {
+    if (!gameState.levelCleared || gameState.activeLevelId === 0) return;
+    const fromId = gameState.activeLevelId;
+    gameState.levelCleared = false;
+    sfx.playRoundClear();
+    switchLevel(0, { returnFromLevel: fromId });
+};
+
+function triggerVictory() {
+    if (gameState.levelCleared) return;
+    if (typeof stopBossIntro === 'function') stopBossIntro();
+
+    gameState.levelCleared = true;
     gameState.bossProximity = 0;
     gameState.bossDistance = Infinity;
+    gameState.bossEnraged = false;
     gameState.knockdownTimer = 0;
-    updateHUD();
+    gameState.entities.forEach(e => { e.hp = 0; });
+    gameState.bossProjectiles = [];
+    gameState.bellWaves = [];
+    if (typeof applyContinuousCooling === 'function') {
+        applyContinuousCooling(100);
+    }
     sfx.playVictoryFanfare();
 
     const lvl = getActiveLevel();
-    const profile = recordWorkshopVictory(lvl.id, gameState.cardsUsedCount, gameState.toolsUsedCount);
-    const statsEl = document.getElementById('victoryStats');
-    if (statsEl) {
-        const enemiesLabel = lvl.id === 3
-            ? '😰 <strong>Apaisées :</strong>'
-            : (lvl.id === 2
-                ? '🏀 <strong>Défis :</strong>'
-                : '👾 <strong>Bugs :</strong>');
-        const knockdownRow = lvl.hasKnockdownStats
-            ? `<div>💫 <strong>Chutes :</strong> ${gameState.knockdownsSurvived}</div>`
-            : '';
-        statsEl.innerHTML = `
-            <div class="grid grid-cols-2 gap-1.5 text-sm sm:text-base text-left mb-3">
-                <div>🏁 <strong>Rounds :</strong> ${gameState.totalRounds}/${gameState.totalRounds}</div>
-                <div>${enemiesLabel} ${gameState.totalBugsDefeatedAllRounds}</div>
-                ${lvl.bossVictoryLine}
-                <div>🧠 <strong>Internes :</strong> ${gameState.cardsUsedCount}</div>
-                <div>${lvl.toolsVictoryLabel} ${gameState.toolsUsedCount}</div>
-                ${knockdownRow}
-                <div>🌡️ <strong>Fin :</strong> ${Math.round(20 + gameState.overheat * 0.8)}°C</div>
-            </div>
-            ${renderWorkshopToolboxHTML(profile)}
-        `;
-    }
+    recordWorkshopVictory(lvl.id, gameState.cardsUsedCount, gameState.toolsUsedCount);
 
-    const btnGoNext = document.getElementById('btnGoNextLevel');
-    const btnBackL1 = document.getElementById('btnBackLevel1');
-    const btnReplay = document.getElementById('btnReplayVictory');
-    if (btnGoNext) {
-        if (lvl.id === 1) {
-            btnGoNext.textContent = '🏀 NIVEAU 2';
-            btnGoNext.classList.remove('hidden');
-        } else if (lvl.id === 2) {
-            btnGoNext.textContent = '🌳 NIVEAU 3';
-            btnGoNext.classList.remove('hidden');
-        } else {
-            btnGoNext.classList.add('hidden');
-        }
-    }
-    if (btnBackL1) btnBackL1.classList.toggle('hidden', lvl.id !== 3);
-    if (btnReplay) btnReplay.classList.remove('hidden');
-
-    const victoryModal = document.getElementById('victoryModal');
-    if (victoryModal) {
-        victoryModal.classList.remove('hidden');
-    }
+    const exitMsg = lvl.id === 1
+        ? '🏆 Examen vaincu ! Sors par la porte → 🏀 Gymnase !'
+        : (lvl.id === 2
+            ? "🏆 Prof d'Éduc vaincu ! Sors par la porte → 🌳 Cour de Récré !"
+            : "🏆 La Cloche apaisée ! Rentre à l'école par la porte → 🏫 Hub !");
+    showArenaToast(exitMsg);
+    updateHUD();
 }
 
 function resetPlayerAndStationsState() {
@@ -983,6 +1257,14 @@ function resetPlayerAndStationsState() {
     const kdBanner = document.getElementById('knockdownBanner');
     if (kdBanner) kdBanner.classList.add('hidden');
     currentQuizContext = null;
+
+    gameState.levelCleared = false;
+    gameState.levelReplayIdle = false;
+    gameState.exitDoorGraceTimer = 0;
+    const replayModal = document.getElementById('replayConfirmModal');
+    if (replayModal) replayModal.classList.add('hidden');
+    const exitBanner = document.getElementById('levelExitBanner');
+    if (exitBanner) exitBanner.classList.add('hidden');
 
     gameState.overheat = 0;
     gameState.isBoilingLocked = false;
@@ -1054,6 +1336,16 @@ window.closeHelpModal = function() {
     sfx.init();
     const chosenId = window._selectedGuideLevel || gameState.activeLevelId || 1;
     if (chosenId !== gameState.activeLevelId) {
+        if (!isLevelUnlocked(chosenId)) {
+            sfx.playDenied();
+            showArenaToast(
+                chosenId === 2
+                    ? "🔒 Termine d'abord le Niveau 1 (Classe) !"
+                    : "🔒 Termine d'abord les Niveaux 1 et 2 !"
+            );
+            resumeGameplayAndCapture();
+            return;
+        }
         switchLevel(chosenId);
         return;
     }

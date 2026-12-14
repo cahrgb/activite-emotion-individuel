@@ -696,15 +696,15 @@ function openAngerPreventionModal() {
     const shuffled = [...cfg.options].sort(() => Math.random() - 0.5);
     optionsEl.innerHTML = '';
 
-    const SPOTS = [[6,14],[80,10],[3,48],[84,46],[16,76],[68,76],[3,30],[88,28],[28,84],[56,84],[90,66],[8,64]].sort(() => Math.random() - 0.5);
+    const SPOTS = [[7,16],[19,36],[8,60],[19,82],[93,16],[81,36],[92,60],[81,82],[37,11.2],[63,11.2],[38,88.8],[62,88.8]].sort(() => Math.random() - 0.5);
     const openedAt = performance.now();
     shuffled.forEach((opt, i) => {
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'prevention-option-card text-white prevention-just-opened';
         const spot = SPOTS[i % SPOTS.length];
-        btn.style.left = (spot[0] + Math.random() * 4) + '%';
-        btn.style.top = (spot[1] + Math.random() * 4) + '%';
+        btn.style.left = (spot[0] + (Math.random() - 0.5) * 1.6).toFixed(1) + '%';
+        btn.style.top = (spot[1] + (Math.random() - 0.5) * 1.6).toFixed(1) + '%';
         btn.title = opt.label;
         btn.setAttribute('aria-label', opt.label);
         setTimeout(() => btn.classList.remove('prevention-just-opened'), 1200);

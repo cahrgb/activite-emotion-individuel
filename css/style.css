@@ -346,24 +346,146 @@ body.level-3 .boss-chrome-tint::after {
     box-shadow: none;
     padding: 0.25rem;
     cursor: pointer;
+    transform: translate(-50%, -50%);
     transition: transform 0.14s ease, filter 0.14s ease, opacity 0.14s ease;
 }
 
 .prevention-option-card canvas, .prevention-option-card svg {
-    width: clamp(5rem, 12vw, 9rem) !important;
-    height: clamp(5rem, 12vw, 9rem) !important;
+    width: clamp(4rem, 7.5vw, 6.25rem) !important;
+    height: clamp(4rem, 7.5vw, 6.25rem) !important;
+}
+
+.prevention-option-card > span {
+    border: 1px solid rgba(251, 191, 36, 0.45);
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.75);
 }
 
 .prevention-just-opened { pointer-events: none; }
 
 .prevention-option-card:hover:not(:disabled) {
-    transform: scale(1.15);
+    transform: translate(-50%, -50%) scale(1.12);
     filter: drop-shadow(0 0 12px rgba(34, 211, 238, 0.8));
 }
 
 .prevention-option-wrong {
     opacity: 0.58;
     filter: grayscale(1) drop-shadow(0 0 8px #ef4444);
+}
+
+/* Panneaux unifiés Prévention & Accueil du matin (sans transform/filter/backdrop-filter/contain) */
+.prevention-modal-panel {
+    background:
+        radial-gradient(ellipse at 50% 0%, rgba(245, 158, 11, 0.16) 0%, transparent 58%),
+        linear-gradient(180deg, #322d2a 0%, #201c1a 52%, #141210 100%);
+    border: 2px solid #fbbf24;
+    box-shadow:
+        0 24px 60px rgba(0, 0, 0, 0.85),
+        0 0 28px rgba(245, 158, 11, 0.18),
+        inset 0 1px 0 rgba(254, 243, 199, 0.22);
+}
+
+.prevention-badge {
+    background: linear-gradient(180deg, #fbbf24 0%, #f59e0b 100%);
+    color: #1c1917;
+    box-shadow: 0 3px 12px rgba(245, 158, 11, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+
+.prevention-callout {
+    background: linear-gradient(180deg, rgba(120, 53, 15, 0.52) 0%, rgba(69, 26, 3, 0.78) 100%);
+    border: 1.5px solid rgba(245, 158, 11, 0.55);
+    box-shadow: inset 0 1px 8px rgba(0, 0, 0, 0.45);
+}
+
+.gauge-marker-group {
+    transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Cartes d'humeur & pastilles matinales */
+.morning-mood-card {
+    background: linear-gradient(180deg, #2d2926 0%, #1a1715 100%);
+    border: 2px solid #57534e;
+    color: #d6d3d1;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
+    cursor: pointer;
+}
+
+.morning-mood-card:hover {
+    transform: translateY(-2px);
+    border-color: #a8a29e;
+    color: #fafaf9;
+}
+
+.morning-mood-card.is-selected {
+    transform: translateY(-2px);
+}
+
+.morning-mood-card.is-selected[data-mood="calme"] {
+    background: linear-gradient(180deg, #065f46 0%, #022c22 100%);
+    border-color: #34d399;
+    color: #d1fae5;
+    box-shadow: 0 0 18px rgba(52, 211, 153, 0.35), inset 0 1px 0 rgba(167, 243, 208, 0.35);
+}
+
+.morning-mood-card.is-selected[data-mood="stresse"] {
+    background: linear-gradient(180deg, #92400e 0%, #451a03 100%);
+    border-color: #fbbf24;
+    color: #fef3c7;
+    box-shadow: 0 0 18px rgba(251, 191, 36, 0.35), inset 0 1px 0 rgba(254, 243, 199, 0.35);
+}
+
+.morning-mood-card.is-selected[data-mood="tendu"] {
+    background: linear-gradient(180deg, #9a3412 0%, #431407 100%);
+    border-color: #fb923c;
+    color: #ffedd5;
+    box-shadow: 0 0 18px rgba(251, 146, 60, 0.35), inset 0 1px 0 rgba(254, 215, 170, 0.35);
+}
+
+.morning-mood-card.is-selected[data-mood="fache"] {
+    background: linear-gradient(180deg, #991b1b 0%, #450a0a 100%);
+    border-color: #f87171;
+    color: #fee2e2;
+    box-shadow: 0 0 18px rgba(248, 113, 113, 0.38), inset 0 1px 0 rgba(254, 202, 202, 0.35);
+}
+
+.morning-worry-chip {
+    background: rgba(28, 25, 23, 0.92);
+    border: 1.5px solid #57534e;
+    color: #e7e5e4;
+    transition: transform 0.14s ease, border-color 0.14s ease, background 0.14s ease, box-shadow 0.14s ease;
+    cursor: pointer;
+}
+
+.morning-worry-chip:hover {
+    border-color: #fbbf24;
+    color: #fef3c7;
+}
+
+.morning-worry-chip.is-selected {
+    background: linear-gradient(180deg, rgba(180, 83, 9, 0.88) 0%, rgba(120, 53, 15, 0.96) 100%);
+    border-color: #fcd34d;
+    color: #fef3c7;
+    box-shadow: 0 0 12px rgba(251, 191, 36, 0.28);
+}
+
+.morning-cta-btn {
+    background: linear-gradient(180deg, #f59e0b 0%, #b45309 100%);
+    border: 2px solid #fde68a;
+    color: #ffffff;
+    text-shadow: 0 2px 3px rgba(0, 0, 0, 0.65);
+    box-shadow: 0 6px 20px rgba(245, 158, 11, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+    transition: transform 0.12s ease, filter 0.14s ease, box-shadow 0.14s ease;
+    cursor: pointer;
+}
+
+.morning-cta-btn:hover {
+    filter: brightness(1.1);
+    transform: translateY(-1px);
+    box-shadow: 0 8px 24px rgba(245, 158, 11, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+
+.morning-cta-btn:active {
+    transform: translateY(2px);
 }
 
 /* === CINÉMATIQUE D'INTRODUCTION DE BOSS STYLE ZELDA === */
@@ -581,4 +703,97 @@ body.boss-intro-active .boss-intro-hide {
 
 #bossIntroOverlay.can-skip:not(.is-exiting) .boss-intro-skip {
     opacity: 0.72;
+}
+
+/* === SÉLECTEUR & MENU D'ARSENAL À EAU (ICÔNES SVG) === */
+.weapon-hud-slot {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.3rem 0.55rem;
+    border-radius: 0.5rem;
+    background: rgba(15, 23, 42, 0.72);
+    border: 1.5px solid rgba(100, 116, 139, 0.55);
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.55);
+    opacity: 0.78;
+    transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease, opacity 0.14s ease;
+}
+
+.weapon-hud-slot.is-active {
+    background: rgba(15, 23, 42, 0.94);
+    border-color: var(--weapon-accent, #22d3ee);
+    box-shadow: 0 0 14px color-mix(in srgb, var(--weapon-accent, #22d3ee) 55%, transparent), 0 4px 12px rgba(0, 0, 0, 0.7);
+    opacity: 1;
+    transform: translateY(-2px);
+}
+
+.weapon-svg-hud {
+    width: 44px;
+    height: 25px;
+    flex-shrink: 0;
+    filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.8));
+}
+
+.weapon-hud-meta {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    line-height: 1.05;
+    gap: 2px;
+}
+
+.weapon-hud-name {
+    font-size: 10px;
+    font-weight: 800;
+    color: #f8fafc;
+    white-space: nowrap;
+}
+
+.weapon-hud-heat {
+    font-size: 9px;
+    line-height: 1;
+    white-space: nowrap;
+}
+
+.weapon-menu-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.28rem;
+    padding: 0.5rem 0.4rem;
+    border-radius: 0.65rem;
+    background: rgba(15, 23, 42, 0.78);
+    border: 1.5px solid rgba(100, 116, 139, 0.55);
+    transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease, background 0.14s ease;
+    cursor: pointer;
+}
+
+.weapon-menu-card:hover:not(.is-locked) {
+    transform: translateY(-1px);
+    border-color: var(--weapon-accent, #22d3ee);
+    background: rgba(30, 41, 59, 0.92);
+}
+
+.weapon-menu-card.is-active {
+    background: rgba(15, 23, 42, 0.96);
+    border-color: var(--weapon-accent, #22d3ee);
+    box-shadow: 0 0 14px color-mix(in srgb, var(--weapon-accent, #22d3ee) 45%, transparent), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+
+.weapon-menu-card.is-locked {
+    cursor: default;
+    opacity: 0.45;
+    background: rgba(15, 23, 42, 0.5);
+    border-style: dashed;
+}
+
+.weapon-menu-card.is-locked .weapon-svg-menu {
+    filter: grayscale(1) brightness(0.45);
+}
+
+.weapon-svg-menu {
+    width: 58px;
+    height: 32px;
+    filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.7));
 }

@@ -39,13 +39,19 @@ window.addEventListener('keydown', (e) => {
     }
 
     if (e.code === 'Escape') {
+        const morningOpen = !document.getElementById('morningCheckinModal')?.classList.contains('hidden');
         const l3IntroOpen = !document.getElementById('level3IntroModal')?.classList.contains('hidden');
         const preventionOpen = !document.getElementById('angerPreventionModal')?.classList.contains('hidden');
         const awarenessOpen = !document.getElementById('angerAwarenessModal')?.classList.contains('hidden');
-        if (l3IntroOpen || preventionOpen || awarenessOpen) return;
+        if (morningOpen || l3IntroOpen || preventionOpen || awarenessOpen) return;
 
         if (currentQuizContext) {
             closeInternalCardModal();
+            return;
+        }
+        const replayOpen = !document.getElementById('replayConfirmModal')?.classList.contains('hidden');
+        if (replayOpen && typeof closeReplayConfirmModal === 'function') {
+            closeReplayConfirmModal();
             return;
         }
         if (gameState.wheelOpen) {
@@ -101,6 +107,12 @@ window.addEventListener('keydown', (e) => {
     if (e.code === 'KeyF' || key === 'f') {
         if (!gameState.paused) {
             gameState.keys.shoot = true;
+        }
+    }
+    if ((e.code === 'Tab' || e.code === 'KeyC' || key === 'c') && !e.repeat) {
+        if (!gameState.paused && !gameState.wheelOpen && !hasAnyBlockingModalOpen()) {
+            e.preventDefault();
+            if (typeof switchWeapon === 'function') switchWeapon(1);
         }
     }
 
@@ -224,6 +236,18 @@ window.addEventListener('blur', () => {
     }
 });
 
+let lastWheelWeaponTime = 0;
+window.addEventListener('wheel', (e) => {
+    if (gameState.paused || gameState.wheelOpen || hasAnyBlockingModalOpen()) return;
+    if (!gameState.unlockedWeapons || gameState.unlockedWeapons.length <= 1) return;
+    const now = performance.now();
+    if (now - lastWheelWeaponTime < 120) return;
+    lastWheelWeaponTime = now;
+    if (e.deltaY !== 0 && typeof switchWeapon === 'function') {
+        switchWeapon(e.deltaY > 0 ? 1 : -1);
+    }
+}, { passive: true });
+
 // Clic sur le fond de la roue pour fermer et reprendre
 const internalWheelModalEl = document.getElementById('internalWheelModal');
 if (internalWheelModalEl) {
@@ -309,6 +333,14 @@ if (btnPauseHelpEl) {
         document.getElementById('helpModal').classList.remove('hidden');
     });
 }
+const btnPauseReturnHubEl = document.getElementById('btnPauseReturnHub');
+if (btnPauseReturnHubEl) {
+    btnPauseReturnHubEl.addEventListener('click', (e) => {
+        e.stopPropagation();
+        sfx.init();
+        switchLevel(0, { returnFromLevel: gameState.activeLevelId || 3 });
+    });
+}
 syncPauseControlsUI();
 
 let pauseTargetClicks = 0;
@@ -320,7 +352,7 @@ if (pauseTargetSecretEl) {
         pauseTargetClicks++;
         if (pauseTargetClicks >= 5) {
             pauseTargetClicks = 0;
-            switchLevel((gameState.activeLevelId % 3) + 1);
+            switchLevel((gameState.activeLevelId % 3) + 1, { forceUnlock: true });
         }
     });
 }
@@ -362,15 +394,39 @@ document.getElementById('btnToggleSound').addEventListener('click', (e) => {
 
 // Démarrage au chargement de la fenêtre
 window.onload = function() {
+    LEVELS[0].buildTextures();
     LEVELS[1].buildTextures();
     LEVELS[2].buildTextures();
     LEVELS[3].buildTextures();
     buildInternalWheel();
+    if (typeof syncStateFromWorkshopProfile === 'function') syncStateFromWorkshopProfile();
     window._selectedGuideLevel = 1;
     selectLevelInGuide(1);
     if (typeof renderHelpToolboxSummary === 'function') renderHelpToolboxSummary();
+    gameState.activeLevelId = 0;
+    gameState.morningIntro.busRideActive = false;
+    gameState.morningIntro.busRideElapsed = 0;
+    gameState.morningIntro.busStopped = false;
+    gameState.morningIntro.checkinDone = false;
+    gameState.morningIntro.busOffsetY = 5.0;
+    gameState.morningIntro.busDoorOpen = 0;
+    gameState.morningIntro.standUpProgress = 0;
+    gameState.morningIntro.busRideBob = 0;
+    gameState.morningIntro.exitedBus = false;
+    gameState.morningIntro.busDepartureActive = false;
+    gameState.morningIntro.busDepartureElapsed = 0;
+    gameState.morningIntro.gameEndingShown = false;
+    gameState.morningIntro.doorOpen = 0;
+    gameState.morningIntro.classDoorOpen = 0;
+    gameState.morningIntro.schoolDoorSoundPlayed = false;
+    gameState.morningIntro.classDoorSoundPlayed = false;
+    gameState.morningIntro.lockerDone = false;
     syncLevelDOM();
+    resetPlayerAndStationsState();
     startRound(1);
+    const lockOverlay = document.getElementById('pointerLockOverlay');
+    if (lockOverlay) lockOverlay.classList.add('hidden');
+    openMorningCheckinModal();
     updateHUD();
     requestAnimationFrame(gameLoop);
 };

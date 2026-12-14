@@ -1,7 +1,13 @@
 // Vérifie si une case (x, y) avec marge de collision est libre (aucun mur autour)
 function canWalkTo(nx, ny, margin = 0.24) {
-    if (nx < 1 || nx >= 15 || ny < 1 || ny >= 15) return false;
     const worldMap = getActiveMap();
+    const maxR = worldMap.length - 1;
+    const maxC = (worldMap[0] ? worldMap[0].length : 16) - 1;
+    if (nx < 1 || nx >= maxR || ny < 1 || ny >= maxC) return false;
+    const lvl = getActiveLevel();
+    if (lvl && typeof lvl.isBlockedByExtraBoxes === 'function' && lvl.isBlockedByExtraBoxes(nx, ny, margin)) {
+        return false;
+    }
     const checks = [
         [nx, ny],
         [nx - margin, ny - margin],
@@ -12,14 +18,22 @@ function canWalkTo(nx, ny, margin = 0.24) {
     return checks.every(([cx, cy]) => {
         const mx = Math.floor(cx);
         const my = Math.floor(cy);
-        return worldMap[mx] !== undefined && worldMap[mx][my] === 0;
+        if (worldMap[mx] === undefined || worldMap[mx][my] === undefined) return false;
+        const cell = worldMap[mx][my];
+        return cell === 0 || (lvl && typeof lvl.isWalkableTile === 'function' && lvl.isWalkableTile(cell));
     });
 }
 
 // Vérifie uniquement les murs pleine hauteur (laisse passer les ballons par-dessus bancs/tapis)
 function isFullWallAt(nx, ny, margin = 0.14) {
-    if (nx < 1 || nx >= 15 || ny < 1 || ny >= 15) return true;
     const worldMap = getActiveMap();
+    const maxR = worldMap.length - 1;
+    const maxC = (worldMap[0] ? worldMap[0].length : 16) - 1;
+    if (nx < 1 || nx >= maxR || ny < 1 || ny >= maxC) return true;
+    const lvl = getActiveLevel();
+    if (lvl && typeof lvl.isBlockedByExtraBoxes === 'function' && lvl.isBlockedByExtraBoxes(nx, ny, margin, true)) {
+        return true;
+    }
     const checks = [
         [nx, ny],
         [nx - margin, ny - margin],
@@ -31,6 +45,14 @@ function isFullWallAt(nx, ny, margin = 0.14) {
         const mx = Math.floor(cx);
         const my = Math.floor(cy);
         const cell = worldMap[mx] && worldMap[mx][my];
+        if (cell !== undefined && lvl && typeof lvl.isWalkableTile === 'function' && lvl.isWalkableTile(cell)) {
+            return false;
+        }
+        if (cell >= 20) {
+            const deskCfg = typeof getActiveDeskConfig === 'function' ? getActiveDeskConfig() : null;
+            const cfg = deskCfg && deskCfg[cell];
+            if (cfg && cfg.height > 0.55) return true;
+        }
         return cell === undefined || (cell > 0 && cell < 20);
     });
 }
@@ -621,6 +643,10 @@ function startRound(roundNum) {
     const cfg = roundsCfg[safeRound];
 
     gameState.currentRound = safeRound;
+    gameState.levelCleared = false;
+    gameState.levelReplayIdle = false;
+    const alreadyDoneL1 = typeof isLevelCompleted === 'function' && isLevelCompleted(1);
+    gameState.hasWaterGun = (!(gameState.activeLevelId === 1 && safeRound === 1) || alreadyDoneL1) && !getActiveLevel().isPrologue;
     gameState.pendingNextRound = null;
     gameState.entities = [];
     gameState.bossProjectiles = [];
@@ -771,13 +797,13 @@ function triggerBossEnrage(bossEnt) {
         const safePos = getSafeMapPosition(corner.x, corner.y, 6.0, 1.4);
         const template = scenarios[spec.scIdx % scenarios.length];
         gameState.entities.push(createBugEntity(template, safePos, {
-            hp: 30,
-            damage: 12,
-            speed: 1.05,
-            attackInterval: 1.6,
-            initialCooldown: 1.2,
-            aggroRange: 4.2,
-            deaggroRange: 5.8,
+            hp: 22,
+            damage: 8,
+            speed: 0.85,
+            attackInterval: 1.95,
+            initialCooldown: 1.4,
+            aggroRange: 3.8,
+            deaggroRange: 5.4,
             scale: 0.88
         }, idx * 1.4, true));
     });
@@ -941,16 +967,69 @@ function coolDownWater(amount, message) {
 }
 
 /***********************************************************************
- * TIR AU FUSIL À EAU (HYDRO-BLASTER)
+ * TIR AU FUSIL À EAU & CHANGEMENT D'ARMES (PISTOLET / MITRAILLETTE / CANON)
  ***********************************************************************/
+window.switchWeapon = function(deltaOrId) {
+    const unlocked = gameState.unlockedWeapons || ['pistol'];
+    let targetId = gameState.activeWeaponId || 'pistol';
+
+    if (typeof deltaOrId === 'string') {
+        if (!unlocked.includes(deltaOrId)) return false;
+        targetId = deltaOrId;
+    } else if (typeof deltaOrId === 'number' && unlocked.length > 1) {
+        const curIdx = Math.max(0, unlocked.indexOf(targetId));
+        const nextIdx = (curIdx + (deltaOrId >= 0 ? 1 : -1) + unlocked.length) % unlocked.length;
+        targetId = unlocked[nextIdx];
+    } else {
+        return false;
+    }
+
+    if (targetId === gameState.activeWeaponId) return false;
+
+    gameState.activeWeaponId = targetId;
+    gameState.weaponSwitchAnim = 1.0;
+    gameState.lastWeaponSwitchTime = performance.now();
+    sfx.playWeaponSwitch();
+
+    const w = getActiveWeapon();
+    showArenaToast(`${w.emoji} ${w.shortName} (${w.fireRating})`);
+    updateHUD();
+    return true;
+};
+
+window.unlockWeapon = function(weaponId, autoEquip = true) {
+    if (!WEAPONS[weaponId]) return;
+    if (!Array.isArray(gameState.unlockedWeapons)) {
+        gameState.unlockedWeapons = ['pistol'];
+    }
+    if (!gameState.unlockedWeapons.includes(weaponId)) {
+        gameState.unlockedWeapons.push(weaponId);
+        gameState.unlockedWeapons.sort((a, b) => (WEAPONS[a]?.order ?? 99) - (WEAPONS[b]?.order ?? 99));
+    }
+    if (autoEquip) {
+        gameState.activeWeaponId = weaponId;
+        gameState.weaponSwitchAnim = 1.0;
+    }
+    if (typeof updateWeaponMenuUI === 'function') {
+        updateWeaponMenuUI(true);
+    }
+};
+
 function shootWaterGun() {
     if (gameState.paused || gameState.knockdownTimer > 0) return;
     const lvl = getActiveLevel();
     const st = gameState.stationState;
+    if (lvl.isPrologue) return;
+    if (!gameState.hasWaterGun) {
+        sfx.playDenied();
+        showArenaToast('🔫 Va chercher ton fusil à eau !');
+        return;
+    }
     if (!lvl.canShoot()) return;
 
+    const weapon = getActiveWeapon();
     const now = performance.now();
-    if (now - gameState.lastShotTime < 210) return;
+    if (now - gameState.lastShotTime < weapon.fireIntervalMs) return;
     gameState.lastShotTime = now;
 
     if (st.sensoryTimer > 0) {
@@ -983,25 +1062,79 @@ function shootWaterGun() {
         return;
     }
 
-    sfx.playWaterShot();
-    gameState.player.shootAnim = 1.0;
-    addHeat(2.0);
+    sfx.playWaterShot(weapon.soundType);
+    gameState.player.shootAnim = weapon.id === 'cannon' ? 1.55 : (weapon.id === 'smg' ? 0.72 : 1.0);
+    addHeat(weapon.heatPerShot);
 
-    const dropletPalette = ['#67e8f9', '#22d3ee', '#e0f2fe'];
-    for (let i = 0; i < 16; i++) {
-        gameState.waterParticles.push({
-            x: canvas.width * 0.5 + (Math.random() - 0.5) * 10,
-            y: canvas.height - 148,
-            vx: (Math.random() - 0.5) * 3.8,
-            vy: -7.5 - Math.random() * 5.5,
-            size: 3.5 + Math.random() * 4.5,
-            alpha: 1,
-            isSteam: false,
-            color: dropletPalette[i % dropletPalette.length]
+    if (weapon.id === 'cannon') {
+        gameState.cannonShakeTimer = 0.24;
+        gameState.cannonFlashTimer = 0.16;
+
+        // 1. Gouttes & éclats haute pression au cœur du tir
+        const dropletPalette = ['#ffffff', '#e0f2fe', '#38bdf8', '#fde047', '#f87171'];
+        for (let i = 0; i < 36; i++) {
+            const isSpark = i % 5 === 0;
+            const spread = isSpark ? 10.5 : 8.2;
+            gameState.waterParticles.push({
+                x: canvas.width * 0.5 + (Math.random() - 0.5) * 32,
+                y: canvas.height - 158 + (Math.random() - 0.5) * 12,
+                vx: (Math.random() - 0.5) * spread,
+                vy: -10.5 - Math.random() * 9.5,
+                size: isSpark ? (3.2 + Math.random() * 3.0) : (5.0 + Math.random() * 7.0),
+                alpha: 1,
+                decay: isSpark ? 0.055 : 0.040,
+                isSteam: false,
+                isStreak: i % 2 === 0,
+                color: dropletPalette[i % dropletPalette.length]
+            });
+        }
+
+        // 2. Bouffées de vapeur jaillissant des deux pistons hydrauliques latéraux
+        [-1, 1].forEach((side) => {
+            for (let s = 0; s < 5; s++) {
+                gameState.waterParticles.push({
+                    x: canvas.width * 0.5 + side * (46 + Math.random() * 14),
+                    y: canvas.height - 122 + (Math.random() - 0.5) * 16,
+                    vx: side * (2.6 + Math.random() * 3.4),
+                    vy: -1.8 - Math.random() * 2.6,
+                    size: 6 + Math.random() * 7,
+                    alpha: 0.85,
+                    decay: 0.036,
+                    isSteam: true
+                });
+            }
         });
+    } else if (weapon.id === 'smg') {
+        const dropletPalette = ['#67e8f9', '#fbbf24', '#e0f2fe'];
+        for (let i = 0; i < 14; i++) {
+            gameState.waterParticles.push({
+                x: canvas.width * 0.5 + (Math.random() - 0.5) * 8,
+                y: canvas.height - 148,
+                vx: (Math.random() - 0.5) * 2.8,
+                vy: -9.0 - Math.random() * 6.0,
+                size: 3.0 + Math.random() * 3.5,
+                alpha: 1,
+                isSteam: false,
+                color: dropletPalette[i % dropletPalette.length]
+            });
+        }
+    } else {
+        const dropletPalette = ['#67e8f9', '#22d3ee', '#e0f2fe'];
+        for (let i = 0; i < 10; i++) {
+            gameState.waterParticles.push({
+                x: canvas.width * 0.5 + (Math.random() - 0.5) * 10,
+                y: canvas.height - 144,
+                vx: (Math.random() - 0.5) * 3.4,
+                vy: -7.0 - Math.random() * 4.8,
+                size: 3.2 + Math.random() * 3.8,
+                alpha: 1,
+                isSteam: false,
+                color: dropletPalette[i % dropletPalette.length]
+            });
+        }
     }
 
-    checkWaterHitOnEntities();
+    checkWaterHitOnEntities(weapon);
 }
 
 function hasLineOfSight(x1, y1, x2, y2) {
@@ -1021,7 +1154,7 @@ function hasLineOfSight(x1, y1, x2, y2) {
     return true;
 }
 
-function findAimedEntity() {
+function findAimedEntity(extraTol = 0) {
     const p = gameState.player;
     let closestEntity = null;
     let minDistance = 999;
@@ -1039,9 +1172,9 @@ function findAimedEntity() {
         while (diff < -Math.PI) diff += Math.PI * 2;
         while (diff > Math.PI) diff -= Math.PI * 2;
 
-        const aimTol = ent.type === 'boss'
+        const aimTol = (ent.type === 'boss'
             ? Math.min(0.45, 0.26 + 0.35 / Math.max(1.2, dist))
-            : 0.22;
+            : 0.22) + extraTol;
         if (Math.abs(diff) < aimTol && dist < 9.5 && dist < minDistance && hasLineOfSight(p.x, p.y, ent.x, ent.y)) {
             minDistance = dist;
             closestEntity = ent;
@@ -1068,13 +1201,17 @@ function onBugDefeated(ent) {
     return false;
 }
 
-function checkWaterHitOnEntities() {
-    const closestEntity = findAimedEntity();
+function checkWaterHitOnEntities(weapon = getActiveWeapon()) {
+    const extraTol = weapon && weapon.id === 'cannon' ? 0.05 : 0;
+    const closestEntity = findAimedEntity(extraTol);
     const lvl = getActiveLevel();
 
     if (closestEntity) {
-        closestEntity.hitFlash = 0.25;
-        gameState.hitmarkerTimer = 0.14;
+        const isCannon = Boolean(weapon && weapon.id === 'cannon');
+        closestEntity.hitFlash = isCannon ? 0.34 : 0.25;
+        closestEntity.hitHeavy = isCannon;
+        gameState.hitmarkerTimer = isCannon ? 0.20 : 0.14;
+        gameState.hitmarkerHeavy = isCannon;
         if (!lvl.isPlayerSafeInStation()) {
             closestEntity.alerted = true;
             closestEntity.provokedTimer = 4.0;
@@ -1082,12 +1219,27 @@ function checkWaterHitOnEntities() {
             closestEntity.wanderTargetY = null;
         }
         if (closestEntity.type === 'bug') {
-            closestEntity.hp -= 15;
+            closestEntity.hp -= weapon.bugDamage;
+            if (isCannon && closestEntity.hp > 0) {
+                // Recul physique de l'ennemi sous la puissance du Méga-Canon
+                const p = gameState.player;
+                const pushDx = closestEntity.x - p.x;
+                const pushDy = closestEntity.y - p.y;
+                const pushDist = Math.hypot(pushDx, pushDy) || 1;
+                const nx = closestEntity.x + (pushDx / pushDist) * 0.42;
+                const ny = closestEntity.y + (pushDy / pushDist) * 0.42;
+                if (canWalkTo(nx, closestEntity.y, 0.32)) closestEntity.x = nx;
+                if (canWalkTo(closestEntity.x, ny, 0.32)) closestEntity.y = ny;
+            }
             if (closestEntity.hp <= 0) {
                 if (onBugDefeated(closestEntity)) return;
             }
         } else if (closestEntity.type === 'boss') {
-            damageBoss(5);
+            damageBoss(weapon.bossDamage);
+            if (isCannon) {
+                closestEntity.hitFlash = 0.34;
+                closestEntity.hitHeavy = true;
+            }
         }
         updateHUD();
     }
@@ -1100,9 +1252,9 @@ function spawnBellShockwave(bossEnt, isHeavy) {
         originY: bossEnt.y,
         radius: 0.6,
         maxRadius: 16.0,
-        speed: isHeavy ? (gameState.bossEnraged ? 4.1 : 3.6) : (gameState.bossEnraged ? 3.9 : 3.3),
+        speed: isHeavy ? (gameState.bossEnraged ? 4.4 : 3.9) : (gameState.bossEnraged ? 4.2 : 3.6),
         height: isHeavy ? 0.27 : 0.22,
-        damage: isHeavy ? 14 : (gameState.bossEnraged ? 12 : 10),
+        damage: isHeavy ? 16 : (gameState.bossEnraged ? 14 : 12),
         canKnockdown: isHeavy,
         knockdownDuration: bossEnt.knockdownDuration || 2.2,
         isHeavy,
@@ -1128,6 +1280,9 @@ function updateGame(dt) {
     const isSafe = lvl.isPlayerSafeInStation();
 
     // 1. Décrément des recharges des Moyens internes, invincibilité, mise à terre et timers du niveau
+    if (gameState.exitDoorGraceTimer > 0) {
+        gameState.exitDoorGraceTimer = Math.max(0, gameState.exitDoorGraceTimer - dt);
+    }
     if (gameState.invincibilityTimer > 0) {
         gameState.invincibilityTimer = Math.max(0, gameState.invincibilityTimer - dt);
     }
@@ -1171,9 +1326,12 @@ function updateGame(dt) {
         }
     }
 
-    // 4. Animation du recul de tir
+    // 4. Animation du recul de tir et changement d'arme
     if (p.shootAnim > 0) {
         p.shootAnim = Math.max(0, p.shootAnim - dt * 5);
+    }
+    if (gameState.weaponSwitchAnim > 0) {
+        gameState.weaponSwitchAnim = Math.max(0, gameState.weaponSwitchAnim - dt * 4.5);
     }
 
     // 5. Déplacement, Saut et Rotation du joueur dans le monde 3D
@@ -1185,25 +1343,46 @@ function updateGame(dt) {
     let moved = false;
     const isLocked = lvl.isPlayerLockedInStation();
 
+    // Autorise le passage au-dessus des obstacles mi-hauteur (cell >= 20) lorsque le joueur est en hauteur
+    const canPlayerMoveTo = (nx, ny, margin = 0.24) => {
+        if (p.jumpZ >= 0.14) {
+            return !isFullWallAt(nx, ny, margin);
+        }
+        return canWalkTo(nx, ny, margin);
+    };
+
+    if (p.backstepCd > 0) {
+        p.backstepCd = Math.max(0, p.backstepCd - dt);
+    }
+
     if (isLocked || gameState.knockdownTimer > 0) {
         p.jumpZ = 0;
         p.jumpVz = 0;
         p.jumpBuffer = 0;
     } else {
+        const floorZ = canWalkTo(p.x, p.y, 0.24) ? 0 : 0.24;
         if (p.jumpBuffer > 0) {
             p.jumpBuffer = Math.max(0, p.jumpBuffer - dt);
         }
-        if (p.jumpBuffer > 0 && p.jumpZ <= 0.001) {
-            p.jumpZ = 0.001;
+        if (p.jumpBuffer > 0 && p.jumpZ <= floorZ + 0.001) {
+            p.jumpZ = floorZ + 0.001;
             p.jumpVz = JUMP_VELOCITY;
             p.jumpBuffer = 0;
             sfx.playJump();
+
+            // Saut « prise de recul » (esquive d'urgence en reculant)
+            if (keys.down && !keys.up && !(p.backstepCd > 0)) {
+                p.knockbackX -= p.dirX * 6.8;
+                p.knockbackY -= p.dirY * 6.8;
+                p.backstepCd = 1.1;
+                showArenaToast('⬆️ Prise de recul !');
+            }
         }
-        if (p.jumpZ > 0 || p.jumpVz > 0) {
+        if (p.jumpZ > floorZ || p.jumpVz > 0) {
             p.jumpZ += p.jumpVz * dt;
             p.jumpVz -= JUMP_GRAVITY * dt;
-            if (p.jumpZ <= 0) {
-                p.jumpZ = 0;
+            if (p.jumpZ <= floorZ) {
+                p.jumpZ = floorZ;
                 p.jumpVz = 0;
             }
         }
@@ -1213,29 +1392,29 @@ function updateGame(dt) {
         if (keys.up) {
             const nx = p.x + p.dirX * moveSpeed;
             const ny = p.y + p.dirY * moveSpeed;
-            if (canWalkTo(nx, p.y)) p.x = nx;
-            if (canWalkTo(p.x, ny)) p.y = ny;
+            if (canPlayerMoveTo(nx, p.y)) p.x = nx;
+            if (canPlayerMoveTo(p.x, ny)) p.y = ny;
             moved = true;
         }
         if (keys.down) {
             const nx = p.x - p.dirX * moveSpeed;
             const ny = p.y - p.dirY * moveSpeed;
-            if (canWalkTo(nx, p.y)) p.x = nx;
-            if (canWalkTo(p.x, ny)) p.y = ny;
+            if (canPlayerMoveTo(nx, p.y)) p.x = nx;
+            if (canPlayerMoveTo(p.x, ny)) p.y = ny;
             moved = true;
         }
         if (keys.strafeLeft) {
             const nx = p.x - p.planeX * moveSpeed;
             const ny = p.y - p.planeY * moveSpeed;
-            if (canWalkTo(nx, p.y)) p.x = nx;
-            if (canWalkTo(p.x, ny)) p.y = ny;
+            if (canPlayerMoveTo(nx, p.y)) p.x = nx;
+            if (canPlayerMoveTo(p.x, ny)) p.y = ny;
             moved = true;
         }
         if (keys.strafeRight) {
             const nx = p.x + p.planeX * moveSpeed;
             const ny = p.y + p.planeY * moveSpeed;
-            if (canWalkTo(nx, p.y)) p.x = nx;
-            if (canWalkTo(p.x, ny)) p.y = ny;
+            if (canPlayerMoveTo(nx, p.y)) p.x = nx;
+            if (canPlayerMoveTo(p.x, ny)) p.y = ny;
             moved = true;
         }
 
@@ -1262,8 +1441,8 @@ function updateGame(dt) {
     if (!isLocked && (p.knockbackX !== 0 || p.knockbackY !== 0)) {
         const kx = p.x + p.knockbackX * dt;
         const ky = p.y + p.knockbackY * dt;
-        if (canWalkTo(kx, p.y)) p.x = kx;
-        if (canWalkTo(p.x, ky)) p.y = ky;
+        if (canPlayerMoveTo(kx, p.y)) p.x = kx;
+        if (canPlayerMoveTo(p.x, ky)) p.y = ky;
 
         const damping = Math.exp(-8.5 * dt);
         p.knockbackX *= damping;
@@ -1276,6 +1455,15 @@ function updateGame(dt) {
 
     if (gameState.hitmarkerTimer > 0) {
         gameState.hitmarkerTimer = Math.max(0, gameState.hitmarkerTimer - dt);
+        if (gameState.hitmarkerTimer === 0) {
+            gameState.hitmarkerHeavy = false;
+        }
+    }
+    if (gameState.cannonShakeTimer > 0) {
+        gameState.cannonShakeTimer = Math.max(0, gameState.cannonShakeTimer - dt);
+    }
+    if (gameState.cannonFlashTimer > 0) {
+        gameState.cannonFlashTimer = Math.max(0, gameState.cannonFlashTimer - dt);
     }
 
     if (keys.shoot && gameState.knockdownTimer <= 0) {
@@ -1458,13 +1646,13 @@ function updateGame(dt) {
                 const missingRatio = Math.max(0, Math.min(1, 1 - ent.hp / ent.maxHp));
                 const attackMode = lvl.bossAttackMode || 'sheets';
                 if (attackMode === 'sheets') {
-                    ent.throwCooldown = Math.max(0, (ent.throwCooldown ?? 1.8) - dt);
+                    ent.throwCooldown = Math.max(0, (ent.throwCooldown ?? 2.2) - dt);
                     if (!isSafe && ent.alerted && distToPlayer > 1.8 && distToPlayer < 8.5 && ent.throwCooldown <= 0 && hasLineOfSight(ent.x, ent.y, p.x, p.y)) {
-                        ent.throwCooldown = Math.max(1.0, 2.5 - missingRatio * 1.5);
-                        const sheetCount = 1 + Math.floor(missingRatio * 4);
-                        const projSpeed = (gameState.bossEnraged ? 5.0 : 4.0) + missingRatio * 1.0;
+                        ent.throwCooldown = Math.max(1.5, 3.0 - missingRatio * 1.2);
+                        const sheetCount = 1 + Math.floor(missingRatio * 2.5);
+                        const projSpeed = (gameState.bossEnraged ? 4.2 : 3.4) + missingRatio * 0.7;
                         const baseAngle = Math.atan2(p.y - ent.y, p.x - ent.x);
-                        const spreadStep = 0.16;
+                        const spreadStep = 0.18;
 
                         for (let k = 0; k < sheetCount; k++) {
                             const ang = baseAngle + (k - (sheetCount - 1) / 2) * spreadStep;
@@ -1477,18 +1665,18 @@ function updateGame(dt) {
                                 angle: Math.random() * Math.PI * 2,
                                 spin: (Math.random() - 0.5) * 10,
                                 scale: 0.36,
-                                damage: gameState.bossEnraged ? 14 : 10,
+                                damage: gameState.bossEnraged ? 10 : 7,
                                 label: lvl.bossProjectileLabel || '📄 FEUILLE',
                                 life: 3.5
                             });
                         }
                     }
                 } else if (attackMode === 'gym_bouncers') {
-                    ent.throwCooldown = Math.max(0, (ent.throwCooldown ?? 1.8) - dt);
+                    ent.throwCooldown = Math.max(0, (ent.throwCooldown ?? 2.1) - dt);
                     if (!isSafe && (ent.alerted || distToPlayer < 12.5) && ent.throwCooldown <= 0 && hasLineOfSight(ent.x, ent.y, p.x, p.y)) {
-                        ent.throwCooldown = Math.max(1.4, 2.2 - missingRatio * 0.7);
-                        const ballCount = gameState.bossEnraged ? (2 + Math.floor(missingRatio)) : (1 + Math.floor(missingRatio * 1.2));
-                        const projSpeed = gameState.bossEnraged ? 5.3 : 4.5;
+                        ent.throwCooldown = Math.max(1.8, 2.7 - missingRatio * 0.7);
+                        const ballCount = gameState.bossEnraged ? 2 : 1;
+                        const projSpeed = gameState.bossEnraged ? 4.6 : 3.9;
                         const baseAngle = Math.atan2(p.y - ent.y, p.x - ent.x);
                         const spreadStep = 0.24;
 
@@ -1506,11 +1694,11 @@ function updateGame(dt) {
                                 z: 0.48,
                                 vz: 1.3,
                                 gravity: 6.0,
-                                bouncesLeft: gameState.bossEnraged ? 3 : 2,
+                                bouncesLeft: gameState.bossEnraged ? 2 : 1,
                                 angle: Math.random() * Math.PI * 2,
                                 spin: (Math.random() < 0.5 ? -1 : 1) * 7.5,
                                 scale: 0.36,
-                                damage: gameState.bossEnraged ? 13 : 11,
+                                damage: gameState.bossEnraged ? 10 : 8,
                                 label: lvl.bossProjectileLabel || '🔴 BALLON',
                                 life: 5.5
                             });
@@ -1546,9 +1734,9 @@ function updateGame(dt) {
                             ent.heavyWaveCounter = (ent.heavyWaveCounter || 0) + 1;
                             const isHeavy = (ent.heavyWaveCounter % (gameState.bossEnraged ? 3 : 4)) === 0;
                             ent.pendingWaveHeavy = isHeavy;
-                            ent.waveTelegraph = isHeavy ? 0.75 : 0.35;
+                            ent.waveTelegraph = isHeavy ? 0.70 : 0.32;
                             ent.bellSlamTelegraph = ent.waveTelegraph;
-                            ent.waveCooldown = Math.max(2.1, 3.2 - missingRatio * 0.9) + (isHeavy ? 0.6 : 0);
+                            ent.waveCooldown = Math.max(1.85, 2.9 - missingRatio * 0.9) + (isHeavy ? 0.55 : 0);
                             if (isHeavy) {
                                 showArenaToast('🔔 Vague forte ! Saute !');
                             }

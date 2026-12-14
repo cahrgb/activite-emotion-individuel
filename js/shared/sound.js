@@ -15,13 +15,130 @@ class RetroSoundEngine {
         }
     }
 
-    playWaterShot() {
+    playWaterShot(weaponType = 'pistol') {
         if (!this.enabled) return;
         this.init();
         if (!this.ctx) return;
 
         const now = this.ctx.currentTime;
-        const bufferSize = this.ctx.sampleRate * 0.14;
+        if (weaponType === 'smg') {
+            const dur = 0.075;
+            const bufferSize = Math.floor(this.ctx.sampleRate * dur);
+            const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+            const data = buffer.getChannelData(0);
+            for (let i = 0; i < bufferSize; i++) {
+                data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufferSize * 0.42));
+            }
+            const noise = this.ctx.createBufferSource();
+            noise.buffer = buffer;
+
+            const filter = this.ctx.createBiquadFilter();
+            filter.type = 'bandpass';
+            filter.frequency.setValueAtTime(1350, now);
+            filter.frequency.exponentialRampToValueAtTime(580, now + dur);
+
+            const gain = this.ctx.createGain();
+            gain.gain.setValueAtTime(0.24, now);
+            gain.gain.exponentialRampToValueAtTime(0.01, now + dur);
+
+            noise.connect(filter);
+            filter.connect(gain);
+            gain.connect(this.ctx.destination);
+            noise.start(now);
+            return;
+        }
+
+        if (weaponType === 'cannon') {
+            const dur = 0.38;
+            const bufferSize = Math.floor(this.ctx.sampleRate * dur);
+            const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+            const data = buffer.getChannelData(0);
+            for (let i = 0; i < bufferSize; i++) {
+                const env = Math.pow(1 - i / bufferSize, 1.35);
+                data[i] = (Math.random() * 2 - 1) * env;
+            }
+
+            // 1. Grondement hydraulique grave (jet massif à haute pression)
+            const roarNoise = this.ctx.createBufferSource();
+            roarNoise.buffer = buffer;
+            const roarFilter = this.ctx.createBiquadFilter();
+            roarFilter.type = 'lowpass';
+            roarFilter.frequency.setValueAtTime(1450, now);
+            roarFilter.frequency.exponentialRampToValueAtTime(220, now + dur);
+            const roarGain = this.ctx.createGain();
+            roarGain.gain.setValueAtTime(0.42, now);
+            roarGain.gain.exponentialRampToValueAtTime(0.01, now + dur);
+            roarNoise.connect(roarFilter);
+            roarFilter.connect(roarGain);
+            roarGain.connect(this.ctx.destination);
+            roarNoise.start(now);
+
+            // 2. Jet d'eau pressurisé sifflant (bandpass descendant)
+            const sprayNoise = this.ctx.createBufferSource();
+            sprayNoise.buffer = buffer;
+            const sprayFilter = this.ctx.createBiquadFilter();
+            sprayFilter.type = 'bandpass';
+            sprayFilter.Q.setValueAtTime(1.6, now);
+            sprayFilter.frequency.setValueAtTime(2100, now);
+            sprayFilter.frequency.exponentialRampToValueAtTime(420, now + dur * 0.85);
+            const sprayGain = this.ctx.createGain();
+            sprayGain.gain.setValueAtTime(0.28, now);
+            sprayGain.gain.exponentialRampToValueAtTime(0.01, now + dur * 0.85);
+            sprayNoise.connect(sprayFilter);
+            sprayFilter.connect(sprayGain);
+            sprayGain.connect(this.ctx.destination);
+            sprayNoise.start(now);
+
+            // 3. Impact sub-bass profond (boum de canon)
+            const subOsc = this.ctx.createOscillator();
+            const subGain = this.ctx.createGain();
+            subOsc.type = 'sine';
+            subOsc.frequency.setValueAtTime(155, now);
+            subOsc.frequency.exponentialRampToValueAtTime(34, now + 0.32);
+            subGain.gain.setValueAtTime(0.44, now);
+            subGain.gain.exponentialRampToValueAtTime(0.008, now + 0.34);
+            subOsc.connect(subGain);
+            subGain.connect(this.ctx.destination);
+            subOsc.start(now);
+            subOsc.stop(now + 0.35);
+
+            // 4. Claquement initial percutant
+            const punchOsc = this.ctx.createOscillator();
+            const punchGain = this.ctx.createGain();
+            punchOsc.type = 'sawtooth';
+            punchOsc.frequency.setValueAtTime(290, now);
+            punchOsc.frequency.exponentialRampToValueAtTime(64, now + 0.14);
+            punchGain.gain.setValueAtTime(0.24, now);
+            punchGain.gain.exponentialRampToValueAtTime(0.008, now + 0.16);
+            punchOsc.connect(punchGain);
+            punchGain.connect(this.ctx.destination);
+            punchOsc.start(now);
+            punchOsc.stop(now + 0.17);
+
+            // 5. Souffle de vapeur des pistons latéraux juste après le tir
+            const hissDur = 0.14;
+            const hissLen = Math.floor(this.ctx.sampleRate * hissDur);
+            const hissBuf = this.ctx.createBuffer(1, hissLen, this.ctx.sampleRate);
+            const hissData = hissBuf.getChannelData(0);
+            for (let i = 0; i < hissLen; i++) {
+                hissData[i] = (Math.random() * 2 - 1) * Math.sin((i / hissLen) * Math.PI);
+            }
+            const hissSrc = this.ctx.createBufferSource();
+            hissSrc.buffer = hissBuf;
+            const hissFilter = this.ctx.createBiquadFilter();
+            hissFilter.type = 'highpass';
+            hissFilter.frequency.setValueAtTime(2600, now + 0.10);
+            const hissGain = this.ctx.createGain();
+            hissGain.gain.setValueAtTime(0.11, now + 0.10);
+            hissGain.gain.exponentialRampToValueAtTime(0.006, now + 0.10 + hissDur);
+            hissSrc.connect(hissFilter);
+            hissFilter.connect(hissGain);
+            hissGain.connect(this.ctx.destination);
+            hissSrc.start(now + 0.10);
+            return;
+        }
+
+        const bufferSize = Math.floor(this.ctx.sampleRate * 0.12);
         const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
         const data = buffer.getChannelData(0);
         for (let i = 0; i < bufferSize; i++) {
@@ -33,17 +150,59 @@ class RetroSoundEngine {
 
         const filter = this.ctx.createBiquadFilter();
         filter.type = 'bandpass';
-        filter.frequency.setValueAtTime(900, now);
-        filter.frequency.exponentialRampToValueAtTime(350, now + 0.14);
+        filter.frequency.setValueAtTime(920, now);
+        filter.frequency.exponentialRampToValueAtTime(360, now + 0.12);
 
         const gain = this.ctx.createGain();
-        gain.gain.setValueAtTime(0.28, now);
-        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.14);
+        gain.gain.setValueAtTime(0.22, now);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.12);
 
         noise.connect(filter);
         filter.connect(gain);
         gain.connect(this.ctx.destination);
         noise.start(now);
+    }
+
+    playWeaponSwitch() {
+        if (!this.enabled) return;
+        this.init();
+        if (!this.ctx) return;
+
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(320, now);
+        osc.frequency.setValueAtTime(540, now + 0.04);
+        gain.gain.setValueAtTime(0.16, now);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.09);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.095);
+    }
+
+    playSecretDiscovered() {
+        if (!this.enabled) return;
+        this.init();
+        if (!this.ctx) return;
+
+        const now = this.ctx.currentTime;
+        const notes = [392.0, 493.88, 587.33, 783.99, 987.77];
+        notes.forEach((freq, idx) => {
+            const t = now + idx * 0.075;
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(freq, t);
+            const dur = idx === notes.length - 1 ? 0.34 : 0.15;
+            gain.gain.setValueAtTime(0.18, t);
+            gain.gain.exponentialRampToValueAtTime(0.008, t + dur);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(t);
+            osc.stop(t + dur + 0.02);
+        });
     }
 
     playBoilAlarm() {
