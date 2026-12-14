@@ -30,6 +30,15 @@ function getClassroomNearestStation() {
     let best = null;
     let bestDist = 999;
     CLASSROOM_STATIONS.forEach((stObj) => {
+        if (stObj.id === 'level_exit_door' && !gameState.levelCleared) {
+            return;
+        }
+        if (stObj.id === 'replay_level_sign' && !gameState.levelReplayIdle) {
+            return;
+        }
+        if (stObj.id === 'water_gun_pickup' && (gameState.hasWaterGun || gameState.currentRound !== 1)) {
+            return;
+        }
         if (stObj.id === 'weighted_lizard' && (st.lizardEquipped || st.lizardPickupCooldown > 0)) {
             return;
         }
@@ -45,6 +54,15 @@ function getClassroomNearestStation() {
 function getClassroomStationPromptLabel(station) {
     const st = gameState.stationState;
     if (!station) return '';
+    if (station.id === 'level_exit_door') {
+        return '[E] 🚪 Sortir de la classe → 🏀 Direction le Gymnase';
+    }
+    if (station.id === 'replay_level_sign') {
+        return '[E] ▶️ Recommencer le niveau ?';
+    }
+    if (station.id === 'water_gun_pickup') {
+        return '[E] 🔫 Prendre le fusil à eau';
+    }
     if (station.id === 'water_bottles') {
         return st.waterCooldown > 0
             ? `⏳ 💧 (${Math.ceil(st.waterCooldown)}s)`
@@ -70,9 +88,10 @@ function getClassroomStationPromptLabel(station) {
     return `[E] ${station.emoji} ${station.shortName}`;
 }
 
-function exitCalmTent() {
+function exitCalmTent(force = false) {
     const st = gameState.stationState;
     if (!st.inTent) return;
+    if (!force && st.tentTimer > 4.0) return;
     st.inTent = false;
     st.tentTimer = 0;
     st.tentCooldown = 15.0;
@@ -123,6 +142,17 @@ window.dropWeightedLizard = function(autoFell = false) {
     updateHUD();
 };
 
+function pickupWaterGun() {
+    if (gameState.hasWaterGun) return;
+    gameState.hasWaterGun = true;
+    sfx.playRoundClear();
+    showArenaToast('💧 Fusil à eau récupéré ! Arrose les bugs !');
+    if (typeof updateMorningOverwhelmOverlay === 'function') {
+        updateMorningOverwhelmOverlay();
+    }
+    updateHUD();
+}
+
 function handleClassroomInteract() {
     if (gameState.paused) return;
     const st = gameState.stationState;
@@ -138,6 +168,20 @@ function handleClassroomInteract() {
 
     const nearest = getNearestStation();
     if (!nearest) return;
+
+    if (nearest.id === 'level_exit_door') {
+        exitClearedLevelToHub();
+        return;
+    }
+    if (nearest.id === 'replay_level_sign') {
+        if (typeof openReplayConfirmModal === 'function') openReplayConfirmModal();
+        return;
+    }
+
+    if (nearest.id === 'water_gun_pickup') {
+        pickupWaterGun();
+        return;
+    }
 
     if (nearest.id === 'water_bottles') {
         if (st.waterCooldown > 0) {
@@ -394,10 +438,158 @@ function drawRealWaterBottle(ctx, bx, baseY, w, h, col) {
     ctx.restore();
 }
 
+function drawLevelExitBeacon(ctx, phase, destEmoji = '🏀') {
+    const pulse = 0.5 + 0.5 * Math.sin(phase * 4.8);
+    const floatY = Math.sin(phase * 3.6) * 5;
+    ctx.save();
+    ctx.translate(0, floatY);
+
+    const aura = ctx.createRadialGradient(0, -6, 4, 0, -6, 38 + pulse * 10);
+    aura.addColorStop(0, 'rgba(74, 222, 128, 0.90)');
+    aura.addColorStop(0.55, 'rgba(250, 204, 21, 0.40)');
+    aura.addColorStop(1, 'rgba(34, 197, 94, 0)');
+    ctx.fillStyle = aura;
+    ctx.beginPath();
+    ctx.arc(0, -6, 38 + pulse * 10, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#052e16';
+    ctx.strokeStyle = '#4ade80';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.roundRect(-28, -24, 56, 32, 9);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#bbf7d0';
+    ctx.font = 'bold 16px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(`🚪→${destEmoji}`, 0, -8);
+    ctx.restore();
+}
+
+function drawReplayPlaySign(ctx, phase) {
+    const pulse = 0.5 + 0.5 * Math.sin(phase * 4.5);
+    const floatY = Math.sin(phase * 3.2) * 5.5;
+    ctx.save();
+
+    // Anneau lumineux au sol
+    ctx.fillStyle = `rgba(34, 211, 238, ${(0.22 + pulse * 0.16).toFixed(2)})`;
+    ctx.beginPath();
+    ctx.ellipse(0, 44, 30 + pulse * 4, 8, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.translate(0, floatY);
+    const aura = ctx.createRadialGradient(0, -6, 6, 0, -6, 44 + pulse * 10);
+    aura.addColorStop(0, 'rgba(34, 211, 238, 0.90)');
+    aura.addColorStop(0.55, 'rgba(16, 185, 129, 0.45)');
+    aura.addColorStop(1, 'rgba(34, 211, 238, 0)');
+    ctx.fillStyle = aura;
+    ctx.beginPath();
+    ctx.arc(0, -6, 44 + pulse * 10, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Cercle du bouton Play
+    ctx.fillStyle = '#083344';
+    ctx.strokeStyle = '#22d3ee';
+    ctx.lineWidth = 3.5;
+    ctx.beginPath();
+    ctx.arc(0, -8, 25, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Triangle blanc ▶ centré
+    ctx.fillStyle = '#ecfeff';
+    ctx.strokeStyle = '#10b981';
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.moveTo(-7, -19);
+    ctx.lineTo(13, -8);
+    ctx.lineTo(-7, 3);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Étiquette REJOUER ?
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.92)';
+    ctx.strokeStyle = '#4ade80';
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.roundRect(-30, 21, 60, 15, 5);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#bbf7d0';
+    ctx.font = 'bold 8.5px monospace';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('REJOUER ?', 0, 28.5);
+    ctx.restore();
+}
+
 function drawClassroomProp(ctx, propId, phase, ent = null) {
     ctx.save();
     ctx.lineJoin = 'round';
     ctx.lineCap = 'round';
+
+    if (propId === 'replay_level_sign') {
+        drawReplayPlaySign(ctx, phase);
+        ctx.restore();
+        return;
+    }
+
+    if (propId === 'level_exit_door') {
+        drawLevelExitBeacon(ctx, phase, '🏀');
+        ctx.restore();
+        return;
+    }
+
+    if (propId === 'water_gun_pickup') {
+        const floatY = Math.sin(phase * 4.2) * 7;
+        const pulse = 0.5 + 0.5 * Math.sin(phase * 5.0);
+        ctx.translate(0, floatY);
+
+        // Halo lumineux cyan pour repérer facilement le fusil à eau
+        const glow = ctx.createRadialGradient(0, 6, 4, 0, 6, 42 + pulse * 10);
+        glow.addColorStop(0, 'rgba(34, 211, 238, 0.85)');
+        glow.addColorStop(0.55, 'rgba(56, 189, 248, 0.35)');
+        glow.addColorStop(1, 'rgba(34, 211, 238, 0)');
+        ctx.fillStyle = glow;
+        ctx.beginPath();
+        ctx.arc(0, 6, 42 + pulse * 10, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Corps du fusil à eau (style Hydro-Blaster)
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 2.8;
+        // Poignée
+        ctx.fillStyle = '#0284c7';
+        ctx.beginPath();
+        ctx.roundRect(-24, 14, 14, 22, 4);
+        ctx.fill();
+        ctx.stroke();
+        // Canon principal
+        ctx.fillStyle = '#22d3ee';
+        ctx.beginPath();
+        ctx.roundRect(-30, -2, 56, 20, 6);
+        ctx.fill();
+        ctx.stroke();
+        // Réservoir d'eau transparent sur le dessus
+        ctx.fillStyle = '#bae6fd';
+        ctx.beginPath();
+        ctx.roundRect(-18, -18, 30, 18, 7);
+        ctx.fill();
+        ctx.stroke();
+        // Buse orange vif à l'avant
+        ctx.fillStyle = '#f97316';
+        ctx.beginPath();
+        ctx.roundRect(24, 1, 14, 14, 4);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.restore();
+        return;
+    }
 
     if (propId === 'teacher_items') {
         // Pile de cahiers + pomme rouge + tasse du prof (bas posé à y=48)
@@ -1944,13 +2136,54 @@ function renderClassroomMiniMapBase(mCtx, mw, mh, tile) {
         }
     }
 
-    // Marqueurs des 5 moyens externes de la classe
+    // Porte battante 3D en temps réel (Row 0, Col 14)
+    const classOpen = (gameState.stationState && gameState.stationState.classDoorOpen) || 0;
+    const ca = classOpen * (78 * Math.PI / 180);
+    mCtx.strokeStyle = '#d97706';
+    mCtx.lineWidth = Math.max(1.5, tile * 0.22);
+    mCtx.beginPath();
+    mCtx.moveTo(14.07 * tile, 1.08 * tile);
+    mCtx.lineTo((14.07 + Math.cos(ca) * 0.86) * tile, (1.08 + Math.sin(ca) * 0.86) * tile);
+    mCtx.stroke();
+
+    // Marqueurs des 5 moyens externes de la classe + Sortie après victoire + Signe Play
     CLASSROOM_STATIONS.forEach((stObj) => {
+        if (stObj.id === 'water_gun_pickup' && (gameState.hasWaterGun || gameState.currentRound !== 1)) return;
+        if (stObj.id === 'level_exit_door' && !gameState.levelCleared) return;
+        if (stObj.id === 'replay_level_sign' && !gameState.levelReplayIdle) return;
         if (stObj.id === 'weighted_lizard' && gameState.stationState.lizardEquipped) return;
         const sx = stObj.y * tile;
         const sy = stObj.x * tile;
         mCtx.save();
-        if (stObj.id === 'calm_tent') {
+        if (stObj.id === 'replay_level_sign') {
+            const pulseR = 5.2 + Math.sin(performance.now() * 0.01) * 1.6;
+            mCtx.strokeStyle = 'rgba(34, 211, 238, 0.95)';
+            mCtx.lineWidth = 1.5;
+            mCtx.beginPath();
+            mCtx.arc(sx, sy, pulseR, 0, Math.PI * 2);
+            mCtx.stroke();
+            mCtx.fillStyle = '#22d3ee';
+            mCtx.beginPath();
+            mCtx.moveTo(sx - 2.2, sy - 3);
+            mCtx.lineTo(sx + 3.2, sy);
+            mCtx.lineTo(sx - 2.2, sy + 3);
+            mCtx.closePath();
+            mCtx.fill();
+        } else if (stObj.id === 'level_exit_door') {
+            const pulseR = 5.5 + Math.sin(performance.now() * 0.01) * 1.8;
+            mCtx.strokeStyle = 'rgba(74, 222, 128, 0.95)';
+            mCtx.lineWidth = 1.6;
+            mCtx.beginPath();
+            mCtx.arc(sx, sy, pulseR, 0, Math.PI * 2);
+            mCtx.stroke();
+            mCtx.fillStyle = '#4ade80';
+            mCtx.strokeStyle = '#ffffff';
+            mCtx.lineWidth = 1.0;
+            mCtx.beginPath();
+            mCtx.arc(sx, sy, 3.6, 0, Math.PI * 2);
+            mCtx.fill();
+            mCtx.stroke();
+        } else if (stObj.id === 'calm_tent') {
             mCtx.fillStyle = '#06b6d4';
             mCtx.strokeStyle = '#ffffff';
             mCtx.lineWidth = 0.9;
@@ -1997,8 +2230,82 @@ function renderClassroomMiniMapBase(mCtx, mw, mh, tile) {
     });
 }
 
+function buildClassroomDoorBoxes() {
+    const dtex = LEVELS[1] && LEVELS[1].doorTextures;
+    if (!dtex) return [];
+    return [
+        // Linteau supérieur « 104 · SORTIE » devant la porte (Row 0, Col 14)
+        {
+            minX: 1.0, maxX: 1.16, minY: 14.0, maxY: 15.0,
+            minZ: 0.76, height: 1.0, noCollision: true,
+            topColor: '#78350f', rimColor: '#451a03',
+            texture: dtex.classTransomInt,
+            sideTextures: {
+                south: dtex.classTransomInt,
+                north: dtex.classTransomInt,
+                east: dtex.classJambTex,
+                west: dtex.classJambTex
+            }
+        },
+        // Montant gauche en chêne
+        {
+            minX: 1.0, maxX: 1.16, minY: 14.0, maxY: 14.07,
+            height: 1.0, noCollision: true,
+            topColor: '#78350f', rimColor: '#451a03',
+            texture: dtex.classJambTex
+        },
+        // Montant droit en chêne
+        {
+            minX: 1.0, maxX: 1.16, minY: 14.93, maxY: 15.0,
+            height: 1.0, noCollision: true,
+            topColor: '#78350f', rimColor: '#451a03',
+            texture: dtex.classJambTex
+        }
+    ];
+}
+
+function buildClassroomSwingingDoors() {
+    const dtex = LEVELS[1] && LEVELS[1].doorTextures;
+    if (!dtex) return [];
+    const open = (gameState.stationState && gameState.stationState.classDoorOpen) || 0;
+    const a = open * (78 * Math.PI / 180);
+    return [
+        {
+            x1: 1.08, y1: 14.07,
+            x2: 1.08 + Math.sin(a) * 0.86, y2: 14.07 + Math.cos(a) * 0.86,
+            height: 0.76,
+            frontTex: dtex.classDoorBack,
+            backTex: dtex.classDoorFront,
+            rimColor: '#451a03',
+            shadeSide: open > 0.4
+        }
+    ];
+}
+
 function updateClassroomStations(dt) {
     const st = gameState.stationState;
+    // Animation de la vraie porte battante 3D de la classe (Row 0, Col 14) : fermée pendant le combat, ouverte dès la victoire
+    const nearClassDoor = Boolean(gameState.levelCleared);
+    const targetDoorOpen = nearClassDoor ? 1.0 : 0.0;
+    const curDoorOpen = st.classDoorOpen || 0;
+    if (nearClassDoor && curDoorOpen < 0.15 && !st.classDoorSoundPlayed) {
+        st.classDoorSoundPlayed = true;
+        sfx.playSensoryPop();
+    } else if (!nearClassDoor && curDoorOpen < 0.15) {
+        st.classDoorSoundPlayed = false;
+    }
+    const doorRate = targetDoorOpen > curDoorOpen ? 4.5 : 2.2;
+    st.classDoorOpen = curDoorOpen + (targetDoorOpen - curDoorOpen) * Math.min(1, dt * doorRate);
+    if (gameState.levelCleared && gameState.exitDoorGraceTimer <= 0 && Math.hypot(gameState.player.x - 1.35, gameState.player.y - 14.5) < 0.78) {
+        exitClearedLevelToHub();
+        return;
+    }
+    if (gameState.activeLevelId === 1 && gameState.currentRound === 1 && !gameState.hasWaterGun) {
+        const gunSt = CLASSROOM_STATIONS.find(s => s.id === 'water_gun_pickup');
+        if (gunSt && Math.hypot(gunSt.x - gameState.player.x, gunSt.y - gameState.player.y) < 1.15) {
+            pickupWaterGun();
+        }
+    }
     if (st.waterCooldown > 0) st.waterCooldown = Math.max(0, st.waterCooldown - dt);
     if (st.drinkingTimer > 0) st.drinkingTimer = Math.max(0, st.drinkingTimer - dt);
     if (st.tentCooldown > 0) st.tentCooldown = Math.max(0, st.tentCooldown - dt);
@@ -2050,7 +2357,9 @@ function resetClassroomStations() {
         lizardFallAnim: 0,
         lizardFallTotal: LIZARD_FALL_ANIM_DURATION,
         lizardPickupCooldown: 0,
-        lockedMoveHintCooldown: 0
+        lockedMoveHintCooldown: 0,
+        classDoorOpen: 0,
+        classDoorSoundPlayed: false
     };
     const lizardStation = CLASSROOM_STATIONS.find(s => s.id === 'weighted_lizard');
     if (lizardStation) {

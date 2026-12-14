@@ -102,7 +102,7 @@ const BUG_SCENARIOS = [
     }
 ];
 // --- Plan 2D de la Salle de Classe 5e/6e année (16x16) ---
-// 1..14 = Murs pleine hauteur (tableau, fenêtres, porte, babillard, Coin Calme, bibliothèques, casiers)
+// 1..14 = Murs pleine hauteur (tableau, fenêtres, porte, babillard, Coin Calme, bibliothèques)
 // 20..23 = Mobilier mi-hauteur (pupitres, bureau du prof, table ordi, table d'art), 0 = Sol libre
 const WORLD_MAP = [
     [1, 1, 1, 1,11, 2, 3,13,14, 4, 7, 1, 1, 1, 6, 1], // Row 0: Avant — Horloge/Règles (4), Tableau 5 cases (5..9), Babillard (10), Porte (14)
@@ -120,7 +120,7 @@ const WORLD_MAP = [
     [5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,12], // Row 12: Départ joueur (12.5, 7.5) + Armoire (15)
     [1, 0,22,22, 0, 0, 0, 0, 0, 0, 0, 0, 0,23, 0,12], // Row 13: Table ordi (2..3), Table d'art/globe (13)
     [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1], // Row 14: Passage arrière
-    [1, 9, 9, 9, 9, 1,10,10,10,10, 1, 9, 9, 9, 1, 1]  // Row 15: Mur du fond — Bibliothèques (1..4, 11..13) & Casiers (6..9)
+    [1, 9, 9, 9, 9, 1, 1, 7, 7, 1, 1, 9, 9, 9, 1, 1]  // Row 15: Mur du fond — Bibliothèques (1..4, 11..13) & Babillards (7..8)
 ];
 
 // --- Constantes du lézard lourd ---
@@ -142,19 +142,19 @@ const ROUNDS_CONFIG = {
         isBossRound: false,
         scenarioIndices: [0, 3, 4, 6, 7],
         positions: [
-            { x: 1.5, y: 4.5 },
-            { x: 1.5, y: 11.5 },
             { x: 5.5, y: 6.5 },
-            { x: 5.5, y: 9.5 },
-            { x: 3.5, y: 7.5 }
+            { x: 8.5, y: 4.5 },
+            { x: 11.5, y: 6.5 },
+            { x: 11.5, y: 11.5 },
+            { x: 6.5, y: 2.5 }
         ],
-        bugHp: 30,
-        bugSpeed: 0.75,
-        bugDamage: 8,
-        bugAttackInterval: 2.1,
-        bugInitialCooldown: 1.3,
-        bugAggroRange: 3.6,
-        bugDeaggroRange: 5.2,
+        bugHp: 22,
+        bugSpeed: 0.62,
+        bugDamage: 6,
+        bugAttackInterval: 2.45,
+        bugInitialCooldown: 1.6,
+        bugAggroRange: 3.2,
+        bugDeaggroRange: 4.8,
         bugScale: 0.86,
         startToast: '🟢 Round 1 · 5 Bugs'
     },
@@ -164,26 +164,24 @@ const ROUNDS_CONFIG = {
         barClass: 'h-full bg-gradient-to-r from-amber-500 via-orange-500 to-red-600 transition-all duration-300',
         shortName: 'Difficile',
         isBossRound: false,
-        scenarioIndices: [1, 2, 5, 8, 9, 0, 6, 7],
+        scenarioIndices: [1, 2, 5, 8, 9, 6],
         positions: [
             { x: 1.5, y: 3.5 },
             { x: 1.5, y: 11.5 },
             { x: 3.5, y: 1.8 },
             { x: 3.5, y: 13.2 },
             { x: 5.5, y: 6.5 },
-            { x: 5.5, y: 9.5 },
-            { x: 6.5, y: 2.0 },
-            { x: 6.5, y: 12.5 }
+            { x: 5.5, y: 9.5 }
         ],
-        bugHp: 45,
-        bugSpeed: 1.28,
-        bugDamage: 15,
-        bugAttackInterval: 1.35,
-        bugInitialCooldown: 0.9,
-        bugAggroRange: 4.0,
-        bugDeaggroRange: 5.6,
+        bugHp: 32,
+        bugSpeed: 0.92,
+        bugDamage: 10,
+        bugAttackInterval: 1.75,
+        bugInitialCooldown: 1.25,
+        bugAggroRange: 3.6,
+        bugDeaggroRange: 5.2,
         bugScale: 0.94,
-        startToast: '🔥 Round 2 · 8 Bugs'
+        startToast: '🔥 Round 2 · 6 Bugs'
     },
     3: {
         badgeText: 'R3/3 · BOSS',
@@ -191,20 +189,21 @@ const ROUNDS_CONFIG = {
         barClass: 'h-full bg-gradient-to-r from-blue-700 via-indigo-500 to-sky-400 transition-all duration-300',
         shortName: "L'Examen de fin d'année",
         isBossRound: true,
-        bossHp: 120,
-        bossSpeed: 0.98,
-        bossEnragedSpeed: 1.22,
-        bossDamage: 20,
-        bossAttackInterval: 1.45,
-        bossEnragedAttackInterval: 1.25,
-        bossAggroRange: 5.8,
-        bossDeaggroRange: 7.6,
+        bossHp: 95,
+        bossSpeed: 0.80,
+        bossEnragedSpeed: 0.98,
+        bossDamage: 14,
+        bossAttackInterval: 1.80,
+        bossEnragedAttackInterval: 1.50,
+        bossAggroRange: 5.2,
+        bossDeaggroRange: 6.8,
         bossScale: 2.05,
         bossPosition: { x: 1.5, y: 7.5 },
         bossFarPositions: [
             { x: 1.5, y: 7.5 },
             { x: 1.5, y: 5.5 },
             { x: 1.5, y: 9.5 },
+            { x: 12.5, y: 7.5 },
             { x: 14.2, y: 7.5 }
         ],
         startToast: '📝 Boss : Examen !'
@@ -217,16 +216,19 @@ const CLASSROOM_PROPS = [
     { type: 'prop', propId: 'school_pc', x: 13.5, y: 3.5, onDesk: true, deskX: 13, deskY: 3, deskTile: 22, deskHeight: 0.35, scale: 0.36 },
     { type: 'prop', propId: 'globe', x: 13.5, y: 13.5, onDesk: true, deskX: 13, deskY: 13, deskTile: 23, deskHeight: 0.33, scale: 0.35 },
     { type: 'prop', propId: 'plant', x: 1.45, y: 1.45, onDesk: false, scale: 0.62 },
-    { type: 'prop', propId: 'recycling_bin', x: 1.55, y: 13.55, onDesk: false, scale: 0.45 }
+    { type: 'prop', propId: 'recycling_bin', x: 1.55, y: 12.45, onDesk: false, scale: 0.45 }
 ];
 
-// --- Les 5 moyens externes de la vraie classe (interactifs via E) ---
+// --- Les 5 moyens externes de la vraie classe (interactifs via E) + Fusil à eau (Vague 1) ---
 const CLASSROOM_STATIONS = [
+    { id: 'water_gun_pickup', type: 'prop', propId: 'water_gun_pickup', x: 8.5, y: 7.5, onDesk: false, scale: 0.62, interactDist: 1.85, mapColor: '#22d3ee', emoji: '🔫', shortName: 'Fusil à eau' },
     { id: 'water_bottles', type: 'prop', propId: 'water_bottles', x: 4.5, y: 4.5, onDesk: true, deskX: 4, deskY: 4, deskTile: 20, deskHeight: 0.32, scale: 0.38, interactDist: 1.7, mapColor: '#38bdf8', emoji: '💧', shortName: 'Eau' },
     { id: 'calm_tent', type: 'prop', propId: 'calm_tent', x: 8.6, y: 14.15, onDesk: false, scale: 0.94, interactDist: 1.75, mapColor: '#06b6d4', emoji: '⛺', shortName: 'Tente' },
     { id: 'sensory_bin', type: 'prop', propId: 'sensory_bin', x: 7.35, y: 13.35, onDesk: false, scale: 0.44, interactDist: 1.5, mapColor: '#facc15', emoji: '🧸', shortName: 'Sensoriel' },
     { id: 'weighted_lizard', type: 'prop', propId: 'weighted_lizard', x: LIZARD_HOME_POS.x, y: LIZARD_HOME_POS.y, onDesk: false, scale: 0.48, interactDist: 1.5, mapColor: '#22c55e', emoji: '🦎', shortName: 'Lézard' },
-    { id: 'stationary_bike', type: 'prop', propId: 'stationary_bike', x: 8.5, y: 1.65, onDesk: false, scale: 0.74, interactDist: 1.65, mapColor: '#ef4444', emoji: '🚲', shortName: 'Vélo' }
+    { id: 'stationary_bike', type: 'prop', propId: 'stationary_bike', x: 8.5, y: 1.65, onDesk: false, scale: 0.74, interactDist: 1.65, mapColor: '#ef4444', emoji: '🚲', shortName: 'Vélo' },
+    { id: 'level_exit_door', type: 'prop', propId: 'level_exit_door', x: 1.45, y: 14.5, onDesk: false, scale: 0.72, interactDist: 1.9, mapColor: '#4ade80', emoji: '🚪', shortName: 'Sortie → Gym' },
+    { id: 'replay_level_sign', type: 'prop', propId: 'replay_level_sign', x: 6.5, y: 7.5, onDesk: false, scale: 0.86, interactDist: 2.2, mapColor: '#22d3ee', emoji: '▶️', shortName: 'Recommencer ?' }
 ];
 
 // --- Enregistrement du Niveau 1 : Salle de Classe (comportement inchangé) ---
@@ -275,8 +277,10 @@ LEVELS[1] = {
     roundsConfig: ROUNDS_CONFIG,
     props: CLASSROOM_PROPS,
     stations: CLASSROOM_STATIONS,
-    playerStart: { x: 12.5, y: 7.5, dirX: -1, dirY: 0, planeX: 0, planeY: 0.66 },
+    playerStart: { x: 2.25, y: 14.15, dirX: 0.681, dirY: -0.732, planeX: -0.483, planeY: -0.449 },
     safeZone: { pos: TENT_SAFE_ZONE_POS, avoidRadius: TENT_AVOID_RADIUS },
+    getExtraBoxes: () => buildClassroomDoorBoxes(),
+    getExtraDoors: () => buildClassroomSwingingDoors(),
     wallTextures: null,
     deskConfig: null,
     spriteDrawers: null,
@@ -290,7 +294,7 @@ LEVELS[1] = {
     resetStations: () => resetClassroomStations(),
     resetStationsBetweenRounds: () => {
         const st = gameState.stationState;
-        if (st.inTent) exitCalmTent();
+        if (st.inTent) exitCalmTent(true);
         if (st.onBike) exitStationaryBike();
         st.sensoryTimer = 0;
         st.drinkingTimer = 0;
@@ -300,6 +304,15 @@ LEVELS[1] = {
     },
     isStationVisible: (stObj) => {
         const stState = gameState.stationState;
+        if (stObj.id === 'level_exit_door') {
+            return Boolean(gameState.levelCleared);
+        }
+        if (stObj.id === 'replay_level_sign') {
+            return Boolean(gameState.levelReplayIdle);
+        }
+        if (stObj.id === 'water_gun_pickup') {
+            return gameState.activeLevelId === 1 && gameState.currentRound === 1 && !gameState.hasWaterGun;
+        }
         if (stObj.id === 'weighted_lizard' && (stState.lizardEquipped || stState.lizardFallAnim > 0.30)) return false;
         if (stObj.id === 'calm_tent' && stState.inTent) return false;
         if (stObj.id === 'stationary_bike' && stState.onBike) return false;
@@ -323,7 +336,7 @@ LEVELS[1] = {
     round2Modal: {
         emoji: '⚡🔥👾',
         title: 'ROUND 2 / 3',
-        desc: '8 Bugs plus rapides arrivent !',
+        desc: '6 Bugs plus rapides arrivent !',
         tip: '❄️ Chaleur -35% · Utilise [E] et Clic droit.',
         btnText: '🔥 ROUND 2'
     },

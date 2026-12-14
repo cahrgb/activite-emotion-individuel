@@ -7,6 +7,24 @@ function drawCourtyardProp(ctx, propId, phase, ent = null) {
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
 
+    if (propId === 'replay_level_sign') {
+        if (typeof drawReplayPlaySign === 'function') drawReplayPlaySign(ctx, phase);
+        ctx.restore();
+        return;
+    }
+
+    if (propId === 'pickup_cannon') {
+        if (typeof drawMorningProp === 'function') drawMorningProp(ctx, propId, phase, ent);
+        ctx.restore();
+        return;
+    }
+
+    if (propId === 'level_exit_door') {
+        if (typeof drawLevelExitBeacon === 'function') drawLevelExitBeacon(ctx, phase, '🏫');
+        ctx.restore();
+        return;
+    }
+
     if (propId === 'courtyard_swings') {
         const sw = gameState.swingState;
         const isPreview = Boolean(ent && ent.isPreview);
@@ -350,18 +368,55 @@ function renderCourtyardFloorDecals(c, horizonY, heatTint, bossProx) {
     drawWorldSegment(13.2, 3.2, 13.2, 4.2, 0.0, 'rgba(248, 250, 252, 0.45)', 1.2);
 }
 
+function isCourtyardCannonPickupActive() {
+    return Boolean(
+        gameState.activeLevelId === 3 &&
+        gameState.currentRound >= 2 &&
+        !gameState.levelCleared &&
+        !gameState.levelReplayIdle &&
+        Array.isArray(gameState.unlockedWeapons) &&
+        !gameState.unlockedWeapons.includes('cannon')
+    );
+}
+
+function pickupCourtyardCannon() {
+    if (!isCourtyardCannonPickupActive()) return;
+    if (typeof unlockWeapon === 'function') unlockWeapon('cannon', true);
+    sfx.playVictoryFanfare();
+    showArenaToast('🌊💥 Méga-Canon obtenu ! Puissance max, colère 🔥🔥🔥 [Molette / C]');
+    updateHUD();
+}
+
 function getCourtyardNearestStation() {
     const p = gameState.player;
     const sw = gameState.swingState;
     if (sw.onSwing) return null;
-    const swings = COURTYARD_STATIONS[0];
-    if (!swings) return null;
-    const dist = Math.hypot(swings.x - p.x, swings.y - p.y);
-    return dist <= swings.interactDist ? swings : null;
+    let best = null;
+    let bestDist = 999;
+    COURTYARD_STATIONS.forEach((stObj) => {
+        if (stObj.id === 'pickup_cannon' && !isCourtyardCannonPickupActive()) return;
+        if ((stObj.id === 'level_exit_door' || stObj.id === 'level_exit_door_2') && !gameState.levelCleared) return;
+        if (stObj.id === 'replay_level_sign' && !gameState.levelReplayIdle) return;
+        const dist = Math.hypot(stObj.x - p.x, stObj.y - p.y);
+        if (dist <= stObj.interactDist && dist < bestDist) {
+            bestDist = dist;
+            best = stObj;
+        }
+    });
+    return best;
 }
 
 function getCourtyardStationPromptLabel(station) {
     if (!station) return '';
+    if (station.id === 'pickup_cannon') {
+        return '[E] 🌊💥 Prendre le Méga-Canon à eau';
+    }
+    if (station.id === 'level_exit_door' || station.id === 'level_exit_door_2') {
+        return "[E] 🚪 Rentrer à l'école → 🏫 Hub";
+    }
+    if (station.id === 'replay_level_sign') {
+        return '[E] ▶️ Recommencer le niveau ?';
+    }
     const sw = gameState.swingState;
     if (sw.occupied) {
         return '👧👦 Occupé (Clic droit : moyen interne)';
@@ -372,6 +427,7 @@ function getCourtyardStationPromptLabel(station) {
 function exitCourtyardSwing(silent = false) {
     const sw = gameState.swingState;
     if (!sw.onSwing) return;
+    if (!silent && sw.swingTimer > 3.0) return;
     sw.onSwing = false;
     sw.swingTimer = 0;
     sw.occupied = true;
@@ -400,6 +456,19 @@ function handleCourtyardInteract() {
     const nearest = getCourtyardNearestStation();
     if (!nearest) return;
 
+    if (nearest.id === 'pickup_cannon') {
+        pickupCourtyardCannon();
+        return;
+    }
+    if (nearest.id === 'level_exit_door' || nearest.id === 'level_exit_door_2') {
+        exitClearedLevelToHub();
+        return;
+    }
+    if (nearest.id === 'replay_level_sign') {
+        if (typeof openReplayConfirmModal === 'function') openReplayConfirmModal();
+        return;
+    }
+
     if (sw.occupied) {
         sfx.playDenied();
         showArenaToast('👧👦 Occupé ! Clic droit');
@@ -427,6 +496,20 @@ function handleCourtyardInteract() {
 function updateCourtyardStations(dt) {
     const sw = gameState.swingState;
     sw.kidsPhase += dt * 3.2;
+
+    if (gameState.levelCleared && gameState.exitDoorGraceTimer <= 0) {
+        const p = gameState.player;
+        if (Math.hypot(p.x - 1.45, p.y - 12.5) < 0.85 || Math.hypot(p.x - 6.5, p.y - 14.35) < 0.85) {
+            exitClearedLevelToHub();
+            return;
+        }
+    }
+    if (isCourtyardCannonPickupActive()) {
+        const cannonSt = COURTYARD_STATIONS.find(s => s.id === 'pickup_cannon');
+        if (cannonSt && Math.hypot(cannonSt.x - gameState.player.x, cannonSt.y - gameState.player.y) < 1.15) {
+            pickupCourtyardCannon();
+        }
+    }
 
     if (sw.onSwing) {
         sw.swingPhase += dt * 3.0;
@@ -603,5 +686,74 @@ function renderCourtyardMiniMapBase(mCtx, mw, mh, tile) {
         mCtx.fillRect(sx - 4.5, sy - 2.5, 9, 5);
         mCtx.strokeRect(sx - 4.5, sy - 2.5, 9, 5);
         mCtx.restore();
+    }
+
+    if (isCourtyardCannonPickupActive()) {
+        const cannonSt = COURTYARD_STATIONS.find(s => s.id === 'pickup_cannon');
+        if (cannonSt) {
+            const cx = cannonSt.y * tile;
+            const cy = cannonSt.x * tile;
+            const pulseR = 5.4 + Math.sin(performance.now() * 0.012) * 1.8;
+            mCtx.save();
+            mCtx.strokeStyle = 'rgba(239, 68, 68, 0.95)';
+            mCtx.lineWidth = 1.6;
+            mCtx.beginPath();
+            mCtx.arc(cx, cy, pulseR, 0, Math.PI * 2);
+            mCtx.stroke();
+            mCtx.fillStyle = '#ef4444';
+            mCtx.strokeStyle = '#ffffff';
+            mCtx.lineWidth = 1.0;
+            mCtx.beginPath();
+            mCtx.arc(cx, cy, 3.5, 0, Math.PI * 2);
+            mCtx.fill();
+            mCtx.stroke();
+            mCtx.restore();
+        }
+    }
+
+    if (gameState.levelReplayIdle) {
+        const sign = COURTYARD_STATIONS.find(s => s.id === 'replay_level_sign');
+        if (sign) {
+            const rx = sign.y * tile;
+            const ry = sign.x * tile;
+            const pulseR = 5.2 + Math.sin(performance.now() * 0.01) * 1.6;
+            mCtx.save();
+            mCtx.strokeStyle = 'rgba(34, 211, 238, 0.95)';
+            mCtx.lineWidth = 1.5;
+            mCtx.beginPath();
+            mCtx.arc(rx, ry, pulseR, 0, Math.PI * 2);
+            mCtx.stroke();
+            mCtx.fillStyle = '#22d3ee';
+            mCtx.beginPath();
+            mCtx.moveTo(rx - 2.2, ry - 3);
+            mCtx.lineTo(rx + 3.2, ry);
+            mCtx.lineTo(rx - 2.2, ry + 3);
+            mCtx.closePath();
+            mCtx.fill();
+            mCtx.restore();
+        }
+    }
+
+    if (gameState.levelCleared) {
+        COURTYARD_STATIONS.forEach((stObj) => {
+            if (stObj.id !== 'level_exit_door' && stObj.id !== 'level_exit_door_2') return;
+            const ex = stObj.y * tile;
+            const ey = stObj.x * tile;
+            const pulseR = 5.5 + Math.sin(performance.now() * 0.01) * 1.8;
+            mCtx.save();
+            mCtx.strokeStyle = 'rgba(74, 222, 128, 0.95)';
+            mCtx.lineWidth = 1.6;
+            mCtx.beginPath();
+            mCtx.arc(ex, ey, pulseR, 0, Math.PI * 2);
+            mCtx.stroke();
+            mCtx.fillStyle = '#4ade80';
+            mCtx.strokeStyle = '#ffffff';
+            mCtx.lineWidth = 1.0;
+            mCtx.beginPath();
+            mCtx.arc(ex, ey, 3.4, 0, Math.PI * 2);
+            mCtx.fill();
+            mCtx.stroke();
+            mCtx.restore();
+        });
     }
 }
