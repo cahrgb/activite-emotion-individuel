@@ -14,6 +14,12 @@ Ouvrir simplement `index.html` dans un navigateur moderne (compatible `file://` 
 
 ## Changelog
 
+### 2026-12-14 (v0.3)
+- **Hub central 3D (Niveau 0 — L'École)** : ajout d'un hub d'entrée complet en 3D (rue et autobus scolaire, cour avant, façade d'école avec double porte vitrée battante, casier personnel, corridors vers les Niveaux 1, 2 et 3, et deux salles secrètes avec armes bonus : Mitraillette et Méga-Canon).
+- **Sélection d'humeur obligatoire** : le menu d'entrée oblige désormais l'élève à sélectionner une humeur avant de commencer.
+- **Anti-sortie accidentelle (tente & balançoire)** : désactivation de la sortie pendant 2 secondes après être entré dans la tente calme (Niveau 1) ou sur la balançoire (Niveau 3).
+- **Améliorations visuelles, audio & gameplay** : nouveaux props 3D (Gymnase), enrichissement du HUD et des armes, nouveaux effets sonores, et ajustements des Niveaux 1, 2 et 3.
+
 ### 2026-12-10
 - **Nouvel ennemi « Trop de bruit » (`too_much_noise`)** : ajouté aux Niveaux 2 (Gymnase, Rounds 1 et 2) et 3 (Cour de récré, Round 2) avec un sprite animé de haut-parleur vibrant à ondes sonores.
 - **Bilan « Mon Coffre à Outils Calme »** : sauvegarde locale (`localStorage`) des niveaux complétés, du moyen préféré choisi par lieu lors de la prévention et du total des moyens internes/externes utilisés, affiché dans l'écran de victoire et le guide (avec bouton *Nouvel élève*).
