@@ -644,6 +644,7 @@ const BLOCKING_MODAL_IDS = [
     'bugCardModal',
     'cryoExerciseModal',
     'angerPreventionModal',
+    'devModeModal',
     'angerAwarenessModal',
     'level3IntroModal',
     'helpModal',

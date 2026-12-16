@@ -343,6 +343,37 @@ if (btnPauseReturnHubEl) {
 }
 syncPauseControlsUI();
 
+const devModeModal = document.getElementById('devModeModal');
+const devHeatSlider = document.getElementById('devHeatSlider');
+const devHeatValue = document.getElementById('devHeatValue');
+
+function syncDevModeUI() {
+    if (!devModeModal) return;
+    const heat = Math.round(gameState.overheat || 0);
+    if (devHeatSlider) devHeatSlider.value = heat;
+    if (devHeatValue) devHeatValue.textContent = `${heat}°C`;
+
+    const morningEl = document.getElementById('devMorningDone');
+    if (morningEl) morningEl.checked = !!gameState.morningIntro?.completed;
+    const clearedEl = document.getElementById('devLevelCleared');
+    if (clearedEl) clearedEl.checked = !!gameState.levelCleared;
+
+    [1, 2, 3].forEach((id) => {
+        const el = document.getElementById(`devPrev${id}`);
+        if (el) el.checked = !!gameState.preventionAskedByLevel?.[id];
+    });
+
+    devModeModal.querySelectorAll('[data-dev-weapon]').forEach((cb) => {
+        cb.checked = gameState.unlockedWeapons.includes(cb.dataset.devWeapon);
+    });
+}
+
+function openDevModeModal() {
+    if (!devModeModal) return;
+    syncDevModeUI();
+    devModeModal.classList.remove('hidden');
+}
+
 let pauseTargetClicks = 0;
 const pauseTargetSecretEl = document.getElementById('pauseTargetSecret');
 if (pauseTargetSecretEl) {
@@ -350,10 +381,87 @@ if (pauseTargetSecretEl) {
         e.stopPropagation();
         sfx.init();
         pauseTargetClicks++;
-        if (pauseTargetClicks >= 5) {
+        if (pauseTargetClicks >= 3) {
             pauseTargetClicks = 0;
-            switchLevel((gameState.activeLevelId % 3) + 1, { forceUnlock: true });
+            openDevModeModal();
         }
+    });
+}
+
+if (devModeModal) {
+    document.getElementById('btnCloseDevMode')?.addEventListener('click', () => {
+        devModeModal.classList.add('hidden');
+    });
+
+    devModeModal.querySelectorAll('[data-dev-level]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            const targetId = Number(btn.dataset.devLevel);
+            devModeModal.classList.add('hidden');
+            switchLevel(targetId, { forceUnlock: true });
+        });
+    });
+
+    document.getElementById('devMorningDone')?.addEventListener('change', (e) => {
+        if (gameState.morningIntro) {
+            gameState.morningIntro.completed = e.target.checked;
+            gameState.morningIntro.checkinDone = e.target.checked;
+            gameState.morningIntro.busRideActive = false;
+        }
+    });
+
+    document.getElementById('devLevelCleared')?.addEventListener('change', (e) => {
+        gameState.levelCleared = e.target.checked;
+        updateHUD();
+    });
+
+    [1, 2, 3].forEach((id) => {
+        document.getElementById(`devPrev${id}`)?.addEventListener('change', (e) => {
+            gameState.preventionAskedByLevel[id] = e.target.checked;
+        });
+    });
+
+    const applyDevHeat = (val) => {
+        gameState.overheat = Math.max(0, Math.min(100, Number(val) || 0));
+        if (devHeatSlider) devHeatSlider.value = Math.round(gameState.overheat);
+        if (devHeatValue) devHeatValue.textContent = `${Math.round(gameState.overheat)}°C`;
+        updateHUD();
+    };
+
+    devHeatSlider?.addEventListener('input', (e) => applyDevHeat(e.target.value));
+    devModeModal.querySelectorAll('[data-dev-heat]').forEach((btn) => {
+        btn.addEventListener('click', () => applyDevHeat(btn.dataset.devHeat));
+    });
+
+    const applyWeapons = (weaponsList) => {
+        gameState.unlockedWeapons = weaponsList.length > 0 ? weaponsList : ['pistol'];
+        if (!gameState.unlockedWeapons.includes(gameState.activeWeaponId)) {
+            gameState.activeWeaponId = gameState.unlockedWeapons[0];
+        }
+        syncDevModeUI();
+        if (typeof syncPauseControlsUI === 'function') syncPauseControlsUI();
+        updateHUD();
+    };
+
+    devModeModal.querySelectorAll('[data-dev-weapon]').forEach((cb) => {
+        cb.addEventListener('change', () => {
+            const selected = Array.from(devModeModal.querySelectorAll('[data-dev-weapon]'))
+                .filter((el) => el.checked)
+                .map((el) => el.dataset.devWeapon);
+            applyWeapons(selected);
+        });
+    });
+
+    document.getElementById('devUnlockAllWeapons')?.addEventListener('click', () => {
+        applyWeapons(['pistol', 'smg', 'cannon']);
+    });
+
+    devModeModal.querySelectorAll('[data-dev-round]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            if (gameState.activeLevelId > 0 && typeof startRound === 'function') {
+                startRound(Number(btn.dataset.devRound));
+                updateHUD();
+            }
+        });
     });
 }
 
