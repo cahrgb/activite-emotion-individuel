@@ -654,6 +654,8 @@ function drawMorningProp(c, propId, phase, ent) {
         const pulse = 0.5 + 0.5 * Math.sin(phase * 5.2);
         const floatY = Math.sin(phase * 3.8) * 6;
         c.save();
+        c.lineJoin = 'round';
+        c.lineCap = 'round';
 
         // Socle lumineux au sol
         c.fillStyle = isCannon ? 'rgba(239, 68, 68, 0.35)' : 'rgba(245, 158, 11, 0.35)';
@@ -662,41 +664,236 @@ function drawMorningProp(c, propId, phase, ent) {
         c.fill();
 
         c.translate(0, floatY);
-        const aura = c.createRadialGradient(0, -4, 4, 0, -4, 42 + pulse * 10);
+        const aura = c.createRadialGradient(0, -4, 4, 0, -4, 44 + pulse * 10);
         aura.addColorStop(0, isCannon ? 'rgba(239, 68, 68, 0.90)' : 'rgba(245, 158, 11, 0.90)');
-        aura.addColorStop(0.55, 'rgba(34, 211, 238, 0.35)');
+        aura.addColorStop(0.55, 'rgba(34, 211, 238, 0.38)');
         aura.addColorStop(1, 'rgba(0, 0, 0, 0)');
         c.fillStyle = aura;
         c.beginPath();
-        c.arc(0, -4, 42 + pulse * 10, 0, Math.PI * 2);
+        c.arc(0, -4, 44 + pulse * 10, 0, Math.PI * 2);
         c.fill();
 
-        // Silhouette stylisée de l'arme flottante
+        // Silhouette jouet Super Soaker flottante avec eau transparente animée
         c.strokeStyle = '#0f172a';
-        c.lineWidth = 2.5;
+        c.lineWidth = 2.4;
         if (isCannon) {
-            c.fillStyle = '#dc2626';
+            // Poignée arrière & poignée-pompe avant jaunes
+            c.fillStyle = '#facc15';
             c.beginPath();
-            c.roundRect(-28, -16, 56, 22, 6);
+            c.moveTo(-25, 10);
+            c.lineTo(-13, 10);
+            c.lineTo(-16, 26);
+            c.lineTo(-27, 26);
+            c.closePath();
             c.fill();
             c.stroke();
-            c.fillStyle = '#fbbf24';
-            c.fillRect(14, -18, 14, 26);
-            c.strokeRect(14, -18, 14, 26);
+
+            c.beginPath();
+            c.roundRect(1, 11, 15, 12, 4.5);
+            c.fill();
+            c.stroke();
+
+            // Bouchon jaune vissable sur le dessus
+            c.fillStyle = '#facc15';
+            c.beginPath();
+            c.roundRect(-14, -24, 13, 6.5, 2.5);
+            c.fill();
+            c.stroke();
+
+            // Coque jouet rouge cerise arrondie
+            const cannonBody = c.createLinearGradient(0, -18, 0, 14);
+            cannonBody.addColorStop(0, '#f87171');
+            cannonBody.addColorStop(0.5, '#ef4444');
+            cannonBody.addColorStop(1, '#b91c1c');
+            c.fillStyle = cannonBody;
+            c.beginPath();
+            c.roundRect(-34, -18, 56, 30, 11);
+            c.fill();
+            c.stroke();
+
+            // Grand réservoir central transparent avec eau bleue ondulante
+            c.fillStyle = 'rgba(224, 242, 254, 0.86)';
+            c.beginPath();
+            c.roundRect(-24, -13, 36, 20, 8);
+            c.fill();
+
+            c.save();
+            c.beginPath();
+            c.roundRect(-22, -11, 32, 16, 6.5);
+            c.clip();
+            c.fillStyle = '#0ea5e9';
+            c.beginPath();
+            c.moveTo(-24, 8);
+            for (let wx = -24; wx <= 14; wx += 4) {
+                const wy = -3 + Math.sin(phase * 5.4 + wx * 0.24) * 2.2;
+                c.lineTo(wx, wy);
+            }
+            c.lineTo(14, 8);
+            c.closePath();
+            c.fill();
+
+            c.strokeStyle = 'rgba(255, 255, 255, 0.92)';
+            c.lineWidth = 1.6;
+            c.beginPath();
+            for (let wx = -24; wx <= 14; wx += 4) {
+                const wy = -3 + Math.sin(phase * 5.4 + wx * 0.24) * 2.2;
+                if (wx === -24) c.moveTo(wx, wy);
+                else c.lineTo(wx, wy);
+            }
+            c.stroke();
+
+            c.fillStyle = 'rgba(255, 255, 255, 0.9)';
+            c.beginPath();
+            c.arc(-13, 1.5 + Math.sin(phase * 4.5) * 1.5, 2.2, 0, Math.PI * 2);
+            c.arc(2, 1 + Math.cos(phase * 5) * 1.5, 2.6, 0, Math.PI * 2);
+            c.fill();
+
+            c.fillStyle = 'rgba(255, 255, 255, 0.72)';
+            c.beginPath();
+            c.roundRect(-19, -9.5, 18, 3.2, 1.6);
+            c.fill();
+            c.restore();
+
+            c.strokeStyle = '#facc15';
+            c.lineWidth = 2.4;
+            c.beginPath();
+            c.roundRect(-24, -13, 36, 20, 8);
+            c.stroke();
+
+            // Entonnoir géant orange sécurité & jaune du Méga-Canon jouet
+            c.strokeStyle = '#0f172a';
+            c.lineWidth = 2.4;
+            c.fillStyle = '#f97316';
+            c.beginPath();
+            c.moveTo(20, -12);
+            c.lineTo(39, -20);
+            c.lineTo(42, -16);
+            c.lineTo(42, 10);
+            c.lineTo(39, 14);
+            c.lineTo(20, 6);
+            c.closePath();
+            c.fill();
+            c.stroke();
+
+            c.fillStyle = '#fde047';
+            c.beginPath();
+            c.moveTo(22, -8);
+            c.lineTo(36, -13);
+            c.lineTo(36, -8);
+            c.lineTo(22, -4);
+            c.closePath();
+            c.fill();
+
             c.fillStyle = '#38bdf8';
-            c.fillRect(-18, -11, 24, 12);
-        } else {
-            c.fillStyle = '#f59e0b';
             c.beginPath();
-            c.roundRect(-26, -12, 52, 16, 5);
+            c.roundRect(37.5, -13, 5, 20, 2.2);
             c.fill();
             c.stroke();
-            c.fillStyle = '#1e293b';
-            c.fillRect(12, -10, 18, 10);
+        } else {
+            // Crosse & poignée arrière jaunes + pompe avant vert lime
+            c.fillStyle = '#facc15';
+            c.beginPath();
+            c.roundRect(-38, -8, 12, 16, 5);
+            c.fill();
+            c.stroke();
+
+            c.beginPath();
+            c.moveTo(-22, 8);
+            c.lineTo(-11, 8);
+            c.lineTo(-15, 26);
+            c.lineTo(-25, 26);
+            c.closePath();
+            c.fill();
+            c.stroke();
+
+            c.fillStyle = '#84cc16';
+            c.beginPath();
+            c.roundRect(7, 8, 16, 11, 4.5);
+            c.fill();
+            c.stroke();
+
+            // Bonbonne inférieure transparente remplie d'eau
+            c.fillStyle = 'rgba(224, 242, 254, 0.84)';
+            c.beginPath();
+            c.roundRect(-9, 8, 14, 17, 5);
+            c.fill();
+            c.fillStyle = '#0ea5e9';
+            c.beginPath();
+            c.roundRect(-7, 14, 10, 9.5, 3);
+            c.fill();
+            c.stroke();
+
+            // Réservoir supérieur transparent + bouchon jaune + eau animée
+            c.fillStyle = '#facc15';
+            c.beginPath();
+            c.roundRect(-14, -26, 10, 5.5, 2);
+            c.fill();
+            c.stroke();
+
+            c.fillStyle = 'rgba(224, 242, 254, 0.84)';
+            c.beginPath();
+            c.roundRect(-24, -22, 34, 14, 6.5);
+            c.fill();
+
+            c.save();
+            c.beginPath();
+            c.roundRect(-22, -20, 30, 10, 5);
+            c.clip();
             c.fillStyle = '#22d3ee';
-            c.fillRect(-16, -8, 22, 9);
-            c.fillStyle = '#475569';
-            c.fillRect(-12, 4, 10, 14);
+            c.beginPath();
+            c.moveTo(-24, -8);
+            for (let wx = -24; wx <= 10; wx += 4) {
+                const wy = -14.5 + Math.sin(phase * 5.6 + wx * 0.25) * 1.8;
+                c.lineTo(wx, wy);
+            }
+            c.lineTo(10, -8);
+            c.closePath();
+            c.fill();
+            c.strokeStyle = 'rgba(255, 255, 255, 0.9)';
+            c.lineWidth = 1.4;
+            c.beginPath();
+            for (let wx = -24; wx <= 10; wx += 4) {
+                const wy = -14.5 + Math.sin(phase * 5.6 + wx * 0.25) * 1.8;
+                if (wx === -24) c.moveTo(wx, wy);
+                else c.lineTo(wx, wy);
+            }
+            c.stroke();
+            c.restore();
+
+            c.strokeStyle = '#0f172a';
+            c.lineWidth = 2.2;
+            c.beginPath();
+            c.roundRect(-24, -22, 34, 14, 6.5);
+            c.stroke();
+
+            // Châssis plastique orange vif arrondi + bande blanche
+            const smgBody = c.createLinearGradient(0, -10, 0, 10);
+            smgBody.addColorStop(0, '#fb923c');
+            smgBody.addColorStop(0.55, '#f97316');
+            smgBody.addColorStop(1, '#c2410c');
+            c.fillStyle = smgBody;
+            c.beginPath();
+            c.roundRect(-28, -10, 48, 19, 7.5);
+            c.fill();
+            c.stroke();
+
+            c.fillStyle = '#f8fafc';
+            c.beginPath();
+            c.roundRect(-22, -6, 36, 4.5, 2.2);
+            c.fill();
+
+            // Canon jouet blanc + embout vert lime
+            c.fillStyle = '#f8fafc';
+            c.beginPath();
+            c.roundRect(18, -7, 16, 13, 4);
+            c.fill();
+            c.stroke();
+
+            c.fillStyle = '#84cc16';
+            c.beginPath();
+            c.roundRect(33, -8.5, 9, 16, 4);
+            c.fill();
+            c.stroke();
         }
         c.restore();
         return;

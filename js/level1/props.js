@@ -547,45 +547,151 @@ function drawClassroomProp(ctx, propId, phase, ent = null) {
     if (propId === 'water_gun_pickup') {
         const floatY = Math.sin(phase * 4.2) * 7;
         const pulse = 0.5 + 0.5 * Math.sin(phase * 5.0);
+
+        // Ombre douce au sol
+        ctx.fillStyle = 'rgba(34, 211, 238, 0.30)';
+        ctx.beginPath();
+        ctx.ellipse(0, 44, 26 + pulse * 4, 7, 0, 0, Math.PI * 2);
+        ctx.fill();
+
         ctx.translate(0, floatY);
 
-        // Halo lumineux cyan pour repérer facilement le fusil à eau
-        const glow = ctx.createRadialGradient(0, 6, 4, 0, 6, 42 + pulse * 10);
+        // Halo lumineux cyan pour repérer facilement le fusil à eau jouet
+        const glow = ctx.createRadialGradient(0, 4, 4, 0, 4, 42 + pulse * 10);
         glow.addColorStop(0, 'rgba(34, 211, 238, 0.85)');
         glow.addColorStop(0.55, 'rgba(56, 189, 248, 0.35)');
         glow.addColorStop(1, 'rgba(34, 211, 238, 0)');
         ctx.fillStyle = glow;
         ctx.beginPath();
-        ctx.arc(0, 6, 42 + pulse * 10, 0, Math.PI * 2);
+        ctx.arc(0, 4, 42 + pulse * 10, 0, Math.PI * 2);
         ctx.fill();
 
-        // Corps du fusil à eau (style Hydro-Blaster)
+        // Bouchon jaune vissable sur le réservoir
         ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 2.2;
+        ctx.fillStyle = '#facc15';
+        ctx.beginPath();
+        ctx.roundRect(-8, -26, 12, 6, 2.5);
+        ctx.fill();
+        ctx.stroke();
+
+        // Grand réservoir transparent sur le dessus avec eau animée & bulles visibles
+        ctx.fillStyle = 'rgba(224, 242, 254, 0.82)';
+        ctx.beginPath();
+        ctx.roundRect(-22, -21, 38, 19, 8.5);
+        ctx.fill();
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.roundRect(-20, -19, 34, 15, 7);
+        ctx.clip();
+        ctx.fillStyle = '#0ea5e9';
+        ctx.beginPath();
+        ctx.moveTo(-22, 0);
+        for (let wx = -22; wx <= 18; wx += 4) {
+            const wy = -10.5 + Math.sin(phase * 5.2 + wx * 0.25) * 2.2;
+            ctx.lineTo(wx, wy);
+        }
+        ctx.lineTo(18, 0);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.9)';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        for (let wx = -22; wx <= 18; wx += 4) {
+            const wy = -10.5 + Math.sin(phase * 5.2 + wx * 0.25) * 2.2;
+            if (wx === -22) ctx.moveTo(wx, wy);
+            else ctx.lineTo(wx, wy);
+        }
+        ctx.stroke();
+
+        // Bulles dans l'eau visible
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.88)';
+        ctx.beginPath();
+        ctx.arc(-11, -6.5 + Math.sin(phase * 4) * 1.6, 2.1, 0, Math.PI * 2);
+        ctx.arc(3, -7 + Math.cos(phase * 4.5) * 1.8, 2.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Reflet acrylique brillant
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
+        ctx.beginPath();
+        ctx.roundRect(-16, -17.5, 19, 3.2, 1.6);
+        ctx.fill();
+        ctx.restore();
+
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.roundRect(-22, -21, 38, 19, 8.5);
+        ctx.stroke();
+
+        // Poignée jouet jaune & pontet blanc + gâchette orange
+        ctx.fillStyle = '#facc15';
+        ctx.beginPath();
+        ctx.moveTo(-22, 13);
+        ctx.lineTo(-9, 13);
+        ctx.lineTo(-14, 33);
+        ctx.lineTo(-26, 33);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.strokeStyle = '#f8fafc';
+        ctx.lineWidth = 3.0;
+        ctx.beginPath();
+        ctx.moveTo(-10, 14);
+        ctx.lineTo(3, 14);
+        ctx.quadraticCurveTo(5, 23, -3, 23);
+        ctx.lineTo(-12, 23);
+        ctx.stroke();
+
+        ctx.strokeStyle = '#f97316';
         ctx.lineWidth = 2.8;
-        // Poignée
-        ctx.fillStyle = '#0284c7';
         ctx.beginPath();
-        ctx.roundRect(-24, 14, 14, 22, 4);
+        ctx.moveTo(-5, 15);
+        ctx.lineTo(-7.5, 21);
+        ctx.stroke();
+
+        // Corps principal plastique bleu piscine brillant + bande blanche
+        const bodyGrad = ctx.createLinearGradient(0, -4, 0, 17);
+        bodyGrad.addColorStop(0, '#38bdf8');
+        bodyGrad.addColorStop(0.55, '#06b6d4');
+        bodyGrad.addColorStop(1, '#0284c7');
+        ctx.fillStyle = bodyGrad;
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        ctx.roundRect(-30, -4, 54, 19, 8.5);
         ctx.fill();
         ctx.stroke();
-        // Canon principal
-        ctx.fillStyle = '#22d3ee';
+
+        ctx.fillStyle = '#f8fafc';
         ctx.beginPath();
-        ctx.roundRect(-30, -2, 56, 20, 6);
+        ctx.roundRect(-24, 0, 41, 4.8, 2.4);
+        ctx.fill();
+
+        // Collier jaune + buse orange sécurité jouet à l'avant
+        ctx.fillStyle = '#facc15';
+        ctx.beginPath();
+        ctx.roundRect(22, -2, 8, 15, 3);
         ctx.fill();
         ctx.stroke();
-        // Réservoir d'eau transparent sur le dessus
-        ctx.fillStyle = '#bae6fd';
-        ctx.beginPath();
-        ctx.roundRect(-18, -18, 30, 18, 7);
-        ctx.fill();
-        ctx.stroke();
-        // Buse orange vif à l'avant
+
         ctx.fillStyle = '#f97316';
         ctx.beginPath();
-        ctx.roundRect(24, 1, 14, 14, 4);
+        ctx.moveTo(30, -1);
+        ctx.lineTo(42, -4);
+        ctx.lineTo(42, 15);
+        ctx.lineTo(30, 12);
+        ctx.closePath();
         ctx.fill();
         ctx.stroke();
+
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.7)';
+        ctx.beginPath();
+        ctx.roundRect(32, 0.5, 8, 3, 1.5);
+        ctx.fill();
 
         ctx.restore();
         return;
