@@ -1854,6 +1854,7 @@ function updateGame(dt) {
 
     const heatNow = Math.round(gameState.overheat);
     if (
+        lvl.id > 0 &&
         heatNow >= 40 &&
         heatNow < 70 &&
         !gameState.preventionAskedByLevel[lvl.id] &&
