@@ -534,6 +534,9 @@ function updateCourtyardStations(dt) {
 }
 
 function resetCourtyardStations() {
+    if (gameState.stationState) {
+        gameState.stationState.sensoryTimer = 0;
+    }
     gameState.swingState = {
         occupied: true,
         cycleTimer: 15.0,

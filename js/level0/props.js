@@ -1225,9 +1225,11 @@ function updateMorningDoorAnimation(dt) {
     const unlocked3 = typeof isLevelUnlocked === 'function' && isLevelUnlocked(3);
 
     // 1. Double porte battante d'entrée ÉCOLE
-    const playerNearSchoolDoor = Boolean(mi.exitedBus && Math.hypot(p.x - doorX, p.y - doorY) < 2.3);
+    const allDoneDoor = typeof isAllLevelsCompleted === 'function' && isAllLevelsCompleted();
+    const schoolDoorLocked = Boolean(mi.completed && !allDoneDoor);
+    const playerNearSchoolDoor = !schoolDoorLocked && Boolean(mi.exitedBus && Math.hypot(p.x - doorX, p.y - doorY) < 2.3);
     let studentNearSchoolDoor = false;
-    if (!playerNearSchoolDoor) {
+    if (!schoolDoorLocked && !playerNearSchoolDoor) {
         for (let i = 0; i < MORNING_PROPS.length; i++) {
             const prop = MORNING_PROPS[i];
             if (prop.propId === 'walking_student' && Math.hypot(prop.x - doorX, prop.y - doorY) < 1.25) {
@@ -1313,6 +1315,12 @@ function updateWalkingStudents(dt, speedMult = 1.0) {
 
     MORNING_PROPS.forEach((prop) => {
         if (prop.propId !== 'walking_student') return;
+
+        if (mi.completed && !allDone) {
+            prop.onDesk = false;
+            prop.scale = 0.58;
+            return;
+        }
 
         if (prop.isBusRider || allDone) {
             if (prop.busState === 'seated') {
@@ -1661,11 +1669,29 @@ function resetMorningStations() {
     }
 
     const allDone = typeof isAllLevelsCompleted === 'function' && isAllLevelsCompleted();
+    const lockerSpots = [
+        { x: 7.35, y: 5.45 },
+        { x: 7.45, y: 6.15 },
+        { x: 7.35, y: 6.75 },
+        { x: 7.40, y: 9.35 },
+        { x: 7.50, y: 10.05 },
+        { x: 7.35, y: 10.65 },
+        { x: 11.45, y: 10.45 }
+    ];
+    let lockerIdx = 0;
     MORNING_PROPS.forEach((prop) => {
         if (prop.propId !== 'walking_student') return;
-        if (prop.isBusRider) {
+        if (mi.completed && !allDone) {
+            const spot = lockerSpots[lockerIdx % lockerSpots.length];
+            lockerIdx++;
+            prop.busState = 'at_lockers';
+            prop.onDesk = false;
+            prop.scale = 0.58;
+            prop.x = spot.x;
+            prop.y = spot.y;
+        } else if (prop.isBusRider) {
             if (mi.completed) {
-                prop.busState = allDone ? 'to_bus' : 'to_school';
+                prop.busState = 'to_bus';
                 prop.onDesk = false;
                 prop.scale = 0.58;
                 prop.x = 12.0 + Math.random() * 4.0;
